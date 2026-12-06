@@ -1,4 +1,4 @@
-# 0012. Migrations are applied by GitHub Actions
+# 0013. Migrations are applied by GitHub Actions
 
 - Status: Proposed
 - Date: 2026-12-06

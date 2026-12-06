@@ -2,7 +2,7 @@
 
 Migrations (the numbered files in `supabase/migrations/`) are applied to Supabase by GitHub Actions,
 not by hand. The workflow is [.github/workflows/supabase-migrations.yml](../.github/workflows/supabase-migrations.yml)
-and the decision is in [ADR 0012](adr/0012-migrations-applied-by-github-actions.md).
+and the decision is in [ADR 0013](adr/0013-migrations-applied-by-github-actions.md).
 
 ## How it works
 

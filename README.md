@@ -34,7 +34,7 @@ The app's screens are in Brazilian Portuguese.
   - [0010 Invoices are generated on demand](docs/adr/0010-invoice-generation-on-demand.md)
   - [0011 Teachers record only the trial class result](docs/adr/0011-teachers-record-only-the-trial-result.md)
   - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
-  - [0012 Migrations are applied by GitHub Actions](docs/adr/0012-migrations-applied-by-github-actions.md)
+  - [0013 Migrations are applied by GitHub Actions](docs/adr/0013-migrations-applied-by-github-actions.md)
 
 ## Glossary
 
