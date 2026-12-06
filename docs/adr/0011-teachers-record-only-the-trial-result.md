@@ -16,15 +16,19 @@ another teacher or mark it as enrolled.
 Migration `0005_lead_rules.sql` adds:
 
 - A `before update` trigger on `leads` (`guard_teacher_lead_update`). For anyone other than the
-  owner, only `status` may change, and never to or from `enrolled`. Errors are in Portuguese.
+  owner, only `status` may change, and never to or from `enrolled`. Updates without a logged-in
+  user (SQL Editor, service role) are not checked. Errors are in Portuguese.
 - A check that an `enrolled` lead has a `student_id`, so "enrolled" always points to a real student.
+- An index on scheduled trial classes by date, for the upcoming list.
 
 Converting a lead is done by the owner in the app: the student form opens pre-filled from the
 lead, and saving it creates the student and marks the lead as enrolled with that student's id.
 
 ## Consequences
 
-- Teachers can mark a trial class as attended or gave up from their own list, and nothing else.
+- Teachers can set a trial class to attended, gave up or back to scheduled from their own list,
+  and nothing else.
 - Any future column on `leads` that teachers should edit needs the trigger updated.
-- Creating the student and marking the lead are two requests; if the second fails, the owner sees
-  an error and the lead stays open, with the student already created.
+- Creating the student and marking the lead are two requests. If the second fails, the owner sees
+  an error with the form still open; tapping Salvar again updates the student already created
+  instead of making a duplicate, and retries marking the lead.

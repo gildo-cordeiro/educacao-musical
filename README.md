@@ -1,7 +1,7 @@
 # Music School App
 
 Android app (Flutter) with a cloud backend (Supabase) to run a small music school:
-students, enrollments, monthly fees, teacher payouts, attendance and class reports.
+students, leads and trial classes, enrollments, monthly fees, teacher payouts, attendance and class reports.
 The app's screens are in Brazilian Portuguese.
 
 ## Quick start

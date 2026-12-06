@@ -48,10 +48,11 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
 
   Future<void> _pickTrialAt() async {
     final now = DateTime.now();
+    final initial = _trialAt ?? now;
     final date = await showDatePicker(
       context: context,
-      initialDate: _trialAt ?? now,
-      firstDate: DateTime(now.year - 1),
+      initialDate: initial,
+      firstDate: DateTime(initial.year - 1),
       lastDate: DateTime(now.year + 1, 12, 31),
     );
     if (date == null || !mounted) return;
@@ -90,7 +91,13 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
 
   Future<void> _convertToStudent() async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => StudentFormScreen(lead: widget.lead)),
+      MaterialPageRoute(
+        builder: (_) => StudentFormScreen(lead: {
+          ...widget.lead!,
+          'name': _name.text.trim(),
+          'phone': emptyToNull(_phone.text),
+        }),
+      ),
     );
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

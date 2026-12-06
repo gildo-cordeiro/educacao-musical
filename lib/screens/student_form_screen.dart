@@ -27,6 +27,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   DateTime? _birthDate;
   bool _active = true;
   bool _saving = false;
+  // Kept after a partial save, so tapping Salvar again doesn't create duplicates.
+  late int? _guardianId = widget.student?['guardian_id'];
+  late int? _studentId = widget.student?['id'];
 
   bool get _isEditing => widget.student != null;
   bool get _isMinor => _birthDate != null && ageFrom(_birthDate!) < 18;
@@ -68,18 +71,17 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      int? guardianId = widget.student?['guardian_id'];
       final guardian = {
         'name': _guardianName.text.trim(),
         'phone': emptyToNull(_guardianPhone.text),
         'cpf': emptyToNull(_guardianCpf.text),
       };
       if (_guardianName.text.trim().isNotEmpty) {
-        if (guardianId == null) {
+        if (_guardianId == null) {
           final created = await supabase.from('guardians').insert(guardian).select('id').single();
-          guardianId = created['id'];
+          _guardianId = created['id'];
         } else {
-          await supabase.from('guardians').update(guardian).eq('id', guardianId);
+          await supabase.from('guardians').update(guardian).eq('id', _guardianId!);
         }
       }
 
@@ -89,19 +91,22 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         'phone': emptyToNull(_phone.text),
         'instagram': emptyToNull(_instagram.text),
         'special_needs': emptyToNull(_specialNeeds.text),
-        'guardian_id': guardianId,
+        'guardian_id': _guardianId,
         'active': _active,
       };
-      if (_isEditing) {
-        await supabase.from('students').update(data).eq('id', widget.student!['id']);
-      } else {
+      if (_studentId == null) {
         final created = await supabase.from('students').insert(data).select('id').single();
-        if (widget.lead != null) {
-          await supabase
-              .from('leads')
-              .update({'status': 'enrolled', 'student_id': created['id']})
-              .eq('id', widget.lead!['id']);
-        }
+        _studentId = created['id'];
+      } else {
+        await supabase.from('students').update(data).eq('id', _studentId!);
+      }
+      if (widget.lead != null) {
+        final updated = await supabase
+            .from('leads')
+            .update({'status': 'enrolled', 'student_id': _studentId})
+            .eq('id', widget.lead!['id'])
+            .select('id');
+        if (updated.isEmpty) throw StateError('lead ${widget.lead!['id']} not updated');
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {

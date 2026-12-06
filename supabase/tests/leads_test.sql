@@ -46,6 +46,13 @@ begin
   end;
 
   begin
+    update leads set teacher_id = (select id from teachers where name = 'Ana') + 1 where name = 'Carla';
+    raise exception 'expected teacher to be blocked from handing the lead over';
+  exception when raise_exception then
+    if sqlerrm not like 'O professor só pode%' then raise; end if;
+  end;
+
+  begin
     update leads set status = 'enrolled' where name = 'Carla';
     raise exception 'expected teacher to be blocked from enrolling';
   exception when raise_exception then

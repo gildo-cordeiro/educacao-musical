@@ -80,7 +80,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => LeadFormScreen(lead: lead, instruments: instruments, teachers: teachers),
     ));
-    if (saved == true) _reload();
+    if (saved == true && mounted) _reload();
   }
 
   Future<void> _openWhatsApp(Map<String, dynamic> lead) async {
@@ -112,7 +112,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
     if (status == null || status == lead['status']) return;
     try {
       await supabase.from('leads').update({'status': status}).eq('id', lead['id']);
-      _reload();
+      if (mounted) _reload();
     } catch (e) {
       if (mounted) showError(context, e);
     }
