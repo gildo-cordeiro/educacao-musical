@@ -1,6 +1,6 @@
 # 0014. The Android APK is built by GitHub Actions
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-12-06
 
 ## Context
@@ -13,10 +13,11 @@ Issues #20 (analysis and tests on every push) and #22 (release build and install
 
 - A GitHub Actions workflow runs `flutter analyze`, `flutter test` and `flutter build apk --release`
   on every push to any branch, and keeps the APK as a run artifact for 14 days.
-- Pushes to `main` also replace the APK in a GitHub release named `latest`, with a fixed file name,
+- Runs on `main` also replace the APK in a GitHub release named `latest`, with a fixed file name,
   so the phone can always download from the same link.
-- The Supabase URL lives in the workflow (it is not secret, like the project ref in ADR 0013);
-  the publishable key is a GitHub secret, so it is not committed (ADR 0006).
+- The Supabase URL is committed in the workflow. This narrows ADR 0006 for CI builds only: the URL is not
+  secret and the project ref is already committed for migrations (ADR 0013). The publishable key stays
+  out of the repo as a GitHub secret (ADR 0006).
 - Until #22, the release build is signed with the build machine's debug key.
 
 How to set it up and install: [docs/android-apk.md](../android-apk.md).

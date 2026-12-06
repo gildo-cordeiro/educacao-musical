@@ -3,6 +3,7 @@ name: Android APK
 # Pull requests from this repository are already covered by the push on their branch.
 on:
   push:
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -10,7 +11,8 @@ permissions:
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled main run could stop between deleting and recreating the release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -54,7 +56,7 @@ jobs:
       - name: Name the APK after the branch and commit
         id: apk
         run: |
-          name="escola-musica-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}.apk"
+          name="escola-musica-$(printf %s "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-')-${GITHUB_SHA::7}.apk"
           mv build/app/outputs/flutter-apk/app-release.apk "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
@@ -66,7 +68,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,7 +88,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cp apk/*.apk escola-musica.apk
-          gh release delete latest --cleanup-tag --yes || true
+          if gh release view latest > /dev/null 2>&1; then
+            gh release delete latest --cleanup-tag --yes
+          fi
           gh release create latest escola-musica.apk \
             --target "$GITHUB_SHA" \
             --title "Última versão (main)" \

@@ -9,10 +9,11 @@ and the decision is in [ADR 0014](adr/0014-apk-built-by-github-actions.md).
 Every push, to any branch, runs:
 
 1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
-2. `flutter build apk --release`, with the Supabase URL and the publishable key passed as `--dart-define`.
+2. `flutter build apk --release`, with the Supabase URL and the publishable key written to `config.json` and passed with
+   `--dart-define-from-file`, as when running locally.
 3. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
    (e.g. `escola-musica-main-1a2b3c4.apk`).
-4. On `main` only: the APK replaces the one in the GitHub release named **latest**,
+4. On `main` only (a push or a manual run): the APK replaces the one in the GitHub release named **latest**,
    always with the same file name, `escola-musica.apk`.
 
 You can also start it by hand: **Actions > Android APK > Run workflow**, picking a branch.
@@ -28,7 +29,8 @@ so that it is not committed (ADR 0006). Create it yourself on GitHub; never past
    Never use the **Secret key**.
 2. On GitHub, open the repository > **Settings > Secrets and variables > Actions > New repository secret**.
 3. Name `SUPABASE_PUBLISHABLE_KEY`, paste the key, **Add secret**.
-4. Start a run: **Actions > Android APK > Run workflow**.
+4. Start a run on `main`: **Actions > Android APK > Run workflow** (this button appears once the workflow
+   is on `main`). When it is green, the APK is in the release.
 
 Without the secret, the run fails at the **Write config.json** step with a message pointing here.
 
@@ -36,9 +38,9 @@ Without the secret, the run fails at the **Write config.json** step with a messa
 
 The repository is private, so the phone's browser must be logged in to GitHub (or use the GitHub app).
 
-- **Latest `main`** (the usual case): open the repository > **Releases** > **latest** >
+- **Latest `main`** (the usual case): open the repository > **Releases** > **Última versão (main)** >
   tap `escola-musica.apk`. Bookmark it: the link is always
-  `https://github.com/gildo-cordeiro/music-school-app/releases/latest/download/escola-musica.apk`.
+  `https://github.com/gildo-cordeiro/music-school-app/releases/download/latest/escola-musica.apk`.
 - **A branch under review**: **Actions** > the latest **Android APK** run of that branch >
   **Artifacts** at the bottom > download. It comes as a `.zip`; open it in **My Files** (Meus arquivos)
   and extract it to get the `.apk`.
