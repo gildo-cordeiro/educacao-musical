@@ -15,7 +15,8 @@ publishable key, which must not be able to change the schema.
 - A GitHub Actions workflow applies migrations with the Supabase CLI (`supabase db push`)
   on every merge into `main` that changes `supabase/migrations/`, after the database tests pass.
 - Supabase records applied migrations in `supabase_migrations.schema_migrations`;
-  migrations already run by hand are marked once with `supabase migration repair`.
+  on the first run, the workflow detects migrations already run by hand and records them with
+  `supabase migration repair`.
 - The CLI needs a personal access token and the database password, kept as GitHub secrets.
   The project ref is not secret (it is part of the app's URL) and lives in the workflow.
 - For now there is a single Supabase project, `kmizehceqtuzggcfmyfv`. Migrations are tested on a

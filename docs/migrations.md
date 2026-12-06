@@ -48,23 +48,19 @@ The workflow needs two secrets. You create them on GitHub yourself; never paste 
    This does not affect the app, which uses the publishable key, not this password.
 2. On GitHub, add another secret: name `SUPABASE_DB_PASSWORD`, paste the password, **Add secret**.
 
-### 2. Tell Supabase which migrations already ran
+### 2. Run the workflow once
 
-Until now migrations were run by hand in the SQL Editor, so Supabase has no record of them.
-Without this step the first push would try to run `0001` again and fail.
+On GitHub: **Actions > Supabase migrations > Run workflow > Run workflow**. There is nothing to fill in.
 
-1. In Supabase, open **SQL Editor > New query**, paste
-   [supabase/scripts/applied_by_hand.sql](../supabase/scripts/applied_by_hand.sql) and click **Run**.
-   It lists each migration with `applied` true or false. The `true` ones should come first, with no gaps
-   (for example 0001 to 0004 true, 0005 and 0006 false). If not, ask in the chat before going on.
-2. On GitHub: **Actions > Supabase migrations > Run workflow**. In **mark_applied**, type the versions
-   that came out `true`, separated by spaces (for example `0001 0002 0003 0004`), and click **Run workflow**.
-3. The workflow marks those as applied, then pushes the ones still missing.
-   Open the run and check the last **migration list** step: every version should have
-   a value in both the *Local* and *Remote* columns.
+Migrations used to be run by hand in the SQL Editor, so at first Supabase has no record of them.
+On that first run the workflow finds which ones are already in the database
+([supabase/scripts/applied_by_hand.sql](../supabase/scripts/applied_by_hand.sql), read-only),
+records them as applied (`supabase/scripts/mark_applied_by_hand.sh`), and pushes the rest.
+From then on that step does nothing. Open the run and check the last **migration list** step:
+every version should have a value in both the *Local* and *Remote* columns.
 
-Type only versions that came out `true`: a marked version is never run again.
-After this first run, leave **mark_applied** empty.
+If the migrations found are not the first ones in order (for example 0001 and 0003 but not 0002),
+the run stops before changing anything; ask in the chat.
 
 If the run is red, open the failed step, copy the error and ask in the chat. The failing migration was
 undone; the ones before it stay applied.
