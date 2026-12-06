@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import 'students_screen.dart';
+import 'teachers_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -20,7 +21,7 @@ class HomeScreen extends StatelessWidget {
       future: _loadProfile(),
       builder: (context, snap) {
         if (snap.hasError) {
-          return _ErrorView(message: 'Não foi possível carregar seu perfil.\n${snap.error}');
+          return const _ErrorView(message: 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.');
         }
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -68,6 +69,7 @@ class _MenuItem {
 
 Widget _openStudentsAsOwner(BuildContext _) => const StudentsScreen(canEdit: true);
 Widget _openStudentsAsTeacher(BuildContext _) => const StudentsScreen(canEdit: false);
+Widget _openTeachers(BuildContext _) => const TeachersScreen();
 
 const _ownerMenu = [
   _MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
@@ -76,7 +78,8 @@ const _ownerMenu = [
   _MenuItem(Icons.calendar_month, 'Agenda'),
   _MenuItem(Icons.attach_money, 'Mensalidades'),
   _MenuItem(Icons.payments, 'Repasses aos professores'),
-  _MenuItem(Icons.settings, 'Cadastros (professores, salas, planos)'),
+  _MenuItem(Icons.school, 'Professores', _openTeachers),
+  _MenuItem(Icons.settings, 'Instrumentos, salas e planos'),
 ];
 
 const _teacherMenu = [

@@ -8,6 +8,8 @@ Users are the school owner and teachers. Requirements live in GitHub issues (mil
 ```
 flutter pub get
 flutter analyze
+flutter test
+PGHOST=localhost PGUSER=postgres supabase/tests/run.sh   # database tests, local PostgreSQL
 flutter run -d chrome --dart-define-from-file=config.json
 ```
 
@@ -20,7 +22,9 @@ Schema changes go in a new numbered file in `supabase/migrations/`; never edit a
   (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - Few comments: only the *why* of something non-obvious. No comments that restate the code.
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
-- Screens go in `lib/screens/`, one per file.
+- Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
+  `lib/formatters.dart` (money, dates, numbers). Reuse them instead of writing new ones per screen.
+- New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
 
 ## Workflow

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
+import '../utils.dart';
 import 'students_screen.dart';
 
 class StudentFormScreen extends StatefulWidget {
@@ -47,9 +48,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     }
   }
 
-  String? _emptyToNull(TextEditingController c) =>
-      c.text.trim().isEmpty ? null : c.text.trim();
-
   Future<void> _pickBirthDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -67,8 +65,8 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       int? guardianId = widget.student?['guardian_id'];
       final guardian = {
         'name': _guardianName.text.trim(),
-        'phone': _emptyToNull(_guardianPhone),
-        'cpf': _emptyToNull(_guardianCpf),
+        'phone': emptyToNull(_guardianPhone.text),
+        'cpf': emptyToNull(_guardianCpf.text),
       };
       if (_guardianName.text.trim().isNotEmpty) {
         if (guardianId == null) {
@@ -82,9 +80,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       final data = {
         'name': _name.text.trim(),
         'birth_date': _birthDate?.toIso8601String().substring(0, 10),
-        'phone': _emptyToNull(_phone),
-        'instagram': _emptyToNull(_instagram),
-        'special_needs': _emptyToNull(_specialNeeds),
+        'phone': emptyToNull(_phone.text),
+        'instagram': emptyToNull(_instagram.text),
+        'special_needs': emptyToNull(_specialNeeds.text),
         'guardian_id': guardianId,
         'active': _active,
       };
@@ -95,10 +93,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Erro ao salvar: $e')));
-      }
+      if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

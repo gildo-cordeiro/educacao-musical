@@ -6,7 +6,8 @@
    - Name: `music-school` · Region: **South America (São Paulo)** · save the database password.
 2. Open **SQL Editor > New query**, paste the whole file
    `supabase/migrations/0001_initial_schema.sql`, and click **Run**.
-   Run the next migration files in order, if there are more.
+   Then run each later file in `supabase/migrations/` in number order
+   (for example `0002_teachers_see_only_themselves.sql`). On an existing database, run only the files not run yet.
 3. Go to **Authentication > Users > Add user > Create new user** and create the owner's login first.
    The first login ever created becomes the owner; later ones become teachers.
 4. Copy the keys:
@@ -52,12 +53,24 @@ While the app is running, press `r` in the terminal to reload after a code chang
 
 ## 4. Linking a teacher's login
 
-1. Create the teacher's login in Supabase (**Authentication > Users**).
-2. Link the login to the teacher record. Until the teachers screen exists, run in the SQL Editor:
-   `select link_teacher_login(<teacher id>, 'teacher@email.com');`
-   (find the teacher id in **Table Editor > teachers**).
+1. Create the teacher's login in Supabase (**Authentication > Users**, with "Auto Confirm User").
+2. In the app, logged in as the owner: **Professores** > tap the teacher (or **Novo professor**) >
+   fill **E-mail de login no app** with the same e-mail > save.
+   The list then shows the e-mail under the teacher's name instead of "Sem login no app".
 
 Without this link the teacher logs in but sees no students.
+
+## 5. Tests
+
+```
+flutter test
+```
+
+Database tests need a local PostgreSQL (`sudo apt install postgresql`); they create and drop a throwaway database:
+
+```
+PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
+```
 
 ## Common problems
 
