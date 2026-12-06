@@ -1,0 +1,70 @@
+# How to run
+
+## 1. Supabase
+
+1. Create an account at https://supabase.com and click **New project**.
+   - Name: `music-school` · Region: **South America (São Paulo)** · save the database password.
+2. Open **SQL Editor > New query**, paste the whole file
+   `supabase/migrations/0001_esquema_inicial.sql`, and click **Run**.
+   Run the next migration files in order, if there are more.
+3. Go to **Authentication > Users > Add user > Create new user** and create the owner's login first.
+   The first login ever created becomes the owner (`dono`); later ones become teachers (`professor`).
+4. Copy the keys:
+   - **Project Settings > Data API**: Project URL.
+   - **Project Settings > API Keys**: Publishable key (starts with `sb_publishable_`).
+   - Never put the **Secret key** in the app.
+
+## 2. App configuration
+
+```
+cp config.example.json config.json
+```
+
+Edit `config.json` with the URL and publishable key. This file is in `.gitignore` and never goes to GitHub.
+
+## 3. Run
+
+Install dependencies once (and after `pubspec.yaml` changes):
+
+```
+flutter pub get
+```
+
+**On Chrome** (fastest for checking screens):
+
+```
+flutter run -d chrome --dart-define-from-file=config.json
+```
+
+**On an Android phone over USB** (closest to real use; lighter than an emulator):
+
+1. On the phone: Settings > About phone > tap **Build number** 7 times to enable developer mode.
+2. Settings > Developer options > turn on **USB debugging**.
+3. Plug in the cable and accept "Allow USB debugging?".
+4. `flutter devices` should list the phone. Then:
+
+```
+flutter run --dart-define-from-file=config.json
+```
+
+While the app is running, press `r` in the terminal to reload after a code change (hot reload),
+`R` to restart, `q` to quit.
+
+## 4. Linking a teacher's login
+
+1. Create the teacher's login in Supabase (**Authentication > Users**).
+2. Register the teacher in the app and link the login (teachers screen, coming in the enrollments branch).
+   Until that screen exists: in **Table Editor > professores**, set `usuario_id` to the user's id
+   from **Authentication > Users**.
+
+Without this link the teacher logs in but sees no students.
+
+## Common problems
+
+| Problem | Fix |
+|---------|-----|
+| `Unable to locate Android SDK` | Accept licenses with `sdkmanager --licenses`, then install packages; open a new terminal. |
+| Phone not listed in `flutter devices` | Check USB debugging, accept the prompt on the phone, try another cable (some only charge). |
+| Login says "E-mail ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed ("Auto Confirm User" when creating). |
+| "Não foi possível carregar seu perfil" | The SQL script was not run, or the user was created before running it. Delete and recreate the user. |
+| Blank app / connection error | `config.json` missing or wrong; you must pass `--dart-define-from-file=config.json`. |

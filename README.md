@@ -1,46 +1,42 @@
-# App Escola de Música
+# Music School App
 
-App Android (Flutter) + banco na nuvem (Supabase) para a escola de música.
+Android app (Flutter) with a cloud backend (Supabase) to run a small music school:
+students, enrollments, monthly fees, teacher payouts, attendance and class reports.
+The app's screens are in Brazilian Portuguese.
 
-## Passo 1: preparar o banco no Supabase
+## Quick start
 
-1. Crie uma conta em https://supabase.com e clique em **New project**.
-   - Nome: `escola-musica` · Região: **South America (São Paulo)** · anote a senha do banco.
-2. No menu lateral, abra **SQL Editor**, clique em **New query**, cole todo o arquivo
-   `supabase/migrations/0001_esquema_inicial.sql` e clique em **Run**.
-3. Em **Authentication > Users > Add user > Create new user**, crie primeiro o login do dono
-   (o primeiro login criado vira "dono"; os seguintes viram "professor").
-4. Em **Project Settings > API Keys**, copie a **Publishable key** (começa com `sb_publishable_`),
-   e em **Project Settings > Data API** copie a **Project URL**. Elas vão no app no Passo 2.
-   Nunca coloque no app a **Secret key**.
-
-## Passo 2: rodar o app
-
-1. Instale o Flutter e o Android Studio: https://docs.flutter.dev/get-started/install (escolha "Android").
-   Rode `flutter doctor` até não aparecer nenhum X vermelho.
-2. Baixe este repositório e, dentro da pasta, copie `config.example.json` para `config.json`
-   e preencha com a URL e a Publishable key do Passo 1. (O `config.json` não vai para o GitHub.)
-3. Ligue o celular no cabo USB com a "Depuração USB" ativada (ou abra um emulador no Android Studio) e rode:
+1. Set up Supabase and run the database script: [docs/how-to-run.md](docs/how-to-run.md#1-supabase).
+2. Copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key.
+3. Run:
 
    ```
    flutter pub get
-   flutter run --dart-define-from-file=config.json
+   flutter run -d chrome --dart-define-from-file=config.json
    ```
 
-   Para testar no navegador: `flutter run -d chrome --dart-define-from-file=config.json`.
-4. Entre com o login do dono que você criou no Supabase.
+## Documentation
 
-## Organização do código
+- [How to run](docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, common problems.
+- [Architecture](docs/architecture.md): folders, how login works, database rules.
+- [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
+- Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
+  - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
+  - [0002 Flutter for the app](docs/adr/0002-flutter-for-the-app.md)
+  - [0003 Supabase as backend](docs/adr/0003-supabase-as-backend.md)
+  - [0004 Authorization with Row Level Security](docs/adr/0004-authorization-with-row-level-security.md)
+  - [0005 Business rules in the database](docs/adr/0005-business-rules-in-the-database.md)
+  - [0006 Configuration via dart-define](docs/adr/0006-config-via-dart-define.md)
+  - [0007 Portuguese names for the domain](docs/adr/0007-portuguese-domain-names.md)
 
-- `lib/main.dart`: liga o app ao Supabase e decide se mostra o login ou a tela inicial.
-- `lib/telas/`: uma tela por arquivo (login, tela inicial…).
-- `supabase/migrations/`: o banco de dados, em SQL.
+## Glossary
 
-## O que o banco já faz
-
-- Tabelas: alunos, responsáveis, interessados (aula experimental), professores, instrumentos,
-  salas, planos, matrículas, horários, aulas, presenças, mensalidades e repasses.
-- Impede duas aulas na mesma sala, ou com o mesmo professor, no mesmo horário.
-- `select gerar_mensalidades('2027-01-01');` cria as mensalidades do mês para as matrículas ativas.
-- Ao marcar uma mensalidade como paga, cria o repasse do professor (50%).
-- Regras de acesso: o dono vê tudo; o professor vê só os alunos e aulas dele, e nada do financeiro.
+| Term | Meaning |
+|------|---------|
+| Branch | A separate line of work in git. Each task gets its own branch. |
+| Commit | A saved snapshot of changes, with a message. |
+| Pull request (PR) | A request to merge a branch into `main`, where changes are reviewed. |
+| Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
+| RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
+| Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
+| Dono / Professor | The two user roles: school owner and teacher. |
