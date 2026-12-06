@@ -14,8 +14,8 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | Path | What it is |
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
-| `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`. |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`. |
+| `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`. |
 | `lib/theme.dart` | The app theme (`appTheme`) and logo colors (`BrandColors`): dark background, gold, white/silver text ([ADR 0012](adr/0012-dark-theme-from-the-logo.md)). |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
@@ -43,21 +43,41 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 When creating an enrollment, the app suggests `monthly_fee` from the plan: `drums_price` if the
 instrument's `price_tier` is `drums`, otherwise `standard_price` (`suggestedMonthlyFee` in
 `lib/domain/pricing.dart`). The owner can change it, and it must be above zero. Later changes to plan
-prices don't affect saved enrollments; editing the fee on an enrollment only affects invoices generated
-after the edit. The due day starts as the day the student began; if the owner changes the start date,
+prices don't affect saved enrollments; editing the fee on an enrollment updates its open invoices from
+the current month on. The due day starts as the day the student began; if the owner changes the start date,
 the due day follows it, unless the owner already picked a different day.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
+Each plan has two prices, `drums_price` and `standard_price`; an instrument's `price_tier`
+(`drums` or `standard`) says which one applies.
 
 ## Rules enforced by the database
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
+- **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
+  blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes);
+  plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
+  `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
+  There is no delete in the app, because enrollments, slots and leads point to these rows.
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
-- **`generate_invoices('2027-01-01')`** creates that month's invoices for active enrollments.
-  If the due day doesn't exist in the month (31 in February), the last day is used.
+- **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
+  - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
+    and the monthly fees screen (not built yet) will call it when the owner opens a month. Only logged-in users can call it.
+  - Billing never starts before the month the enrollment was registered (`enrollments.created_at`), so
+    back-dated enrollments (students already at the school) start in the current month.
+  - A new active enrollment gets its first invoice right away, at the full monthly fee (no proration)
+    (trigger `trg_create_first_invoice`). It is never overdue the moment it is saved.
+  - Due dates come from `invoice_due_date`: the due day, or the month's last day if it doesn't exist
+    (31 in February); the first invoice never falls due before the start date.
+  - Editing an enrollment (trigger `trg_sync_open_invoices`) updates its open invoices from the current month on:
+    new fee and due day; a later start date drops open invoices before it; ending removes open invoices
+    from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue`, `due_soon` or `open`.
+- **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
+  whose trial class is theirs and can change only the result (attended, gave up), not the rest of
+  the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
 - **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).

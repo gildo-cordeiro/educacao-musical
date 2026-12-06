@@ -1,7 +1,7 @@
 # Music School App
 
 Android app (Flutter) with a cloud backend (Supabase) to run a small music school:
-students, enrollments, monthly fees, teacher payouts, attendance and class reports.
+students, leads and trial classes, enrollments, monthly fees, teacher payouts, attendance and class reports.
 The app's screens are in Brazilian Portuguese.
 
 ## Quick start
@@ -30,6 +30,8 @@ The app's screens are in Brazilian Portuguese.
   - [0007 English code, Portuguese UI](docs/adr/0007-english-code-portuguese-ui.md)
   - [0008 Review agents at the end of every implementation](docs/adr/0008-review-agents.md)
   - [0009 Teachers read only their own teacher row](docs/adr/0009-teachers-read-only-their-own-row.md)
+  - [0010 Invoices are generated on demand](docs/adr/0010-invoice-generation-on-demand.md)
+  - [0011 Teachers record only the trial class result](docs/adr/0011-teachers-record-only-the-trial-result.md)
   - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
 
 ## Glossary
@@ -43,3 +45,4 @@ The app's screens are in Brazilian Portuguese.
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
+| Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |

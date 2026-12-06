@@ -66,7 +66,7 @@ Without this link the teacher logs in but sees no students.
 flutter test
 ```
 
-Database tests need a local PostgreSQL (`sudo apt install postgresql`); they create and drop a throwaway database:
+Database tests need a local PostgreSQL (`sudo apt install postgresql`); each test file gets its own throwaway database, created and dropped by the script:
 
 ```
 PGHOST=localhost PGUSER=postgres supabase/tests/run.sh

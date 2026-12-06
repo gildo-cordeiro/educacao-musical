@@ -5,6 +5,10 @@ const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e te
 
 const _constraintMessages = {
   'enrollments_monthly_fee_positive': 'A mensalidade precisa ser maior que zero.',
+  'instruments_name_unique': 'Já existe um instrumento com esse nome.',
+  'rooms_name_unique': 'Já existe uma sala com esse nome.',
+  'plans_name_unique': 'Já existe um plano com esse nome.',
+  'plans_prices_positive': 'Os preços do plano precisam ser maiores que zero.',
 };
 
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.
@@ -23,3 +27,11 @@ void showError(BuildContext context, Object error) {
 }
 
 String? emptyToNull(String text) => text.trim().isEmpty ? null : text.trim();
+
+// Phones are saved as typed, usually without the country code that wa.me needs.
+Uri? whatsAppUri(String? phone, String message) {
+  var digits = (phone ?? '').replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0+'), '');
+  if (digits.length < 10) return null;
+  if (digits.length <= 11) digits = '55$digits';
+  return Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(message)}');
+}
