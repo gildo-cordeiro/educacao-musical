@@ -16,6 +16,7 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` (database errors in Portuguese), `emptyToNull`. |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
@@ -36,6 +37,11 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 → `lessons` (one class on a date, with the teacher's report) → `attendance` (per student).
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
+
+When creating an enrollment, the app suggests `monthly_fee` from the plan: `drums_price` if the
+instrument's `price_tier` is `drums`, otherwise `standard_price`. The owner can change it (it must be
+above zero); once saved it is frozen and copied to each invoice. The due day starts as the day the
+student began, unless the owner picks another.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.

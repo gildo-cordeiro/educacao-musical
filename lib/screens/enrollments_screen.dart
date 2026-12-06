@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../formatters.dart';
 import '../main.dart';
+import '../utils.dart';
 import 'enrollment_form_screen.dart';
 
 const _enrollmentSelect = '*, student:students(name), instrument:instruments(name), '
@@ -50,11 +51,14 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _enrollments,
         builder: (context, snap) {
-          if (snap.hasError) return Center(child: Text('Erro ao carregar: ${snap.error}'));
+          if (snap.hasError) return const Center(child: Text(loadErrorMessage));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
 
           final all = snap.data!;
-          final teachers = {for (final e in all) e['teacher_id'] as int: e['teacher']['name'] as String};
+          final teachers = {for (final e in all) e['teacher_id'] as int: e['teacher']['name'] as String}
+              .entries
+              .toList()
+            ..sort((a, b) => a.value.compareTo(b.value));
           final list = all
               .where((e) => _showEnded || e['status'] == 'active')
               .where((e) => _teacherFilter == null || e['teacher_id'] == _teacherFilter)
@@ -74,7 +78,7 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                   hint: const Text('Todos os professores'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Todos os professores')),
-                    for (final t in teachers.entries)
+                    for (final t in teachers)
                       DropdownMenuItem(value: t.key, child: Text(t.value)),
                   ],
                   onChanged: (v) => setState(() => _teacherFilter = v),

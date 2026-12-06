@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/pricing.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
@@ -34,15 +35,21 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   void initState() {
     super.initState();
     _options = Future.wait([
-      supabase.from('students').select('id, name').eq('active', true).order('name'),
+      supabase.from('students').select('id, name').or(_activeOrCurrent('student_id')).order('name'),
       supabase.from('instruments').select().order('name'),
       supabase
           .from('teachers')
           .select('id, name, teacher_instruments(instrument_id)')
-          .eq('active', true)
+          .or(_activeOrCurrent('teacher_id'))
           .order('name'),
       supabase.from('plans').select().order('classes_per_week'),
     ]);
+  }
+
+  // Editing an enrollment whose student or teacher became inactive must still show them.
+  String _activeOrCurrent(String column) {
+    final currentId = widget.enrollment?[column];
+    return currentId == null ? 'active.eq.true' : 'active.eq.true,id.eq.$currentId';
   }
 
   @override
@@ -55,8 +62,11 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     if (_instrumentId == null || _planId == null) return;
     final instrument = instruments.firstWhere((i) => i['id'] == _instrumentId);
     final plan = plans.firstWhere((p) => p['id'] == _planId);
-    final price = instrument['price_tier'] == 'drums' ? plan['drums_price'] : plan['standard_price'];
-    _monthlyFee.text = price.toString();
+    _monthlyFee.text = suggestedMonthlyFee(
+      priceTier: instrument['price_tier'],
+      drumsPrice: plan['drums_price'],
+      standardPrice: plan['standard_price'],
+    ).toString();
   }
 
   bool _teaches(Map<String, dynamic> teacher, int? instrumentId) =>
@@ -71,8 +81,8 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     );
     if (picked != null) {
       setState(() {
+        _dueDay = dueDayAfterStartChange(currentDueDay: _dueDay, oldStart: _startDate, newStart: picked);
         _startDate = picked;
-        _dueDay = picked.day;
       });
     }
   }
@@ -113,7 +123,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
       body: FutureBuilder<List<List<Map<String, dynamic>>>>(
         future: _options,
         builder: (context, snap) {
-          if (snap.hasError) return Center(child: Text('Erro ao carregar: ${snap.error}'));
+          if (snap.hasError) return const Center(child: Text(loadErrorMessage));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final [students, instruments, teachers, plans] = snap.data!;
           final teachersForInstrument = _instrumentId == null
@@ -137,10 +147,8 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                 items: [for (final i in instruments) DropdownMenuItem(value: i['id'], child: Text(i['name']))],
                 onChanged: (v) => setState(() {
                   _instrumentId = v;
-                  if (_teacherId != null &&
-                      !_teaches(teachers.firstWhere((t) => t['id'] == _teacherId), v)) {
-                    _teacherId = null;
-                  }
+                  final current = teachers.where((t) => t['id'] == _teacherId).firstOrNull;
+                  if (current != null && !_teaches(current, v)) _teacherId = null;
                   _suggestMonthlyFee(instruments, plans);
                 }),
                 validator: _required,
@@ -187,7 +195,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                   helperText: 'Sugerida pelo plano e instrumento; pode ajustar',
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (v) => parseDecimal(v) == null ? 'Informe o valor' : null,
+                validator: (v) {
+                  final fee = parseDecimal(v);
+                  return (fee == null || fee <= 0) ? 'Informe um valor maior que zero' : null;
+                },
               ),
               const SizedBox(height: 12),
               ListTile(
