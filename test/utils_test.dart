@@ -56,4 +56,21 @@ void main() {
       expect(whatsAppUri('9999-0000', 'Oi'), isNull);
     });
   });
+
+  test('friendlyError shows the message sent by our Edge Function', () {
+    const error = FunctionException(status: 400, details: {'error': 'Informe um e-mail válido.'});
+    expect(friendlyError(error), 'Informe um e-mail válido.');
+  });
+
+  test('friendlyError explains a weak password', () {
+    final error = AuthWeakPasswordException(message: 'weak', statusCode: '422', reasons: []);
+    expect(friendlyError(error), startsWith('Senha fraca'));
+  });
+
+  test('isValidEmail', () {
+    expect(isValidEmail(' ana@escola.com '), isTrue);
+    expect(isValidEmail('ana@escola'), isFalse);
+    expect(isValidEmail('ana escola@x.com'), isFalse);
+    expect(isValidEmail(''), isFalse);
+  });
 }

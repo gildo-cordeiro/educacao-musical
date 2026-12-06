@@ -22,6 +22,7 @@ The app's screens are in Brazilian Portuguese.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
 - [Android APK](docs/android-apk.md): the APK built by GitHub Actions, downloading and installing it on a phone.
+- [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher by e-mail, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
   - [0002 Flutter for the app](docs/adr/0002-flutter-for-the-app.md)
@@ -37,6 +38,7 @@ The app's screens are in Brazilian Portuguese.
   - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
   - [0013 Migrations are applied by GitHub Actions](docs/adr/0013-migrations-applied-by-github-actions.md)
   - [0014 The Android APK is built by GitHub Actions](docs/adr/0014-apk-built-by-github-actions.md)
+  - [0015 Teacher logins are created by e-mail invite through an Edge Function](docs/adr/0015-teacher-logins-by-invite.md)
 
 ## Glossary
 
@@ -50,5 +52,6 @@ The app's screens are in Brazilian Portuguese.
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
+| Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |

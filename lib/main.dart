@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/set_password_screen.dart';
 import 'theme.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -10,7 +11,13 @@ const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+    // A teacher's invite link comes back with the session in the URL (implicit flow): admin
+    // invites can't use PKCE, and a PKCE client ignores such links. Password login is unaffected.
+    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
+  );
   runApp(const MusicSchoolApp());
 }
 
@@ -38,8 +45,12 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: supabase.auth.onAuthStateChange,
       builder: (context, _) {
-        final loggedIn = supabase.auth.currentSession != null;
-        return loggedIn ? const HomeScreen() : const LoginScreen();
+        if (supabase.auth.currentSession == null) return const LoginScreen();
+        // Set by the invite-teacher Edge Function; cleared when the teacher picks a password.
+        final user = supabase.auth.currentUser!;
+        return user.userMetadata?['needs_password'] == true
+            ? SetPasswordScreen(email: user.email ?? '')
+            : const HomeScreen();
       },
     );
   }

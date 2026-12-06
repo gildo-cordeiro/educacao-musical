@@ -5,10 +5,17 @@ import '../main.dart';
 import '../utils.dart';
 
 class TeacherFormScreen extends StatefulWidget {
-  const TeacherFormScreen({super.key, this.teacher, required this.instruments, this.email});
+  const TeacherFormScreen({
+    super.key,
+    this.teacher,
+    required this.instruments,
+    this.email,
+    this.invitePending = false,
+  });
   final Map<String, dynamic>? teacher;
   final List instruments;
   final String? email;
+  final bool invitePending;
 
   @override
   State<TeacherFormScreen> createState() => _TeacherFormScreenState();
@@ -27,30 +34,69 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     for (final ti in (widget.teacher?['teacher_instruments'] as List? ?? []))
       ti['instrument_id'] as int,
   };
+  // Set by the first successful save, so retrying after a failed invite doesn't create the teacher twice.
+  late int? _teacherId = widget.teacher?['id'];
   bool _saving = false;
 
   bool get _isEditing => widget.teacher != null;
 
+  bool get _emailChanged =>
+      _email.text.trim().toLowerCase() != (widget.email ?? '').toLowerCase();
+
+  // The Edge Function creates the login (or reuses an existing one) and links it to the teacher.
+  Future<String> _invite(int teacherId, String email) async {
+    final response = await supabase.functions
+        .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
+    return (response.data as Map)['invited'] == true
+        ? 'Convite enviado para $email.'
+        : '$email já tinha login no app e foi ligado ao professor.';
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await supabase.rpc('save_teacher', params: {
-        'p_id': widget.teacher?['id'],
+      _teacherId = await supabase.rpc<int>('save_teacher', params: {
+        'p_id': _teacherId,
         'p_name': _name.text.trim(),
         'p_phone': emptyToNull(_phone.text),
         'p_pix_key': emptyToNull(_pixKey.text),
         'p_payout_percentage': parseDecimal(_payoutPercentage.text),
         'p_active': _active,
         'p_instrument_ids': _instrumentIds.toList(),
-        'p_email': emptyToNull(_email.text),
+        'p_email': null,
       });
-      if (mounted) Navigator.of(context).pop(true);
+      final email = emptyToNull(_email.text);
+      if (email != null && _emailChanged) {
+        final message = await _invite(_teacherId!, email);
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+      }
+      if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _resendInvite() async {
+    setState(() => _saving = true);
+    try {
+      final message = await _invite(_teacherId!, widget.email!);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String? get _emailHelp {
+    if (widget.email == null || _emailChanged) {
+      return 'O professor recebe um convite por e-mail para criar a senha';
+    }
+    return widget.invitePending ? 'Convite enviado, ainda não aceito' : 'Já entra no app com este e-mail';
   }
 
   @override
@@ -98,12 +144,24 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _email,
-            decoration: const InputDecoration(
-              labelText: 'E-mail de login no app',
-              helperText: 'Crie o login antes no Supabase, em Authentication > Users',
-            ),
+            decoration: InputDecoration(labelText: 'E-mail para entrar no app', helperText: _emailHelp),
             keyboardType: TextInputType.emailAddress,
+            onChanged: (_) => setState(() {}),
+            validator: (v) {
+              final text = v?.trim() ?? '';
+              if (text.isEmpty) return widget.email == null ? null : 'O professor já tem login; informe o e-mail';
+              return isValidEmail(text) ? null : 'Informe um e-mail válido';
+            },
           ),
+          if (widget.invitePending && !_emailChanged)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _saving ? null : _resendInvite,
+                icon: const Icon(Icons.forward_to_inbox),
+                label: const Text('Reenviar convite'),
+              ),
+            ),
           const SizedBox(height: 24),
           Text('Instrumentos', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),

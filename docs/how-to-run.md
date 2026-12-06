@@ -55,14 +55,11 @@ flutter run --dart-define-from-file=config.json
 While the app is running, press `r` in the terminal to reload after a code change (hot reload),
 `R` to restart, `q` to quit.
 
-## 4. Linking a teacher's login
+## 4. Giving a teacher a login
 
-1. Create the teacher's login in Supabase (**Authentication > Users**, with "Auto Confirm User").
-2. In the app, logged in as the owner: **Professores** > tap the teacher (or **Novo professor**) >
-   fill **E-mail de login no app** with the same e-mail > save.
-   The list then shows the e-mail under the teacher's name instead of "Sem login no app".
-
-Without this link the teacher logs in but sees no students.
+In the app, logged in as the owner: **Professores** > tap the teacher (or **Novo professor**) >
+fill **E-mail para entrar no app** > save. The teacher gets an e-mail invite, opens it on the phone where the app is installed,
+and creates a password. This needs a one-time setup in Supabase: [edge-functions.md](edge-functions.md#one-time-setup).
 
 ## 5. Tests
 

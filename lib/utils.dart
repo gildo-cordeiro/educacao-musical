@@ -12,7 +12,13 @@ const _constraintMessages = {
 };
 
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.
+// The invite-teacher Edge Function answers {error: <Portuguese message>}.
 String friendlyError(Object error) {
+  if (error is FunctionException) {
+    final details = error.details;
+    if (details is Map && details['error'] is String) return details['error'];
+  }
+  if (error is AuthWeakPasswordException) return 'Senha fraca: use pelo menos 6 caracteres.';
   if (error is PostgrestException) {
     if (error.code == 'P0001') return error.message;
     for (final entry in _constraintMessages.entries) {
@@ -27,6 +33,8 @@ void showError(BuildContext context, Object error) {
 }
 
 String? emptyToNull(String text) => text.trim().isEmpty ? null : text.trim();
+
+bool isValidEmail(String text) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text.trim());
 
 // Phones are saved as typed, usually without the country code that wa.me needs.
 Uri? whatsAppUri(String? phone, String message) {
