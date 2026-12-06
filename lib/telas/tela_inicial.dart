@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
+import 'tela_alunos.dart';
 
 /// Tela depois do login. Busca o perfil (dono ou professor) e mostra o menu certo.
 class TelaInicial extends StatelessWidget {
@@ -45,7 +46,11 @@ class TelaInicial extends StatelessWidget {
                 ListTile(
                   leading: Icon(item.icone),
                   title: Text(item.titulo),
-                  subtitle: const Text('Em construção'),
+                  subtitle: item.abrir == null ? const Text('Em construção') : null,
+                  onTap: item.abrir == null
+                      ? null
+                      : () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: item.abrir!)),
                 ),
             ],
           ),
@@ -56,13 +61,17 @@ class TelaInicial extends StatelessWidget {
 }
 
 class _ItemMenu {
-  const _ItemMenu(this.icone, this.titulo);
+  const _ItemMenu(this.icone, this.titulo, [this.abrir]);
   final IconData icone;
   final String titulo;
+  final WidgetBuilder? abrir;
 }
 
+Widget _abrirAlunosDono(BuildContext _) => const TelaAlunos(podeEditar: true);
+Widget _abrirAlunosProfessor(BuildContext _) => const TelaAlunos(podeEditar: false);
+
 const _menuDono = [
-  _ItemMenu(Icons.people, 'Alunos'),
+  _ItemMenu(Icons.people, 'Alunos', _abrirAlunosDono),
   _ItemMenu(Icons.person_add, 'Interessados e aulas experimentais'),
   _ItemMenu(Icons.assignment, 'Matrículas'),
   _ItemMenu(Icons.calendar_month, 'Agenda'),
@@ -74,7 +83,7 @@ const _menuDono = [
 const _menuProfessor = [
   _ItemMenu(Icons.today, 'Minhas aulas de hoje'),
   _ItemMenu(Icons.calendar_month, 'Minha agenda'),
-  _ItemMenu(Icons.people, 'Meus alunos'),
+  _ItemMenu(Icons.people, 'Meus alunos', _abrirAlunosProfessor),
 ];
 
 class _Erro extends StatelessWidget {
