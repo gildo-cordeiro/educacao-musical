@@ -5,6 +5,10 @@ const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e te
 
 const _constraintMessages = {
   'enrollments_monthly_fee_positive': 'A mensalidade precisa ser maior que zero.',
+  'instruments_name_unique': 'Já existe um instrumento com esse nome.',
+  'rooms_name_unique': 'Já existe uma sala com esse nome.',
+  'plans_name_unique': 'Já existe um plano com esse nome.',
+  'plans_prices_positive': 'Os preços do plano precisam ser maiores que zero.',
 };
 
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.

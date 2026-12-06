@@ -21,6 +21,14 @@ void main() {
     expect(friendlyError(error), 'A mensalidade precisa ser maior que zero.');
   });
 
+  test('friendlyError explains a duplicate catalog name', () {
+    const error = PostgrestException(
+      message: 'duplicate key value violates unique constraint "rooms_name_unique"',
+      code: '23505',
+    );
+    expect(friendlyError(error), 'Já existe uma sala com esse nome.');
+  });
+
   test('emptyToNull trims and turns blanks into null', () {
     expect(emptyToNull('  '), isNull);
     expect(emptyToNull(' Ana '), 'Ana');
