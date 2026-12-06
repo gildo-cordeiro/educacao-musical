@@ -16,6 +16,7 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`. |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`. |
+| `lib/theme.dart` | The app theme (`appTheme`) and logo colors (`BrandColors`): dark background, gold, white/silver text ([ADR 0012](adr/0012-dark-theme-from-the-logo.md)). |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. |

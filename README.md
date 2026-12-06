@@ -30,6 +30,7 @@ The app's screens are in Brazilian Portuguese.
   - [0007 English code, Portuguese UI](docs/adr/0007-english-code-portuguese-ui.md)
   - [0008 Review agents at the end of every implementation](docs/adr/0008-review-agents.md)
   - [0009 Teachers read only their own teacher row](docs/adr/0009-teachers-read-only-their-own-row.md)
+  - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
 
 ## Glossary
 

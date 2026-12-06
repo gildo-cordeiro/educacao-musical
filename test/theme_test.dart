@@ -1,0 +1,59 @@
+import 'dart:math';
+
+import 'package:escola_musica/screens/login_screen.dart';
+import 'package:escola_musica/theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
+void main() {
+  final scheme = appTheme.colorScheme;
+
+  test('uses the logo colors: dark background and gold primary', () {
+    expect(scheme.brightness, Brightness.dark);
+    expect(scheme.primary, BrandColors.gold);
+    expect(scheme.surface, BrandColors.black);
+  });
+
+  test('text and background pairs meet WCAG AA (4.5:1)', () {
+    final pairs = {
+      'onSurface/surface': (scheme.onSurface, scheme.surface),
+      'onSurfaceVariant/surface': (scheme.onSurfaceVariant, scheme.surface),
+      'onSurface/surfaceContainerHighest':
+          (scheme.onSurface, scheme.surfaceContainerHighest),
+      'onSurfaceVariant/surfaceContainerHighest':
+          (scheme.onSurfaceVariant, scheme.surfaceContainerHighest),
+      'onPrimary/primary': (scheme.onPrimary, scheme.primary),
+      'primary/surface': (scheme.primary, scheme.surface),
+      'onPrimaryContainer/primaryContainer':
+          (scheme.onPrimaryContainer, scheme.primaryContainer),
+      'onSecondary/secondary': (scheme.onSecondary, scheme.secondary),
+      'onTertiary/tertiary': (scheme.onTertiary, scheme.tertiary),
+      'error/surface': (scheme.error, scheme.surface),
+      'onError/error': (scheme.onError, scheme.error),
+      'onErrorContainer/errorContainer':
+          (scheme.onErrorContainer, scheme.errorContainer),
+    };
+    pairs.forEach((name, pair) {
+      expect(contrast(pair.$1, pair.$2), greaterThanOrEqualTo(4.5), reason: name);
+    });
+  });
+
+  test('outline is visible against the background (3:1 for UI parts)', () {
+    expect(contrast(scheme.outline, scheme.surface), greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('login screen shows the school logo', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: appTheme, home: const LoginScreen()));
+    expect(
+      find.bySemanticsLabel('Educação Musical: desperte o músico que existe em você'),
+      findsOneWidget,
+    );
+    expect(find.text('Entrar'), findsOneWidget);
+  });
+}
