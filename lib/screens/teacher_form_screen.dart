@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'invite_link_dialog.dart';
 
 class TeacherFormScreen extends StatefulWidget {
   const TeacherFormScreen({
@@ -43,19 +44,28 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   bool get _emailChanged =>
       _email.text.trim().toLowerCase() != (widget.email ?? '').toLowerCase();
 
-  // The Edge Function creates the login (or reuses an existing one) and links it to the teacher.
-  Future<String> _invite(int teacherId, String email) async {
+  // The Edge Function creates the login (or reuses an existing one), links it to the teacher and
+  // returns a one-time link for the owner to send; no link when the login already has a password.
+  Future<void> _invite(int teacherId, String email) async {
     final response = await supabase.functions
         .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
-    return (response.data as Map)['invited'] == true
-        ? 'Convite enviado para $email.'
-        : '$email já tinha login no app e foi ligado ao professor.';
+    final link = (response.data as Map)['link'] as String?;
+    if (!mounted) return;
+    if (link == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$email já tinha login no app e foi ligado ao professor.')),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => InviteLinkDialog(name: _name.text.trim(), phone: emptyToNull(_phone.text), link: link),
+    );
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
       _teacherId = await supabase.rpc<int>('save_teacher', params: {
         'p_id': _teacherId,
@@ -69,8 +79,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
       });
       final email = emptyToNull(_email.text);
       if (email != null && _emailChanged) {
-        final message = await _invite(_teacherId!, email);
-        messenger.showSnackBar(SnackBar(content: Text(message)));
+        await _invite(_teacherId!, email);
       }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -83,8 +92,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   Future<void> _resendInvite() async {
     setState(() => _saving = true);
     try {
-      final message = await _invite(_teacherId!, widget.email!);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _invite(_teacherId!, widget.email!);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -94,9 +102,9 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
   String? get _emailHelp {
     if (widget.email == null || _emailChanged) {
-      return 'O professor recebe um convite por e-mail para criar a senha';
+      return 'Ao salvar, você recebe um link de convite para mandar ao professor pelo WhatsApp';
     }
-    return widget.invitePending ? 'Convite enviado, ainda não aceito' : 'Já entra no app com este e-mail';
+    return widget.invitePending ? 'Convite ainda não aceito' : 'Já entra no app com este e-mail';
   }
 
   @override
@@ -159,7 +167,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
               child: TextButton.icon(
                 onPressed: _saving ? null : _resendInvite,
                 icon: const Icon(Icons.forward_to_inbox),
-                label: const Text('Reenviar convite'),
+                label: const Text('Gerar novo convite'),
               ),
             ),
           const SizedBox(height: 24),

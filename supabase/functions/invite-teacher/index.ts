@@ -1,9 +1,10 @@
-// Creates a teacher's login by e-mail invite and links it to the teacher (issue #34, ADR 0015).
+// Creates a teacher's login, links it to the teacher and returns a one-time invite link that the
+// owner sends by WhatsApp (issue #34, ADR 0015). No e-mail is sent.
 // The secret key never leaves this function; who may invite is decided by the database,
 // through check_teacher_invite and link_teacher_login called with the caller's own token.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-// The invite e-mail's link opens the Android app, which asks the teacher for a password.
+// The link opens the Android app, which asks the teacher for a password.
 // It must be in Supabase's Auth > URL Configuration > Redirect URLs (docs/edge-functions.md).
 const redirectTo = 'educacaomusical://convite';
 
@@ -12,10 +13,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const genericError = 'Não foi possível enviar o convite. Tente de novo em alguns minutos.';
-
-const emailError =
-  'Não foi possível enviar o e-mail do convite. Confira o envio de e-mails (SMTP) no Supabase e tente de novo.';
+const genericError = 'Não foi possível criar o convite. Tente de novo em alguns minutos.';
 
 class UserError extends Error {}
 
@@ -58,24 +56,18 @@ async function invite(req: Request) {
   if (checkError) throw databaseError(checkError);
   const { teacher_name: teacherName, current_profile_id: previousUserId } = rows[0];
 
-  // Sends the e-mail again if this address was invited before and never accepted.
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo,
-    data: { name: teacherName, needs_password: true },
+  // Creates the login, or makes a new link for an address invited before and never accepted.
+  const { data: invited, error: inviteError } = await admin.auth.admin.generateLink({
+    type: 'invite',
+    email,
+    options: { redirectTo, data: { name: teacherName, needs_password: true } },
   });
   const alreadyConfirmed = inviteError?.code === 'email_exists';
-  if (inviteError && !alreadyConfirmed) {
-    if (inviteError.status === 429) throw new UserError('Muitos convites seguidos. Espere um pouco e tente de novo.');
-    // Auth reports SMTP failures (wrong login, unverified sender) only by this message, with no code.
-    if (/sending invite email/i.test(inviteError.message)) {
-      console.error('invite:', inviteError.message);
-      throw new UserError(emailError);
-    }
-    throw new Error(`invite: ${inviteError.code} ${inviteError.message}`);
-  }
+  if (inviteError && !alreadyConfirmed) throw new Error(`invite: ${inviteError.code} ${inviteError.message}`);
 
+  let link = invited?.properties?.action_link ?? null;
   if (invited?.user) {
-    // A resent invite keeps the existing user's metadata, so the password screen must be asked for
+    // A new link for an existing user keeps its metadata, so the password screen must be asked for
     // again: the account may come from an old dashboard login or a sign-up by someone else.
     const { error } = await admin.auth.admin.updateUserById(invited.user.id, {
       user_metadata: { ...invited.user.user_metadata, needs_password: true },
@@ -90,23 +82,25 @@ async function invite(req: Request) {
   if (linkError) throw databaseError(linkError);
 
   // Confirmed already. One who opened the invite but never created a password gets a login link
-  // (the "Reset password" e-mail) back to the password screen. One with a password, such as the
-  // owner who also teaches, is just linked.
-  let sent = !alreadyConfirmed;
+  // back to the password screen. One with a password, such as the owner who also teaches, is just linked.
   if (alreadyConfirmed) {
     const { data: logins, error } = await asCaller.rpc('teacher_emails');
     if (error) throw databaseError(error);
-    if (logins.some((l: { teacher_id: number; invite_pending: boolean }) => l.teacher_id === teacherId && l.invite_pending)) {
-      const { error: resetError } = await asCaller.auth.resetPasswordForEmail(email, { redirectTo });
-      if (resetError) {
-        console.error('reset:', resetError.message);
-        throw new UserError(emailError);
-      }
-      sent = true;
+    const pending = logins.some(
+      (l: { teacher_id: number; invite_pending: boolean }) => l.teacher_id === teacherId && l.invite_pending,
+    );
+    if (pending) {
+      const { data: recovery, error: recoveryError } = await admin.auth.admin.generateLink({
+        type: 'recovery',
+        email,
+        options: { redirectTo },
+      });
+      if (recoveryError) throw new Error(`recovery: ${recoveryError.message}`);
+      link = recovery.properties.action_link;
     }
   }
 
-  // A previous invite to a mistyped address is dropped, so it can't be accepted later.
+  // A previous invite to a mistyped address is dropped, so its link can't be used later.
   const newUserId = invited?.user?.id;
   if (previousUserId && previousUserId !== newUserId) {
     const { data: previous, error: getError } = await admin.auth.admin.getUserById(previousUserId);
@@ -117,7 +111,8 @@ async function invite(req: Request) {
     }
   }
 
-  return reply({ invited: sent });
+  // Only the owner gets here (check_teacher_invite), and the link is a one-time login for the teacher.
+  return reply({ link });
 }
 
 Deno.serve(async (req) => {

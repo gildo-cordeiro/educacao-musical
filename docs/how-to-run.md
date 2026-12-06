@@ -58,7 +58,7 @@ While the app is running, press `r` in the terminal to reload after a code chang
 ## 4. Giving a teacher a login
 
 In the app, logged in as the owner: **Professores** > tap the teacher (or **Novo professor**) >
-fill **E-mail para entrar no app** > save. The teacher gets an e-mail invite, opens it on the phone where the app is installed,
+fill **E-mail para entrar no app** > save. The app gives you an invite link to send by WhatsApp; the teacher opens it on the phone where the app is installed
 and creates a password. This needs a one-time setup in Supabase: [edge-functions.md](edge-functions.md#one-time-setup).
 
 ## 5. Tests
