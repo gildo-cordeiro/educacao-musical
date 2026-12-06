@@ -1,19 +1,21 @@
-import 'package:escola_musica/screens/invite_link_dialog.dart';
+import 'package:escola_musica/screens/invite_code_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  const link = 'https://x.supabase.co/auth/v1/verify?token=abc&type=invite';
-
-  test('the message greets the teacher and ends with the link', () {
-    final message = teacherInviteMessage('Ana', link);
+  test('the message greets the teacher and has the e-mail and the code', () {
+    final message = teacherInviteMessage('Ana', 'ana@escola.com', '12345678');
     expect(message, startsWith('Olá, Ana!'));
-    expect(message, endsWith(link));
+    expect(message, contains('ana@escola.com'));
+    expect(message, contains('código: 12345678'));
+    expect(message, contains('Recebi um convite'));
   });
 
   Future<void> pumpDialog(WidgetTester tester, String? phone) async {
     await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: InviteLinkDialog(name: 'Ana', phone: phone, link: link)),
+      home: Scaffold(
+        body: InviteCodeDialog(name: 'Ana', email: 'ana@escola.com', phone: phone, code: '12345678'),
+      ),
     ));
   }
 

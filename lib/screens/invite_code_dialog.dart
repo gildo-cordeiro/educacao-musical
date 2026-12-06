@@ -4,28 +4,37 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../utils.dart';
 
-String teacherInviteMessage(String name, String link) =>
-    'Olá, $name! Este é o seu convite para o app da Educação Musical. '
-    'Com o app instalado no seu celular Android, toque no link abaixo para criar sua senha. '
-    'Ele vale por 24 horas e só funciona uma vez, então não passe para ninguém.\n\n$link';
+String teacherInviteMessage(String name, String email, String code) =>
+    'Olá, $name! Você foi convidado para o app da Educação Musical.\n'
+    '1. Instale o app no seu celular Android.\n'
+    '2. Abra o app e toque em "Recebi um convite".\n'
+    '3. Digite seu e-mail ($email) e o código: $code\n'
+    'Depois é só criar sua senha. O código vale por 24 horas e só funciona uma vez, então não passe para ninguém.';
 
-// The link logs the teacher in once, so it is shown only here and never saved.
-class InviteLinkDialog extends StatelessWidget {
-  const InviteLinkDialog({super.key, required this.name, required this.phone, required this.link});
+// The code logs the teacher in once, so it is shown only here and never saved.
+class InviteCodeDialog extends StatelessWidget {
+  const InviteCodeDialog({
+    super.key,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.code,
+  });
   final String name;
+  final String email;
   final String? phone;
-  final String link;
+  final String code;
 
   @override
   Widget build(BuildContext context) {
-    final message = teacherInviteMessage(name, link);
+    final message = teacherInviteMessage(name, email, code);
     final whatsApp = whatsAppUri(phone, message);
     final messenger = ScaffoldMessenger.of(context);
     return AlertDialog(
       title: const Text('Convite pronto'),
       content: Text(
         'Envie o convite para $name${whatsApp == null ? ' (sem telefone na ficha, copie a mensagem)' : ''}. '
-        'O link vale por 24 horas e funciona como uma senha temporária: mande só para o professor.',
+        'O código vale por 24 horas e funciona como uma senha temporária: mande só para o professor.',
       ),
       actions: [
         TextButton(

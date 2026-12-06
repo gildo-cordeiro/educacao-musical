@@ -41,7 +41,7 @@ void main() {
 
   testWidgets('a new teacher can be saved without e-mail and is told about the invite', (tester) async {
     await pumpForm(tester);
-    expect(find.text('Ao salvar, você recebe um link de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
+    expect(find.text('Ao salvar, você recebe um código de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
     expect(find.text('Gerar novo convite'), findsNothing);
   });
 
@@ -53,7 +53,7 @@ void main() {
     expect(find.text('Informe um e-mail válido'), findsOneWidget);
   });
 
-  testWidgets('a new invite link can be made until the e-mail changes', (tester) async {
+  testWidgets('a new invite code can be made until the e-mail changes', (tester) async {
     await pumpForm(tester, email: 'ana@escola.com', invitePending: true);
     expect(find.text('Convite ainda não aceito'), findsOneWidget);
     expect(find.text('Gerar novo convite'), findsOneWidget);
@@ -61,7 +61,7 @@ void main() {
     await tester.enterText(emailField(), 'ana@escola.com.br');
     await tester.pump();
     expect(find.text('Gerar novo convite'), findsNothing);
-    expect(find.text('Ao salvar, você recebe um link de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
+    expect(find.text('Ao salvar, você recebe um código de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
   });
 
   testWidgets('a teacher who already logs in shows it', (tester) async {

@@ -58,8 +58,8 @@ While the app is running, press `r` in the terminal to reload after a code chang
 ## 4. Giving a teacher a login
 
 In the app, logged in as the owner: **Professores** > tap the teacher (or **Novo professor**) >
-fill **E-mail para entrar no app** > save. The app gives you an invite link to send by WhatsApp; the teacher opens it on the phone where the app is installed
-and creates a password. This needs a one-time setup in Supabase: [edge-functions.md](edge-functions.md#one-time-setup).
+fill **E-mail para entrar no app** > save. The app gives you an invite code to send by WhatsApp; the teacher taps **Recebi um convite** on the login screen,
+types the e-mail and the code, and creates a password. This needs a one-time setup in Supabase: [edge-functions.md](edge-functions.md#one-time-setup).
 
 ## 5. Tests
 
@@ -79,7 +79,7 @@ PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
 |---------|-----|
 | `Unable to locate Android SDK` | Accept licenses with `sdkmanager --licenses`, then install packages; open a new terminal. |
 | Phone not listed in `flutter devices` | Check USB debugging, accept the prompt on the phone, try another cable (some only charge). |
-| Login says "E-mail ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed. The owner's login: "Auto Confirm User" when creating. A teacher must open the invite on their phone and create a password first ([edge-functions.md](edge-functions.md)). |
+| Login says "E-mail ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed. The owner's login: "Auto Confirm User" when creating. A teacher must use the invite code (**Recebi um convite**) and create a password first ([edge-functions.md](edge-functions.md)). |
 | "Não foi possível carregar seu perfil" | The SQL script was not run, or the user was created before running it. Delete and recreate the user. |
 | Phone says "App not installed" when updating | Uninstall the old app first; each APK is signed with a different temporary key ([android-apk.md](android-apk.md#updating)). |
 | Blank app / connection error | `config.json` missing or wrong; you must pass `--dart-define-from-file=config.json`. |

@@ -28,13 +28,6 @@ String friendlyError(Object error) {
   return 'Não foi possível salvar. Verifique a internet e tente de novo.';
 }
 
-const expiredLinkMessage =
-    'O link do convite expirou ou já foi usado. Peça à escola para reenviar o convite.';
-
-// supabase_flutter reports an invite link that comes back with an error as an error on onAuthStateChange.
-bool isExpiredLinkError(Object? error) =>
-    error is AuthException && (error.statusCode == 'otp_expired' || error.code == 'access_denied');
-
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
 }

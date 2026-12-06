@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
-import 'invite_link_dialog.dart';
+import 'invite_code_dialog.dart';
 
 class TeacherFormScreen extends StatefulWidget {
   const TeacherFormScreen({
@@ -45,13 +45,13 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
       _email.text.trim().toLowerCase() != (widget.email ?? '').toLowerCase();
 
   // The Edge Function creates the login (or reuses an existing one), links it to the teacher and
-  // returns a one-time link for the owner to send; no link when the login already has a password.
+  // returns a one-time code for the owner to send; no code when the login already has a password.
   Future<void> _invite(int teacherId, String email) async {
     final response = await supabase.functions
         .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
-    final link = (response.data as Map)['link'] as String?;
+    final code = (response.data as Map)['code'] as String?;
     if (!mounted) return;
-    if (link == null) {
+    if (code == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$email já tinha login no app e foi ligado ao professor.')),
       );
@@ -59,7 +59,13 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     }
     await showDialog<void>(
       context: context,
-      builder: (_) => InviteLinkDialog(name: _name.text.trim(), phone: emptyToNull(_phone.text), link: link),
+      barrierDismissible: false,
+      builder: (_) => InviteCodeDialog(
+        name: _name.text.trim(),
+        email: email,
+        phone: emptyToNull(_phone.text),
+        code: code,
+      ),
     );
   }
 
@@ -102,7 +108,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
   String? get _emailHelp {
     if (widget.email == null || _emailChanged) {
-      return 'Ao salvar, você recebe um link de convite para mandar ao professor pelo WhatsApp';
+      return 'Ao salvar, você recebe um código de convite para mandar ao professor pelo WhatsApp';
     }
     return widget.invitePending ? 'Convite ainda não aceito' : 'Já entra no app com este e-mail';
   }

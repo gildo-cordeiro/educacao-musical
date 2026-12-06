@@ -38,9 +38,9 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`.
-4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)).
-   The invite link opens the app (`educacaomusical://convite`, declared in `AndroidManifest.xml`) with a session;
-   while the user's metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
+4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
+   a one-time code by WhatsApp (`InviteCodeDialog`), the teacher types it in `AcceptInviteScreen`, and while the user's
+   metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
 
 ## Data model (main tables)
 

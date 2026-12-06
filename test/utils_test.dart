@@ -74,9 +74,4 @@ void main() {
     expect(isValidEmail(''), isFalse);
   });
 
-  test('isExpiredLinkError recognizes an expired invite link', () {
-    expect(isExpiredLinkError(AuthException('Email link is invalid or has expired', statusCode: 'otp_expired')), isTrue);
-    expect(isExpiredLinkError(AuthException('Invalid login credentials', statusCode: '400')), isFalse);
-    expect(isExpiredLinkError(null), isFalse);
-  });
 }

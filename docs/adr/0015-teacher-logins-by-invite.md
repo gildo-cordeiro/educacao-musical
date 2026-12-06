@@ -1,4 +1,4 @@
-# 0015. Teacher logins are created by an invite link from an Edge Function
+# 0015. Teacher logins are created by an invite code from an Edge Function
 
 - Status: Proposed
 - Date: 2026-12-06
@@ -14,22 +14,23 @@ hosted by Supabase too, so that still holds.
 ## Decision
 
 - An Edge Function, `invite-teacher`, receives the teacher and e-mail from the app, creates the login with
-  Supabase Auth's admin `generateLink` (secret key), links it to the teacher and returns the one-time link to the app.
-  The owner sends it to the teacher by WhatsApp (or copies it). No e-mail is sent: Supabase's built-in sender only
+  Supabase Auth's admin `generateLink` (secret key), links it to the teacher and returns the one-time code
+  (`email_otp`) to the app. The owner sends it to the teacher by WhatsApp (or copies it), and the teacher types it,
+  with their e-mail, on the app's **Recebi um convite** screen (`verifyOTP`). No e-mail is sent: Supabase's built-in sender only
   reaches the project's team, and SMTP (tried with Brevo) was one more service to set up and keep working, while
   the school already talks to teachers on WhatsApp.
-- A teacher who opened the link but never created a password gets a recovery link instead, which leads to the same screen.
+- A code and not the link `generateLink` also returns: WhatsApp fetches links to build a preview, which would use
+  up a one-time link before the teacher taps it. The link and the code share one token, so only the code is sent.
+  This also removes the need for a deep link into the app.
+- A teacher who used the code but never created a password gets a recovery code instead, which leads to the same screen.
 - Who may invite is still decided by the database (ADR 0004, 0005): the function calls `check_teacher_invite`
   and `link_teacher_login` with the caller's own token, so only the owner passes. The secret key is used only to
-  make the links, to mark the user as needing a password, and to delete a superseded invite nobody accepted.
-  The link is returned only to the owner and never stored.
+  make the codes, to mark the user as needing a password, and to delete a superseded invite nobody accepted.
+  The code is returned only to the owner and never stored.
 - Those SQL functions, and `save_teacher`, let a caller with no login through (for the SQL Editor), which also let
   the publishable key in. Migration 0007 revokes them from `anon`; only logged-in users can call them.
 - Public sign-up is turned off in Supabase, so nobody can create a login with a teacher's e-mail before the invite.
-- The invite link redirects to a custom-scheme deep link, `educacaomusical://convite`, which opens the Android app.
-  The app reads the session from the link (it uses the implicit auth flow because admin invites can't use PKCE) and,
-  while the user's metadata has `needs_password`, shows a screen to create a password. Messaging apps don't make
-  custom-scheme links clickable, so the message carries Supabase's https link and only the redirect uses the scheme.
+- After signing in with the code, while the user's metadata has `needs_password`, the app shows a screen to create a password.
 - No web page for setting the password: there is nowhere to host one for free with this private repository.
 - Functions are deployed by a GitHub Actions workflow on merge into `main`, like migrations (ADR 0013).
 
@@ -37,11 +38,12 @@ Setup and the full flow: [docs/edge-functions.md](../edge-functions.md).
 
 ## Consequences
 
-- The owner adds a teacher, with login, in one place; the list shows when an invite is still pending, and a new link can be made.
-- The link works as a one-time password for 24 hours: whoever has it can log in as the teacher, so it must go only to them.
-  The owner could use it too, but the owner already controls every login.
-- The teacher must install the app before opening the invite, and must open it on that phone.
-- A few one-time dashboard steps (public sign-up off, redirect URL, link lifetime) are not in the repository.
+- The owner adds a teacher, with login, in one place; the list shows when an invite is still pending, and a new code can be made.
+- The code works as a one-time password for 24 hours: whoever has it and the e-mail can log in as the teacher, so it must go
+  only to them. The owner could use it too, but the owner already controls every login. Codes are 8 digits, and Supabase
+  limits verify attempts, to make guessing impractical.
+- The teacher types an e-mail and a code once; there is no link to tap.
+- A few one-time dashboard steps (public sign-up off, code lifetime and length) are not in the repository.
 - `needs_password` lives in user metadata, which the user can edit; it only decides which screen to show, not access.
 - The app now has server code in TypeScript (Deno), checked in CI but without unit tests.
 - The login link is no longer saved in the same transaction as the teacher (ADR 0009): the app calls `save_teacher`

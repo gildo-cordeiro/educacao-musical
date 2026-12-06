@@ -1,12 +1,9 @@
-// Creates a teacher's login, links it to the teacher and returns a one-time invite link that the
-// owner sends by WhatsApp (issue #34, ADR 0015). No e-mail is sent.
+// Creates a teacher's login, links it to the teacher and returns a one-time invite code that the
+// owner sends by WhatsApp; the teacher types it in the app (issue #34, ADR 0015). No e-mail is sent.
+// A code and not Supabase's verify link: chat apps open links to preview them, which uses the link up.
 // The secret key never leaves this function; who may invite is decided by the database,
 // through check_teacher_invite and link_teacher_login called with the caller's own token.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-
-// The link opens the Android app, which asks the teacher for a password.
-// It must be in Supabase's Auth > URL Configuration > Redirect URLs (docs/edge-functions.md).
-const redirectTo = 'educacaomusical://convite';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -56,18 +53,18 @@ async function invite(req: Request) {
   if (checkError) throw databaseError(checkError);
   const { teacher_name: teacherName, current_profile_id: previousUserId } = rows[0];
 
-  // Creates the login, or makes a new link for an address invited before and never accepted.
+  // Creates the login, or makes a new code for an address invited before and never accepted.
   const { data: invited, error: inviteError } = await admin.auth.admin.generateLink({
     type: 'invite',
     email,
-    options: { redirectTo, data: { name: teacherName, needs_password: true } },
+    options: { data: { name: teacherName, needs_password: true } },
   });
   const alreadyConfirmed = inviteError?.code === 'email_exists';
   if (inviteError && !alreadyConfirmed) throw new Error(`invite: ${inviteError.code} ${inviteError.message}`);
 
-  let link = invited?.properties?.action_link ?? null;
+  let code = invited?.properties?.email_otp ?? null;
   if (invited?.user) {
-    // A new link for an existing user keeps its metadata, so the password screen must be asked for
+    // A new code for an existing user keeps its metadata, so the password screen must be asked for
     // again: the account may come from an old dashboard login or a sign-up by someone else.
     const { error } = await admin.auth.admin.updateUserById(invited.user.id, {
       user_metadata: { ...invited.user.user_metadata, needs_password: true },
@@ -81,8 +78,8 @@ async function invite(req: Request) {
   });
   if (linkError) throw databaseError(linkError);
 
-  // Confirmed already. One who opened the invite but never created a password gets a login link
-  // back to the password screen. One with a password, such as the owner who also teaches, is just linked.
+  // Confirmed already. One who used the invite but never created a password gets a recovery code,
+  // which leads back to the password screen. One with a password, such as the owner who also teaches, is just linked.
   if (alreadyConfirmed) {
     const { data: logins, error } = await asCaller.rpc('teacher_emails');
     if (error) throw databaseError(error);
@@ -90,17 +87,13 @@ async function invite(req: Request) {
       (l: { teacher_id: number; invite_pending: boolean }) => l.teacher_id === teacherId && l.invite_pending,
     );
     if (pending) {
-      const { data: recovery, error: recoveryError } = await admin.auth.admin.generateLink({
-        type: 'recovery',
-        email,
-        options: { redirectTo },
-      });
+      const { data: recovery, error: recoveryError } = await admin.auth.admin.generateLink({ type: 'recovery', email });
       if (recoveryError) throw new Error(`recovery: ${recoveryError.message}`);
-      link = recovery.properties.action_link;
+      code = recovery.properties.email_otp;
     }
   }
 
-  // A previous invite to a mistyped address is dropped, so its link can't be used later.
+  // A previous invite to a mistyped address is dropped, so its code can't be used later.
   const newUserId = invited?.user?.id;
   if (previousUserId && previousUserId !== newUserId) {
     const { data: previous, error: getError } = await admin.auth.admin.getUserById(previousUserId);
@@ -111,8 +104,8 @@ async function invite(req: Request) {
     }
   }
 
-  // Only the owner gets here (check_teacher_invite), and the link is a one-time login for the teacher.
-  return reply({ link });
+  // Only the owner gets here (check_teacher_invite), and the code is a one-time login for the teacher.
+  return reply({ code });
 }
 
 Deno.serve(async (req) => {
