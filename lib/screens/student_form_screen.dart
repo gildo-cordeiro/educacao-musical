@@ -4,6 +4,7 @@ import '../main.dart';
 import '../utils.dart';
 import 'students_screen.dart';
 
+/// Pops the saved student's id.
 class StudentFormScreen extends StatefulWidget {
   const StudentFormScreen({super.key, this.student, this.lead});
   final Map<String, dynamic>? student;
@@ -108,7 +109,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
             .select('id');
         if (updated.isEmpty) throw StateError('lead ${widget.lead!['id']} not updated');
       }
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(_studentId);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {

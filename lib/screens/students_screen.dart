@@ -34,10 +34,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
   }
 
   Future<void> _openForm([Map<String, dynamic>? student]) async {
-    final saved = await Navigator.of(context).push<bool>(
+    final saved = await Navigator.of(context).push<int>(
       MaterialPageRoute(builder: (_) => StudentFormScreen(student: student)),
     );
-    if (saved == true) _reload();
+    if (saved != null) _reload();
   }
 
   @override

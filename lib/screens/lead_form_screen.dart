@@ -92,7 +92,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
 
   Future<void> _convertToStudent() async {
     final lead = widget.lead!;
-    final saved = await Navigator.of(context).push<bool>(
+    final studentId = await Navigator.of(context).push<int>(
       MaterialPageRoute(
         builder: (_) => StudentFormScreen(lead: {
           ...lead,
@@ -101,21 +101,21 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
         }),
       ),
     );
-    if (saved != true || !mounted) return;
-    try {
-      final converted = await supabase.from('leads').select('student_id').eq('id', lead['id']).single();
-      if (!mounted) return;
-      await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => EnrollmentFormScreen(prefill: {
-          'student_id': converted['student_id'],
-          'instrument_id': _instrumentId,
-          'teacher_id': _teacherId,
-        }),
-      ));
-    } catch (e) {
-      if (mounted) showError(context, e);
+    if (studentId == null || !mounted) return;
+    final enrolled = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => EnrollmentFormScreen(prefill: {
+        'student_id': studentId,
+        'instrument_id': _instrumentId,
+        'teacher_id': _teacherId,
+      }),
+    ));
+    if (!mounted) return;
+    if (enrolled != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aluno cadastrado. Falta fazer a matrícula em Matrículas.')),
+      );
     }
-    if (mounted) Navigator.of(context).pop(true);
+    Navigator.of(context).pop(true);
   }
 
   @override

@@ -24,9 +24,9 @@ class EnrollmentFormScreen extends StatefulWidget {
 class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   final _form = GlobalKey<FormState>();
   late final Future<EnrollmentFormOptions> _options;
-  late int? _studentId = (widget.enrollment ?? widget.prefill)?['student_id'];
-  late int? _instrumentId = (widget.enrollment ?? widget.prefill)?['instrument_id'];
-  late int? _teacherId = (widget.enrollment ?? widget.prefill)?['teacher_id'];
+  late int? _studentId = _initial?['student_id'];
+  late int? _instrumentId = _initial?['instrument_id'];
+  late int? _teacherId = _initial?['teacher_id'];
   late int? _planId = widget.enrollment?['plan_id'];
   late DateTime _startDate = widget.enrollment == null
       ? DateTime.now()
@@ -38,6 +38,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   bool _saving = false;
 
   bool get _isEditing => widget.enrollment != null;
+  Map<String, dynamic>? get _initial => widget.enrollment ?? widget.prefill;
 
   @override
   void initState() {
@@ -65,7 +66,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
 
   // An enrollment (or prefill) whose student or teacher became inactive must still show them.
   String _activeOrCurrent(String column) {
-    final currentId = (widget.enrollment ?? widget.prefill)?[column];
+    final currentId = _initial?[column];
     return currentId == null ? 'active.eq.true' : 'active.eq.true,id.eq.$currentId';
   }
 
