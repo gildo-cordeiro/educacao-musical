@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Music school management app: Flutter (Android first, also web) + Supabase (PostgreSQL, Auth, RLS).
-Users are the school owner and teachers. The backlog is GitHub issues, in milestones **MVP** and **Phase 2**.
+Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
 
 ## Commands
 
@@ -19,16 +19,17 @@ flutter run -d chrome --dart-define-from-file=config.json
 
 - Schema changes go in a new file in `supabase/migrations/`, numbered with four digits (not `supabase migration new`).
   Never edit a migration that has been run; write a new one.
-- Migrations are applied by a GitHub Action running `supabase db push` on merge into `main`
-  (ADR 0013, `docs/migrations.md`). That change arrives with PR #43: if it isn't merged yet, those files
-  aren't on `main`, so say the migration is applied once the workflow is live and its one-time setup is done.
-- Never tell Gildo to run a migration by hand in the Supabase SQL Editor.
+- Migrations are applied by a GitHub Action (`supabase db push`) when a change to `supabase/migrations/`
+  is merged into `main`, after the database tests pass (ADR 0013, `docs/migrations.md`).
+  Until PR #43 is merged and its one-time setup is done, tell Gildo a new migration will be applied
+  once that workflow is live; don't give manual steps. Delete this sentence when PR #43 merges.
+- Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
+  in `docs/migrations.md` is fine).
 
 ## Conventions
 
 - Code, database names, comments, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
-  (screen text, database error messages, seed data). GitHub issues are written in Brazilian Portuguese.
-  Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
+  (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - Few comments: only the *why* of something non-obvious. No comments that restate the code.
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
@@ -42,7 +43,7 @@ flutter run -d chrome --dart-define-from-file=config.json
 
 ## Workflow
 
-- Never start an issue unless Gildo asks for it.
+- Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
 - One branch per issue, from an up-to-date `main`. Reference the issue in commits.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
