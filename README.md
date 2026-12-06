@@ -21,6 +21,7 @@ The app's screens are in Brazilian Portuguese.
 - [Architecture](docs/architecture.md): folders, how login works, database rules.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
+- [Android APK](docs/android-apk.md): the APK built by GitHub Actions, downloading and installing it on a phone.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
   - [0002 Flutter for the app](docs/adr/0002-flutter-for-the-app.md)
@@ -35,6 +36,7 @@ The app's screens are in Brazilian Portuguese.
   - [0011 Teachers record only the trial class result](docs/adr/0011-teachers-record-only-the-trial-result.md)
   - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
   - [0013 Migrations are applied by GitHub Actions](docs/adr/0013-migrations-applied-by-github-actions.md)
+  - [0014 The Android APK is built by GitHub Actions](docs/adr/0014-apk-built-by-github-actions.md)
 
 ## Glossary
 
@@ -43,6 +45,8 @@ The app's screens are in Brazilian Portuguese.
 | Branch | A separate line of work in git. Each task gets its own branch. |
 | Commit | A saved snapshot of changes, with a message. |
 | Pull request (PR) | A request to merge a branch into `main`, where changes are reviewed. |
+| APK | The Android app file, installed directly on a phone without the Play Store. |
+| GitHub Actions | Scripts GitHub runs on its servers (APK build, migrations). |
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |

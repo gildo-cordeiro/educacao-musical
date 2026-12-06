@@ -38,6 +38,9 @@ flutter pub get
 flutter run -d chrome --dart-define-from-file=config.json
 ```
 
+**On an Android phone without building locally**: install the APK that GitHub Actions builds when you start it
+([android-apk.md](android-apk.md)).
+
 **On an Android phone over USB** (closest to real use; lighter than an emulator):
 
 1. On the phone: Settings > About phone > tap **Build number** 7 times to enable developer mode.
@@ -81,4 +84,5 @@ PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
 | Phone not listed in `flutter devices` | Check USB debugging, accept the prompt on the phone, try another cable (some only charge). |
 | Login says "E-mail ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed ("Auto Confirm User" when creating). |
 | "Não foi possível carregar seu perfil" | The SQL script was not run, or the user was created before running it. Delete and recreate the user. |
+| Phone says "App not installed" when updating | Uninstall the old app first; each APK is signed with a different temporary key ([android-apk.md](android-apk.md#updating)). |
 | Blank app / connection error | `config.json` missing or wrong; you must pass `--dart-define-from-file=config.json`. |
