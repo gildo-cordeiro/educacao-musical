@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
+import '../utils.dart';
 import 'student_form_screen.dart';
 
 class StudentsScreen extends StatefulWidget {
@@ -77,7 +78,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
               future: _students,
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return Center(child: Text('Erro ao carregar: ${snap.error}'));
+                  return const Center(child: Text(loadErrorMessage));
                 }
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
