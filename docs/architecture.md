@@ -56,8 +56,8 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
-  blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes); plan prices must be above zero
-  (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
+  blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes);
+  plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
   `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
   There is no delete in the app, because enrollments, slots and leads point to these rows.
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
