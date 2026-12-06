@@ -1,0 +1,30 @@
+# 0011. Teachers record only the trial class result
+
+- Status: Accepted
+- Date: 2026-12-06
+
+## Context
+
+Issue #8 tracks leads (people interested in classes) and their free trial class. The owner
+registers the lead and picks the teacher; the teacher gives the class and knows how it went.
+ADR 0004 already lets a teacher read and update the leads assigned to them, but an RLS policy
+can't limit *which columns* change, so a teacher could also reschedule, rename, hand the lead to
+another teacher or mark it as enrolled.
+
+## Decision
+
+Migration `0005_lead_rules.sql` adds:
+
+- A `before update` trigger on `leads` (`guard_teacher_lead_update`). For anyone other than the
+  owner, only `status` may change, and never to or from `enrolled`. Errors are in Portuguese.
+- A check that an `enrolled` lead has a `student_id`, so "enrolled" always points to a real student.
+
+Converting a lead is done by the owner in the app: the student form opens pre-filled from the
+lead, and saving it creates the student and marks the lead as enrolled with that student's id.
+
+## Consequences
+
+- Teachers can mark a trial class as attended or gave up from their own list, and nothing else.
+- Any future column on `leads` that teachers should edit needs the trigger updated.
+- Creating the student and marking the lead are two requests; if the second fails, the owner sees
+  an error and the lead stays open, with the student already created.

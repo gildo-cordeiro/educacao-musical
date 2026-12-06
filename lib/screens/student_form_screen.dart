@@ -5,8 +5,11 @@ import '../utils.dart';
 import 'students_screen.dart';
 
 class StudentFormScreen extends StatefulWidget {
-  const StudentFormScreen({super.key, this.student});
+  const StudentFormScreen({super.key, this.student, this.lead});
   final Map<String, dynamic>? student;
+
+  /// A lead being converted: pre-fills the form and is marked as enrolled on save.
+  final Map<String, dynamic>? lead;
 
   @override
   State<StudentFormScreen> createState() => _StudentFormScreenState();
@@ -45,6 +48,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         _guardianPhone.text = g['phone'] ?? '';
         _guardianCpf.text = g['cpf'] ?? '';
       }
+    } else if (widget.lead != null) {
+      _name.text = widget.lead!['name'] ?? '';
+      _phone.text = widget.lead!['phone'] ?? '';
     }
   }
 
@@ -89,7 +95,13 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       if (_isEditing) {
         await supabase.from('students').update(data).eq('id', widget.student!['id']);
       } else {
-        await supabase.from('students').insert(data);
+        final created = await supabase.from('students').insert(data).select('id').single();
+        if (widget.lead != null) {
+          await supabase
+              .from('leads')
+              .update({'status': 'enrolled', 'student_id': created['id']})
+              .eq('id', widget.lead!['id']);
+        }
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {

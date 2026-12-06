@@ -14,8 +14,8 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | Path | What it is |
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
-| `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`. |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`. |
+| `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`. |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. |
@@ -75,4 +75,7 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue`, `due_soon` or `open`.
+- **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
+  whose trial class is theirs and can change only the result (attended, gave up), not the rest of
+  the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
 - **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).

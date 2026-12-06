@@ -28,4 +28,8 @@ void main() {
     expect(formatDecimalInput(70), '70,00');
     expect(formatDecimalInput(60.5), '60,50');
   });
+
+  test('formatDateTime shows date and time', () {
+    expect(formatDateTime(DateTime(2027, 2, 5, 14, 30)), '05/02/2027 às 14:30');
+  });
 }

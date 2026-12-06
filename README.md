@@ -31,6 +31,7 @@ The app's screens are in Brazilian Portuguese.
   - [0008 Review agents at the end of every implementation](docs/adr/0008-review-agents.md)
   - [0009 Teachers read only their own teacher row](docs/adr/0009-teachers-read-only-their-own-row.md)
   - [0010 Invoices are generated on demand](docs/adr/0010-invoice-generation-on-demand.md)
+  - [0011 Teachers record only the trial class result](docs/adr/0011-teachers-record-only-the-trial-result.md)
 
 ## Glossary
 
