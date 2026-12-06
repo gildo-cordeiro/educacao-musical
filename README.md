@@ -42,3 +42,4 @@ The app's screens are in Brazilian Portuguese.
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
+| Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |

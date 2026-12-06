@@ -28,7 +28,9 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
 
   String? _validatePrice(String? v) {
     final n = parseDecimal(v);
-    return (n == null || n <= 0) ? 'Informe um valor maior que zero' : null;
+    if (n == null || n <= 0) return 'Informe um valor maior que zero';
+    if (!RegExp(r'^\d+([.,]\d{1,2})?$').hasMatch(v!.trim())) return 'Use até dois decimais, ex.: 70,50';
+    return null;
   }
 
   Future<void> _save() async {
