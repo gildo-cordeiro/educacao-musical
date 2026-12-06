@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 
@@ -30,39 +31,20 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
   bool get _isEditing => widget.teacher != null;
 
-  num? _parsePercentage(String? text) => num.tryParse((text ?? '').replaceAll(',', '.'));
-
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final data = {
-        'name': _name.text.trim(),
-        'phone': emptyToNull(_phone.text),
-        'pix_key': emptyToNull(_pixKey.text),
-        'payout_percentage': _parsePercentage(_payoutPercentage.text),
-        'active': _active,
-      };
-      final int id;
-      if (_isEditing) {
-        id = widget.teacher!['id'];
-        await supabase.from('teachers').update(data).eq('id', id);
-      } else {
-        id = (await supabase.from('teachers').insert(data).select('id').single())['id'];
-      }
-
-      await supabase.from('teacher_instruments').delete().eq('teacher_id', id);
-      if (_instrumentIds.isNotEmpty) {
-        await supabase.from('teacher_instruments').insert([
-          for (final instrumentId in _instrumentIds)
-            {'teacher_id': id, 'instrument_id': instrumentId},
-        ]);
-      }
-
-      final email = _email.text.trim();
-      if (email.isNotEmpty && email != widget.email) {
-        await supabase.rpc('link_teacher_login', params: {'p_teacher_id': id, 'p_email': email});
-      }
+      await supabase.rpc('save_teacher', params: {
+        'p_id': widget.teacher?['id'],
+        'p_name': _name.text.trim(),
+        'p_phone': emptyToNull(_phone.text),
+        'p_pix_key': emptyToNull(_pixKey.text),
+        'p_payout_percentage': parseDecimal(_payoutPercentage.text),
+        'p_active': _active,
+        'p_instrument_ids': _instrumentIds.toList(),
+        'p_email': emptyToNull(_email.text),
+      });
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -109,7 +91,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
             decoration: const InputDecoration(labelText: 'Repasse', suffixText: '%'),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             validator: (v) {
-              final n = _parsePercentage(v);
+              final n = parseDecimal(v);
               return (n == null || n < 0 || n > 100) ? 'Informe um valor entre 0 e 100' : null;
             },
           ),

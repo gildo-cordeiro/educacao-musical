@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
       future: _loadProfile(),
       builder: (context, snap) {
         if (snap.hasError) {
-          return _ErrorView(message: 'Não foi possível carregar seu perfil.\n${snap.error}');
+          return const _ErrorView(message: 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.');
         }
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));

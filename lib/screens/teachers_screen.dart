@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
+import '../utils.dart';
 import 'teacher_form_screen.dart';
 
 class TeachersScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
 
         Widget body;
         if (snap.hasError) {
-          body = Center(child: Text('Erro ao carregar: ${snap.error}'));
+          body = const Center(child: Text(loadErrorMessage));
         } else if (!loaded) {
           body = const Center(child: CircularProgressIndicator());
         } else if (teachers.isEmpty) {
