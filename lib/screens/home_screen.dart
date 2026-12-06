@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
+import 'enrollments_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
 
@@ -70,11 +71,12 @@ class _MenuItem {
 Widget _openStudentsAsOwner(BuildContext _) => const StudentsScreen(canEdit: true);
 Widget _openStudentsAsTeacher(BuildContext _) => const StudentsScreen(canEdit: false);
 Widget _openTeachers(BuildContext _) => const TeachersScreen();
+Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 
 const _ownerMenu = [
   _MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
   _MenuItem(Icons.person_add, 'Interessados e aulas experimentais'),
-  _MenuItem(Icons.assignment, 'Matrículas'),
+  _MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
   _MenuItem(Icons.calendar_month, 'Agenda'),
   _MenuItem(Icons.attach_money, 'Mensalidades'),
   _MenuItem(Icons.payments, 'Repasses aos professores'),
