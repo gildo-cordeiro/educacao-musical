@@ -22,7 +22,7 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
-| `supabase/scripts/` | One-off SQL helpers, e.g. `applied_by_hand.sql` for the first automated push. |
+| `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config, only for pushing migrations. |
 | `.github/workflows/` | GitHub Actions: `supabase-migrations.yml` applies migrations on merge into `main`; `android-apk.yml` runs analyze and tests and builds the APK when started by hand ([android-apk.md](android-apk.md)). |
 | `test/` | Flutter unit and widget tests. |

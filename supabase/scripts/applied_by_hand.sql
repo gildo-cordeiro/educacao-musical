@@ -1,5 +1,6 @@
--- Run once in the Supabase SQL Editor before the first automated push: shows which
--- migrations were already run by hand, by looking for an object each one creates.
+-- Shows which migrations were already run by hand, by looking for an object each one creates.
+-- Used by mark_applied_by_hand.sh on the first automated push; also safe to run in the SQL Editor.
+-- Until the first automated push has run, every new migration needs a row here.
 select version, applied from (values
   ('0001', to_regclass('public.profiles') is not null),
   ('0002', exists (select 1 from pg_policies where policyname = 'teacher_read_self')),
