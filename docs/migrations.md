@@ -56,11 +56,12 @@ Migrations used to be run by hand in the SQL Editor, so at first Supabase has no
 On that first run the workflow finds which ones are already in the database
 ([supabase/scripts/applied_by_hand.sql](../supabase/scripts/applied_by_hand.sql), read-only),
 records them as applied (`supabase/scripts/mark_applied_by_hand.sh`), and pushes the rest.
-From then on that step does nothing. Open the run and check the last **migration list** step:
+On later runs the **Mark migrations run by hand as applied** step finds the history and does nothing. Open the run and check the last **migration list** step:
 every version should have a value in both the *Local* and *Remote* columns.
 
 If the migrations found are not the first ones in order (for example 0001 and 0003 but not 0002),
-the run stops before changing anything; ask in the chat.
+the run stops at that step with "Migrations found in the database (...) are not the first ones in order",
+before changing anything; ask in the chat.
 
 If the run is red, open the failed step, copy the error and ask in the chat. The failing migration was
 undone; the ones before it stay applied.

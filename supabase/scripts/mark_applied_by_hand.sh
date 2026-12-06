@@ -6,14 +6,20 @@ set -euo pipefail
 remote="--remote${REMOTE_URL:+=$REMOTE_URL}"
 cd "$(dirname "$0")/../.."
 
-recorded=$(supabase migration list "$remote" --output-format json | jq '[.migrations[] | select(.remote != "")] | length')
+recorded=$(supabase migration list "$remote" --output-format json | jq '[.migrations[] | select((.remote // "") != "")] | length')
 if [ "$recorded" -gt 0 ]; then
   echo "Migration history already exists; nothing to mark."
   exit 0
 fi
 
-found=$(supabase db query "$remote" --read-only -f supabase/scripts/applied_by_hand.sql --output-format json \
-  | jq -r '(if type == "array" then . else .rows end)[] | select(.applied == true or .applied == "t") | .version' | xargs)
+sql=supabase/scripts/applied_by_hand.sql
+rows=$(supabase db query "$remote" --read-only -f "$sql" --output-format json \
+  | jq -c 'if type == "array" then . else .rows end')
+if [ "$(jq '[.[] | select((.applied | type) == "boolean")] | length' <<< "$rows")" -ne "$(grep -c "^  ('" "$sql")" ]; then
+  echo "Unexpected result from $sql: $rows" >&2
+  exit 1
+fi
+found=$(jq -r '.[] | select(.applied) | .version' <<< "$rows" | xargs)
 if [ -z "$found" ]; then
   echo "No migration found in the database; db push will run all of them."
   exit 0
