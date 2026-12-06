@@ -3,43 +3,43 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 
-class TelaLogin extends StatefulWidget {
-  const TelaLogin({super.key});
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<TelaLogin> createState() => _TelaLoginState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _TelaLoginState extends State<TelaLogin> {
+class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
-  final _senha = TextEditingController();
-  bool _carregando = false;
-  String? _erro;
+  final _password = TextEditingController();
+  bool _loading = false;
+  String? _error;
 
-  Future<void> _entrar() async {
+  Future<void> _signIn() async {
     setState(() {
-      _carregando = true;
-      _erro = null;
+      _loading = true;
+      _error = null;
     });
     try {
       await supabase.auth.signInWithPassword(
         email: _email.text.trim(),
-        password: _senha.text,
+        password: _password.text,
       );
-      // Ao entrar, a PortaDeEntrada troca para a tela inicial sozinha.
+      // On success, AuthGate switches to the home screen by itself.
     } on AuthException {
-      setState(() => _erro = 'E-mail ou senha incorretos.');
+      setState(() => _error = 'E-mail ou senha incorretos.');
     } catch (_) {
-      setState(() => _erro = 'Não foi possível entrar. Verifique a internet.');
+      setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
     } finally {
-      if (mounted) setState(() => _carregando = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   @override
   void dispose() {
     _email.dispose();
-    _senha.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -67,20 +67,20 @@ class _TelaLoginState extends State<TelaLogin> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: _senha,
+                  controller: _password,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Senha'),
-                  onSubmitted: (_) => _entrar(),
+                  onSubmitted: (_) => _signIn(),
                 ),
-                if (_erro != null) ...[
+                if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_erro!,
+                  Text(_error!,
                       style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _carregando ? null : _entrar,
-                  child: _carregando
+                  onPressed: _loading ? null : _signIn,
+                  child: _loading
                       ? const SizedBox(
                           height: 20, width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2))

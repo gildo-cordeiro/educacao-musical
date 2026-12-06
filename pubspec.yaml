@@ -1,5 +1,5 @@
 name: escola_musica
-description: "App da escola de música (dono e professores)."
+description: "Music school management app (owner and teachers)."
 publish_to: 'none'
 version: 0.1.0+1
 

@@ -27,7 +27,7 @@ The app's screens are in Brazilian Portuguese.
   - [0004 Authorization with Row Level Security](docs/adr/0004-authorization-with-row-level-security.md)
   - [0005 Business rules in the database](docs/adr/0005-business-rules-in-the-database.md)
   - [0006 Configuration via dart-define](docs/adr/0006-config-via-dart-define.md)
-  - [0007 Portuguese names for the domain](docs/adr/0007-portuguese-domain-names.md)
+  - [0007 English code, Portuguese UI](docs/adr/0007-english-code-portuguese-ui.md)
 
 ## Glossary
 
@@ -39,4 +39,4 @@ The app's screens are in Brazilian Portuguese.
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
-| Dono / Professor | The two user roles: school owner and teacher. |
+| Owner / Teacher | The two user roles (dono / professor in the app). |

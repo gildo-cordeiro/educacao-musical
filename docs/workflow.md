@@ -1,6 +1,6 @@
 # Workflow
 
-1. **One branch per task**, created from `main` (e.g. `matriculas-mensalidades`).
+1. **One branch per task**, created from `main` (e.g. `enrollments-and-invoices`).
 2. Claude writes the code in the cloud and **pushes the branch, without opening a PR**.
 3. You review locally:
 

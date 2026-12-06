@@ -13,14 +13,14 @@ don't change when prices go up.
 
 Keep these rules in PostgreSQL:
 
-- **No double booking**: exclusion constraints on `horarios` over (room, weekday, time range)
+- **No double booking**: exclusion constraints on `slots` over (room, weekday, time range)
   and (teacher, weekday, time range), using `btree_gist`.
-- **Payout on payment**: a trigger on `mensalidades` creates a `repasses` row with the teacher's
-  percentage when a fee becomes paid, and deletes it (if not yet paid out) when un-paid.
-- **Monthly fees**: `gerar_mensalidades(month)` creates fees for active enrollments; due day falls
+- **Payout on payment**: a trigger on `invoices` creates a `payouts` row with the teacher's
+  percentage when an invoice becomes paid, and deletes it (if not yet paid out) when un-paid.
+- **Monthly invoices**: `generate_invoices(month)` creates invoices for active enrollments; due day falls
   back to the month's last day.
-- **Overdue is computed**, not stored: view `mensalidades_situacao`.
-- **Price is frozen** in `matriculas.valor_mensal` and copied to each fee.
+- **Overdue is computed**, not stored: view `invoices_with_status`.
+- **Price is frozen** in `enrollments.monthly_fee` and copied to each invoice.
 
 ## Consequences
 

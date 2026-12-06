@@ -5,10 +5,10 @@
 1. Create an account at https://supabase.com and click **New project**.
    - Name: `music-school` · Region: **South America (São Paulo)** · save the database password.
 2. Open **SQL Editor > New query**, paste the whole file
-   `supabase/migrations/0001_esquema_inicial.sql`, and click **Run**.
+   `supabase/migrations/0001_initial_schema.sql`, and click **Run**.
    Run the next migration files in order, if there are more.
 3. Go to **Authentication > Users > Add user > Create new user** and create the owner's login first.
-   The first login ever created becomes the owner (`dono`); later ones become teachers (`professor`).
+   The first login ever created becomes the owner; later ones become teachers.
 4. Copy the keys:
    - **Project Settings > Data API**: Project URL.
    - **Project Settings > API Keys**: Publishable key (starts with `sb_publishable_`).
@@ -53,9 +53,9 @@ While the app is running, press `r` in the terminal to reload after a code chang
 ## 4. Linking a teacher's login
 
 1. Create the teacher's login in Supabase (**Authentication > Users**).
-2. Register the teacher in the app and link the login (teachers screen, coming in the enrollments branch).
-   Until that screen exists: in **Table Editor > professores**, set `usuario_id` to the user's id
-   from **Authentication > Users**.
+2. Link the login to the teacher record. Until the teachers screen exists, run in the SQL Editor:
+   `select link_teacher_login(<teacher id>, 'teacher@email.com');`
+   (find the teacher id in **Table Editor > teachers**).
 
 Without this link the teacher logs in but sees no students.
 
