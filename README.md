@@ -28,6 +28,7 @@ The app's screens are in Brazilian Portuguese.
   - [0005 Business rules in the database](docs/adr/0005-business-rules-in-the-database.md)
   - [0006 Configuration via dart-define](docs/adr/0006-config-via-dart-define.md)
   - [0007 English code, Portuguese UI](docs/adr/0007-english-code-portuguese-ui.md)
+  - [0008 Review agents at the end of every implementation](docs/adr/0008-review-agents.md)
   - [0009 Teachers read only their own teacher row](docs/adr/0009-teachers-read-only-their-own-row.md)
 
 ## Glossary
