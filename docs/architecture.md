@@ -54,7 +54,9 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
-- **`generate_invoices('2027-01-01')`** creates that month's invoices for active enrollments.
+- **`generate_invoices('2027-01-01')`** creates that month's invoices for active enrollments; it is idempotent
+  and runs when the owner opens a month ([ADR 0010](adr/0010-invoice-generation-on-demand.md)).
+  A new enrollment gets its first invoice right away (trigger `create_first_invoice`).
   If the due day doesn't exist in the month (31 in February), the last day is used.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue`, `due_soon` or `open`.
