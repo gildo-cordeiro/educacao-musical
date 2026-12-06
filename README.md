@@ -46,7 +46,7 @@ The app's screens are in Brazilian Portuguese.
 | Commit | A saved snapshot of changes, with a message. |
 | Pull request (PR) | A request to merge a branch into `main`, where changes are reviewed. |
 | APK | The Android app file, installed directly on a phone without the Play Store. |
-| GitHub Actions | Scripts GitHub runs on its servers after each push (tests, APK build, migrations). |
+| GitHub Actions | Scripts GitHub runs on its servers (APK build, migrations). |
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |

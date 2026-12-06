@@ -38,7 +38,7 @@ flutter pub get
 flutter run -d chrome --dart-define-from-file=config.json
 ```
 
-**On an Android phone without building locally**: install the APK that GitHub Actions builds on every push
+**On an Android phone without building locally**: install the APK that GitHub Actions builds when you start it
 ([android-apk.md](android-apk.md)).
 
 **On an Android phone over USB** (closest to real use; lighter than an emulator):

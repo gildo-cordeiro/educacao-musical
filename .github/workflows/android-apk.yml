@@ -1,9 +1,7 @@
 name: Android APK
 
-# Pull requests from this repository are already covered by the push on their branch.
+# Manual only, to save GitHub Actions minutes (ADR 0014).
 on:
-  push:
-    branches: ['**']
   workflow_dispatch:
 
 permissions:

@@ -16,7 +16,7 @@
    In VS Code, the **Source Control** panel (Ctrl+Shift+G) and **GitLens/Timeline** show what changed.
    To compare with `main` in the terminal: `git diff main...<branch>`.
    Run the app (see [how-to-run.md](how-to-run.md)) to try it, or install the branch's APK on your phone
-   (**Actions > Android APK >** that branch's run **> Artifacts**; see [android-apk.md](android-apk.md)).
+   (**Actions > Android APK > Run workflow** on that branch, then that run's **Artifacts**; see [android-apk.md](android-apk.md)).
 4. Ask for changes in the chat, or approve.
 5. After approval, a **pull request** is opened, and you merge it on GitHub.
    If it has a new migration, merging applies it to Supabase ([migrations.md](migrations.md)).
