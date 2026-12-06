@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Music school management app: Flutter (Android first, also web) + Supabase (PostgreSQL, Auth, RLS).
-Users are the school owner and teachers. Requirements live in GitHub issues (milestones **MVP** and **Phase 2**).
+Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
 
 ## Commands
 
@@ -14,8 +14,16 @@ flutter run -d chrome --dart-define-from-file=config.json
 ```
 
 `config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
-Schema changes go in a new numbered file in `supabase/migrations/` (four digits, not `supabase migration new`);
-never edit a migration that has been run. Merging into `main` applies them to Supabase (`docs/migrations.md`).
+
+## Database migrations
+
+- Schema changes go in a new file in `supabase/migrations/`, numbered with four digits (not `supabase migration new`).
+  Never edit a migration that has been run; write a new one.
+- Migrations are applied by a GitHub Action (`supabase db push`) when a change to `supabase/migrations/`
+  is merged into `main`, after the database tests pass (ADR 0013, `docs/migrations.md`).
+  If a run fails, or its one-time setup isn't done yet, point Gildo to `docs/migrations.md`.
+- Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
+  in `docs/migrations.md` is fine).
 
 ## Conventions
 
@@ -26,18 +34,20 @@ never edit a migration that has been run. Merging into `main` applies them to Su
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
-- Colors come from `Theme.of(context).colorScheme`. Only `lib/theme.dart` defines colors; screens don't use
-  `Color(...)`, `Colors.*` or `BrandColors` directly.
+- Theme (ADR 0012): one dark theme in `lib/theme.dart` with the logo's palette (gold, black, white/silver).
+  Only that file defines colors; screens use `Theme.of(context).colorScheme`, never `Color(...)`, `Colors.*`
+  or `BrandColors`. `test/theme_test.dart` checks contrast (AA); add a pair when a screen uses a new combination.
 - New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
 
 ## Workflow
 
-- One branch per issue, from `main`. Reference the issue in commits.
-- Push the branch but **do not open a PR** until the owner (Gildo) has reviewed it locally and approved.
+- Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
+- One branch per issue, from an up-to-date `main`. Reference the issue in commits.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
-  and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not), then report
-  to Gildo with a summary of what they found.
+  and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not).
+- Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
+  He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
 - Manual testing is on Chrome or a real phone over USB. Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.
