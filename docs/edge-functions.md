@@ -60,7 +60,7 @@ set `86400` (24 hours, the maximum) and save. The default is 1 hour, too short f
 ### 5. Send e-mails from your own account (SMTP)
 
 Supabase's built-in e-mail only delivers to members of your Supabase team, at most 2 per hour,
-so teachers would never get the invite. Use a Gmail account instead (preferably the school's):
+so teachers would never get the invite. Use a Gmail account instead (preferably the school's), or Brevo (below):
 
 1. In that Google account, turn on **2-Step Verification**, then create an app password at
    https://myaccount.google.com/apppasswords (name it `supabase`). Copy the 16 letters.
@@ -68,6 +68,10 @@ so teachers would never get the invite. Use a Gmail account instead (preferably 
    - Sender email: the Gmail address. Sender name: `Educação Musical`.
    - Host `smtp.gmail.com`, port `465`, username: the Gmail address, password: the app password.
 3. Save. Then **Authentication > Rate Limits**: raise **emails per hour** to `30`, which is enough.
+
+Brevo (free plan, what the school uses) works too: in Brevo, **SMTP & API > SMTP**, generate an SMTP key; in Supabase use
+host `smtp-relay.brevo.com`, port `587`, the SMTP login Brevo shows as username and the key as password.
+The sender e-mail must be one verified in Brevo.
 
 ### 6. Write the e-mails in Portuguese
 
