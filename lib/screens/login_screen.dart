@@ -53,11 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.music_note, size: 64),
-                const SizedBox(height: 8),
-                Text('Escola de Música',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall),
+                Image.asset(
+                  'assets/images/logo.jpg',
+                  height: 180,
+                  semanticLabel: 'Educação Musical: desperte o músico que existe em você',
+                ),
                 const SizedBox(height: 32),
                 TextField(
                   controller: _email,
