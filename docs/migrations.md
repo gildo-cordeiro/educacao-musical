@@ -15,11 +15,16 @@ Every merge into `main` that changes `supabase/migrations/` starts the workflow:
    in the table `supabase_migrations.schema_migrations`.
 
 Each migration runs in a transaction: if one fails, its changes are undone and the later ones are not run.
-The run shows up red in the repository's **Actions** tab, and GitHub e-mails you.
+The run shows up red in the repository's **Actions** tab, and GitHub e-mails whoever merged (if notifications are on).
 
-You can also start it by hand: **Actions > Supabase migrations > Run workflow**.
+You can also start it by hand: **Actions > Supabase migrations > Run workflow** (from `main` only;
+runs from other branches only test).
 
 ## One-time setup
+
+Do this once, right after this workflow is merged into `main` (the **Run workflow** button only
+appears then), and before merging any new migration. If a migration is merged first, the run fails
+without changing anything; finish this setup and run it again.
 
 ### 1. Create the two secrets
 
@@ -28,8 +33,10 @@ The workflow needs two secrets. You create them on GitHub yourself; never paste 
 **Supabase access token**
 
 1. Open https://supabase.com/dashboard/account/tokens and click **Generate new token**.
-2. Name: `github-actions`. If it asks for scopes, limit it to this project with **Read** on
-   *Project Settings*, *API Keys* and *API Key Secrets*.
+2. Name: `github-actions`. If it offers to limit access, pick this project with **Read** on
+   *Project Settings*, *API Keys* and *API Key Secrets* (what Supabase's docs ask for).
+   If the first run then fails at the **link** step with an access or "network is unreachable" error,
+   create a token with full access and replace the secret.
 3. Copy the token (it is shown only once).
 4. On GitHub, open the repository > **Settings > Secrets and variables > Actions > New repository secret**.
    Name `SUPABASE_ACCESS_TOKEN`, paste the token, **Add secret**.
@@ -48,7 +55,8 @@ Without this step the first push would try to run `0001` again and fail.
 
 1. In Supabase, open **SQL Editor > New query**, paste
    [supabase/scripts/applied_by_hand.sql](../supabase/scripts/applied_by_hand.sql) and click **Run**.
-   It lists each migration with `applied` true or false.
+   It lists each migration with `applied` true or false. The `true` ones should come first, with no gaps
+   (for example 0001 to 0004 true, 0005 and 0006 false). If not, ask in the chat before going on.
 2. On GitHub: **Actions > Supabase migrations > Run workflow**. In **mark_applied**, type the versions
    that came out `true`, separated by spaces (for example `0001 0002 0003 0004`), and click **Run workflow**.
 3. The workflow marks those as applied, then pushes the ones still missing.
@@ -57,6 +65,9 @@ Without this step the first push would try to run `0001` again and fail.
 
 Type only versions that came out `true`: a marked version is never run again.
 After this first run, leave **mark_applied** empty.
+
+If the run is red, open the failed step, copy the error and ask in the chat. The failing migration was
+undone; the ones before it stay applied.
 
 ## Adding a migration
 

@@ -11,6 +11,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read
+
 concurrency:
   group: supabase-migrations
   cancel-in-progress: false
@@ -36,6 +39,7 @@ jobs:
 
   deploy:
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -55,6 +59,10 @@ jobs:
             echo "mark_applied must be versions separated by single spaces, e.g. 0001 0002" >&2
             exit 1
           fi
+          # A wrong version here would make db push skip that migration forever.
+          for v in $MARK_APPLIED; do
+            compgen -G "supabase/migrations/${v}_*.sql" > /dev/null || { echo "No migration file for $v" >&2; exit 1; }
+          done
           supabase migration repair --status applied $MARK_APPLIED --remote --yes
       - run: supabase migration list --remote
       - run: supabase db push --remote --yes

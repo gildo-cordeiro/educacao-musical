@@ -6,6 +6,7 @@
    - Name: `music-school` · Region: **South America (São Paulo)** · save the database password.
 2. Create the database tables. On the project's own Supabase this is automatic: GitHub Actions applies
    every file in `supabase/migrations/` (one-time setup in [migrations.md](migrations.md)).
+   Wait until the run is green in the repository's **Actions** tab before step 3.
    On another Supabase project (for example a personal test one), open **SQL Editor > New query**
    and run each file in `supabase/migrations/` in number order, starting with `0001_initial_schema.sql`.
 3. Go to **Authentication > Users > Add user > Create new user** and create the owner's login first.

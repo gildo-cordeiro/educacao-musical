@@ -36,3 +36,4 @@ app.*.map.json
 .widget_preview/
 
 config.json
+supabase/.temp/
