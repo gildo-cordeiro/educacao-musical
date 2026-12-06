@@ -12,7 +12,10 @@ Each active enrollment needs one invoice per month. Options: a scheduled job on 
 
 - The monthly fees screen calls `generate_invoices(month)` whenever the owner opens a month.
   The function is idempotent, so opening a month again creates nothing new.
-- A trigger (`create_first_invoice`, migration 0004) creates an enrollment's first invoice when it is created.
+- A trigger on `enrollments` (`trg_create_first_invoice`, migration 0004) creates the first invoice when an
+  active enrollment is created: full monthly fee, for the start month (or the current month if back-dated),
+  never due before the start date (decided by Gildo, 2026-12-06).
+- Editing an enrollment's fee, due day or start date updates its open invoices from the current month on.
 - No `pg_cron` job for now.
 
 ## Consequences
