@@ -60,12 +60,19 @@ async function invite(req: Request) {
     redirectTo,
     data: { name: teacherName, needs_password: true },
   });
-  // An address that already has a working login (the owner who also teaches, a login made
-  // in the dashboard before invites existed) is linked as it is, with no e-mail.
-  const alreadyRegistered = inviteError?.code === 'email_exists';
-  if (inviteError && !alreadyRegistered) {
+  const alreadyConfirmed = inviteError?.code === 'email_exists';
+  if (inviteError && !alreadyConfirmed) {
     if (inviteError.status === 429) throw new UserError('Muitos convites seguidos. Espere um pouco e tente de novo.');
     throw new Error(`invite: ${inviteError.code} ${inviteError.message}`);
+  }
+
+  if (invited?.user) {
+    // A resent invite keeps the existing user's metadata, so the password screen must be asked for
+    // again: the account may come from an old dashboard login or a sign-up by someone else.
+    const { error } = await admin.auth.admin.updateUserById(invited.user.id, {
+      user_metadata: { ...invited.user.user_metadata, needs_password: true },
+    });
+    if (error) throw new Error(`metadata: ${error.message}`);
   }
 
   const { error: linkError } = await asCaller.rpc('link_teacher_login', {
@@ -74,16 +81,32 @@ async function invite(req: Request) {
   });
   if (linkError) throw databaseError(linkError);
 
-  // A previous invite to a mistyped address is dropped, so it can't be accepted later.
-  const newUserId = invited?.user?.id;
-  if (previousUserId && previousUserId !== newUserId) {
-    const { data: previous } = await admin.auth.admin.getUserById(previousUserId);
-    if (previous?.user && !previous.user.email_confirmed_at) {
-      await admin.auth.admin.deleteUser(previousUserId);
+  // Confirmed already. One who opened the invite but never created a password gets a login link
+  // (the "Reset password" e-mail) back to the password screen. One with a password, such as the
+  // owner who also teaches, is just linked.
+  let sent = !alreadyConfirmed;
+  if (alreadyConfirmed) {
+    const { data: logins, error } = await asCaller.rpc('teacher_emails');
+    if (error) throw databaseError(error);
+    if (logins.some((l: { teacher_id: number; invite_pending: boolean }) => l.teacher_id === teacherId && l.invite_pending)) {
+      const { error: resetError } = await asCaller.auth.resetPasswordForEmail(email, { redirectTo });
+      if (resetError) throw new Error(`reset: ${resetError.message}`);
+      sent = true;
     }
   }
 
-  return reply({ invited: !alreadyRegistered });
+  // A previous invite to a mistyped address is dropped, so it can't be accepted later.
+  const newUserId = invited?.user?.id;
+  if (previousUserId && previousUserId !== newUserId) {
+    const { data: previous, error: getError } = await admin.auth.admin.getUserById(previousUserId);
+    if (getError) console.error('previous invite:', getError.message);
+    if (previous?.user && !previous.user.email_confirmed_at) {
+      const { error } = await admin.auth.admin.deleteUser(previousUserId);
+      if (error) console.error('previous invite:', error.message);
+    }
+  }
+
+  return reply({ invited: sent });
 }
 
 Deno.serve(async (req) => {

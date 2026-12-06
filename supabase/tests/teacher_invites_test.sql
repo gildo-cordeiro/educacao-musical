@@ -39,6 +39,17 @@ begin
   assert not (select invite_pending from teacher_emails() where teacher_id = v_ana), 'confirmed login is not pending';
 end $$;
 
+reset role;
+update auth.users set raw_user_meta_data = '{"needs_password": true}'
+ where id = '00000000-0000-0000-0000-000000000002';
+set role authenticated;
+
+do $$
+begin
+  assert (select invite_pending from teacher_emails() where email = 'ana@test'),
+    'opened the link but has no password yet: still pending';
+end $$;
+
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 
 do $$
@@ -51,17 +62,25 @@ begin
   end;
 end $$;
 
-reset role;
 reset request.jwt.claim.sub;
+reset role;
+set role anon;
 
 do $$
+declare f text;
 begin
-  begin
-    perform check_teacher_invite(1, 'x@test');
-    raise exception 'expected a call without a login to be blocked';
-  exception when raise_exception then
-    if sqlerrm <> 'Só o dono pode convidar professores' then raise; end if;
-  end;
+  foreach f in array array[
+    'save_teacher(null, ''X'', null, ''pix'', 0, true, null, null)',
+    'link_teacher_login(1, ''beto@test'')',
+    'check_teacher_invite(1, ''x@test'')',
+    'teacher_emails()'
+  ] loop
+    begin
+      execute 'select ' || f;
+      raise exception 'expected anon to be blocked from %', f;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
 end $$;
 
 \echo 'teacher_invites_test: OK'

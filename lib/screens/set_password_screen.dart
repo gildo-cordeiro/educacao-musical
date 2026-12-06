@@ -56,12 +56,13 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       ),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: AutofillGroup(child: ListView(padding: const EdgeInsets.all(16), children: [
           Text('Bem-vindo! Crie a senha que você vai usar para entrar no app com o e-mail ${widget.email}.'),
           const SizedBox(height: 16),
           TextFormField(
             controller: _password,
             obscureText: true,
+            autofillHints: const [AutofillHints.newPassword],
             decoration: const InputDecoration(labelText: 'Senha'),
             validator: (v) => (v == null || v.length < 6) ? 'Use pelo menos 6 caracteres' : null,
           ),
@@ -69,6 +70,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
           TextFormField(
             controller: _confirmation,
             obscureText: true,
+            autofillHints: const [AutofillHints.newPassword],
             decoration: const InputDecoration(labelText: 'Repita a senha'),
             validator: (v) => v != _password.text ? 'As senhas não são iguais' : null,
             onFieldSubmitted: (_) => _save(),
@@ -79,7 +81,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
             icon: const Icon(Icons.lock),
             label: Text(_saving ? 'Salvando…' : 'Salvar senha'),
           ),
-        ]),
+        ])),
       ),
     );
   }

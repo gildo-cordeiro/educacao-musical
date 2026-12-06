@@ -14,7 +14,9 @@ them an invite ([ADR 0015](adr/0015-teacher-logins-by-invite.md)). It needs Supa
    The link does nothing on a computer.
 4. From then on the teacher logs in with e-mail and password, and the list shows only the e-mail.
 
-If the link expired or got lost, open the teacher and tap **Reenviar convite**. If the e-mail was mistyped,
+If the link expired or got lost, open the teacher and tap **Reenviar convite**. If the teacher opened the link but
+never created the password, resending sends a login link instead (the *Reset password* e-mail), which leads to the
+same password screen. If the e-mail was mistyped,
 correct it and save: the new address gets the invite and the old, unaccepted one is deleted.
 If the e-mail already has a login (for example the owner, who also teaches), it is linked without sending an e-mail.
 
@@ -22,12 +24,14 @@ If the e-mail already has a login (for example the owner, who also teaches), it 
 
 The workflow [.github/workflows/supabase-functions.yml](../.github/workflows/supabase-functions.yml) deploys every function in
 `supabase/functions/` when a change to that folder is merged into `main`, after `deno lint` and `deno check` pass.
-On other branches and on pull requests it only runs the checks. You can also start it by hand:
+On pull requests, and when started by hand from another branch, it only runs the checks. You can also start it by hand:
 **Actions > Supabase Edge Functions > Run workflow**.
+It runs separately from the migrations workflow, so on the merge that adds both, the function can go live a minute
+before its migration and fail in the meantime; just wait for both runs to finish.
 
 ## One-time setup
 
-Do these once, in the Supabase dashboard and on GitHub, before inviting the first teacher.
+Do these once, in the Supabase dashboard and on GitHub, before inviting the first teacher (step 2 right away).
 Menu names may move a little as Supabase updates its dashboard.
 
 ### 1. Let the GitHub token deploy functions
@@ -37,17 +41,23 @@ If its first run fails at the **deploy** step with a permission error, generate 
 https://supabase.com/dashboard/account/tokens that can also write Edge Functions (or has full access),
 and replace the secret's value on GitHub.
 
-### 2. Allow the app's link
+### 2. Turn off public sign-up (important)
+
+**Authentication > Sign In / Providers > Allow new users to sign up**: turn it **off** and save.
+The app has no sign-up screen, but Supabase would still accept a sign-up from anyone who knows the project's address,
+and someone could create a login with a teacher's e-mail before the invite. Invites keep working with this off.
+
+### 3. Allow the app's link
 
 **Authentication > URL Configuration > Redirect URLs > Add URL**, add `educacaomusical://convite`, save.
 Without it, the invite link opens Supabase's default site instead of the app.
 
-### 3. Give the link more time
+### 4. Give the link more time
 
 **Authentication > Providers > Email > Email OTP Expiration** (or **Authentication > Sign In / Providers**):
 set `86400` (24 hours, the maximum) and save. The default is 1 hour, too short for a teacher who reads e-mail later.
 
-### 4. Send e-mails from your own account (SMTP)
+### 5. Send e-mails from your own account (SMTP)
 
 Supabase's built-in e-mail only delivers to members of your Supabase team, at most 2 per hour,
 so teachers would never get the invite. Use a Gmail account instead (preferably the school's):
@@ -59,7 +69,7 @@ so teachers would never get the invite. Use a Gmail account instead (preferably 
    - Host `smtp.gmail.com`, port `465`, username: the Gmail address, password: the app password.
 3. Save. Then **Authentication > Rate Limits**: raise **emails per hour** to `30`, which is enough.
 
-### 5. Write the invite e-mail in Portuguese
+### 6. Write the e-mails in Portuguese
 
 **Authentication > Emails > Templates > Invite user**:
 
@@ -74,15 +84,28 @@ so teachers would never get the invite. Use a Gmail account instead (preferably 
   <p>O link vale por 24 horas. Se ele expirar, peça um novo convite à escola.</p>
   ```
 
-### 6. Merge
+Also **Templates > Reset password** (sent when a teacher opened the invite but didn't create the password):
+
+- Subject: `Crie sua senha do app da Educação Musical`
+- Body:
+
+  ```html
+  <p>Abra este e-mail no celular onde o app está instalado e toque no link para criar sua senha:</p>
+  <p><a href="{{ .ConfirmationURL }}">Criar minha senha</a></p>
+  ```
+
+### 7. Merge and install the new APK
 
 After this branch is merged, check **Actions > Supabase Edge Functions**: both jobs should be green.
+Then build a new APK and install it ([android-apk.md](android-apk.md)): only an app built from this change opens the
+invite link. Uninstall the old app first ([android-apk.md](android-apk.md#updating)). Teachers need this new APK too.
 The migration that comes with it (`0007_teacher_invites.sql`) is applied by the migrations workflow at the same time.
 Then invite yourself with another e-mail address to try the whole flow on your phone.
 
 ## If something fails
 
 - The app says "Não foi possível enviar o convite": open Supabase > **Edge Functions > invite-teacher > Logs**
-  and copy the latest error into the chat. A common cause is the SMTP settings in step 4.
-- The link opens a browser page with an error such as "Email link is invalid or has expired": send the invite again.
-- The link opens the browser and nothing happens: the app isn't installed, or step 2 was skipped.
+  and copy the latest error into the chat. A common cause is the SMTP settings in step 5.
+- The app opens on the login screen saying the link expired or was already used: tap **Reenviar convite**.
+  Some e-mail apps open links by themselves to check them, which uses up the link; if it keeps happening, ask in the chat.
+- The link opens the browser and nothing happens: the app isn't installed (or is an older APK), or step 3 was skipped.

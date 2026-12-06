@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/set_password_screen.dart';
 import 'theme.dart';
+import 'utils.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
@@ -44,8 +45,10 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return StreamBuilder<AuthState>(
       stream: supabase.auth.onAuthStateChange,
-      builder: (context, _) {
-        if (supabase.auth.currentSession == null) return const LoginScreen();
+      builder: (context, snap) {
+        if (supabase.auth.currentSession == null) {
+          return LoginScreen(notice: isExpiredLinkError(snap.error) ? expiredLinkMessage : null);
+        }
         // Set by the invite-teacher Edge Function; cleared when the teacher picks a password.
         final user = supabase.auth.currentUser!;
         return user.userMetadata?['needs_password'] == true
