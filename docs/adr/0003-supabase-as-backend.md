@@ -1,6 +1,6 @@
 # 0003. Supabase as backend
 
-- Status: Accepted
+- Status: Accepted; how migrations are run superseded by 0013
 - Date: 2026-12-06
 
 ## Context

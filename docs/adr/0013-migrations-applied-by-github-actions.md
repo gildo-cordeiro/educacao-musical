@@ -1,6 +1,7 @@
 # 0013. Migrations are applied by GitHub Actions
 
 - Status: Accepted
+- Supersedes: the part of ADR 0003 about running migrations by hand
 - Date: 2026-12-06
 
 ## Context
