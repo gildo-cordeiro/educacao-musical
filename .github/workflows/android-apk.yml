@@ -92,4 +92,4 @@ jobs:
           gh release create latest escola-musica.apk \
             --target "$GITHUB_SHA" \
             --title "Última versão (main)" \
-            --notes "APK gerado automaticamente a partir do commit ${GITHUB_SHA::7} da main."
+            --notes "APK gerado pelo GitHub Actions a partir do commit ${GITHUB_SHA::7} da main."

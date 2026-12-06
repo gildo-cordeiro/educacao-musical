@@ -7,7 +7,7 @@ and the decision is in [ADR 0014](adr/0014-apk-built-by-github-actions.md).
 ## How it works
 
 The workflow runs only when started by hand, to save GitHub Actions minutes:
-**Actions > Android APK > Run workflow**, pick the branch, **Run workflow**. Each run:
+**Actions > Android APK > Run workflow**, pick the branch under **Use workflow from**, **Run workflow**. Each run:
 
 1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
 2. `flutter build apk --release`, with the Supabase URL and the publishable key written to `config.json` and passed with
