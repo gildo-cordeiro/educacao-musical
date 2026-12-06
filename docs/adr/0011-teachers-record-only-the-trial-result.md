@@ -23,6 +23,7 @@ Migration `0005_lead_rules.sql` adds:
 
 Converting a lead is done by the owner in the app: the student form opens pre-filled from the
 lead, and saving it creates the student and marks the lead as enrolled with that student's id.
+Then the enrollment form opens with the new student, the lead's instrument and teacher chosen.
 
 ## Consequences
 

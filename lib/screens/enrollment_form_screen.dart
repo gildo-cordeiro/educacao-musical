@@ -8,8 +8,11 @@ import '../utils.dart';
 typedef EnrollmentFormOptions = List<List<Map<String, dynamic>>>;
 
 class EnrollmentFormScreen extends StatefulWidget {
-  const EnrollmentFormScreen({super.key, this.enrollment, this.loadOptions});
+  const EnrollmentFormScreen({super.key, this.enrollment, this.prefill, this.loadOptions});
   final Map<String, dynamic>? enrollment;
+
+  /// Student, instrument and teacher to start a new enrollment with (e.g. from a converted lead).
+  final Map<String, dynamic>? prefill;
 
   /// Students, instruments, teachers and plans, in that order. Tests pass fakes here.
   final Future<EnrollmentFormOptions> Function()? loadOptions;
@@ -21,9 +24,9 @@ class EnrollmentFormScreen extends StatefulWidget {
 class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   final _form = GlobalKey<FormState>();
   late final Future<EnrollmentFormOptions> _options;
-  late int? _studentId = widget.enrollment?['student_id'];
-  late int? _instrumentId = widget.enrollment?['instrument_id'];
-  late int? _teacherId = widget.enrollment?['teacher_id'];
+  late int? _studentId = (widget.enrollment ?? widget.prefill)?['student_id'];
+  late int? _instrumentId = (widget.enrollment ?? widget.prefill)?['instrument_id'];
+  late int? _teacherId = (widget.enrollment ?? widget.prefill)?['teacher_id'];
   late int? _planId = widget.enrollment?['plan_id'];
   late DateTime _startDate = widget.enrollment == null
       ? DateTime.now()
@@ -60,9 +63,9 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     ]);
   }
 
-  // Editing an enrollment whose student or teacher became inactive must still show them.
+  // An enrollment (or prefill) whose student or teacher became inactive must still show them.
   String _activeOrCurrent(String column) {
-    final currentId = widget.enrollment?[column];
+    final currentId = (widget.enrollment ?? widget.prefill)?[column];
     return currentId == null ? 'active.eq.true' : 'active.eq.true,id.eq.$currentId';
   }
 

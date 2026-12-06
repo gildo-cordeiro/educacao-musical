@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'enrollment_form_screen.dart';
 import 'leads_screen.dart';
 import 'student_form_screen.dart';
 
@@ -90,21 +91,31 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   }
 
   Future<void> _convertToStudent() async {
+    final lead = widget.lead!;
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => StudentFormScreen(lead: {
-          ...widget.lead!,
+          ...lead,
           'name': _name.text.trim(),
           'phone': emptyToNull(_phone.text),
         }),
       ),
     );
-    if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aluno cadastrado. Agora faça a matrícula em Matrículas.')),
-      );
-      Navigator.of(context).pop(true);
+    if (saved != true || !mounted) return;
+    try {
+      final converted = await supabase.from('leads').select('student_id').eq('id', lead['id']).single();
+      if (!mounted) return;
+      await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => EnrollmentFormScreen(prefill: {
+          'student_id': converted['student_id'],
+          'instrument_id': _instrumentId,
+          'teacher_id': _teacherId,
+        }),
+      ));
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
