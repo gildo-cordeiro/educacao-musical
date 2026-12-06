@@ -5,9 +5,14 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 
+typedef EnrollmentFormOptions = List<List<Map<String, dynamic>>>;
+
 class EnrollmentFormScreen extends StatefulWidget {
-  const EnrollmentFormScreen({super.key, this.enrollment});
+  const EnrollmentFormScreen({super.key, this.enrollment, this.loadOptions});
   final Map<String, dynamic>? enrollment;
+
+  /// Students, instruments, teachers and plans, in that order. Tests pass fakes here.
+  final Future<EnrollmentFormOptions> Function()? loadOptions;
 
   @override
   State<EnrollmentFormScreen> createState() => _EnrollmentFormScreenState();
@@ -15,7 +20,7 @@ class EnrollmentFormScreen extends StatefulWidget {
 
 class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final Future<List<List<Map<String, dynamic>>>> _options;
+  late final Future<EnrollmentFormOptions> _options;
   late int? _studentId = widget.enrollment?['student_id'];
   late int? _instrumentId = widget.enrollment?['instrument_id'];
   late int? _teacherId = widget.enrollment?['teacher_id'];
@@ -26,7 +31,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   late int _dueDay = widget.enrollment?['due_day'] ?? DateTime.now().day;
   late bool _active = (widget.enrollment?['status'] ?? 'active') == 'active';
   late final _monthlyFee =
-      TextEditingController(text: widget.enrollment?['monthly_fee']?.toString() ?? '');
+      TextEditingController(text: _initialFee());
   bool _saving = false;
 
   bool get _isEditing => widget.enrollment != null;
@@ -34,7 +39,16 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   @override
   void initState() {
     super.initState();
-    _options = Future.wait([
+    _options = widget.loadOptions?.call() ?? _loadFromDatabase();
+  }
+
+  String _initialFee() {
+    final fee = widget.enrollment?['monthly_fee'];
+    return fee == null ? '' : formatDecimalInput(fee);
+  }
+
+  Future<EnrollmentFormOptions> _loadFromDatabase() {
+    return Future.wait([
       supabase.from('students').select('id, name').or(_activeOrCurrent('student_id')).order('name'),
       supabase.from('instruments').select().order('name'),
       supabase
@@ -62,11 +76,11 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     if (_instrumentId == null || _planId == null) return;
     final instrument = instruments.firstWhere((i) => i['id'] == _instrumentId);
     final plan = plans.firstWhere((p) => p['id'] == _planId);
-    _monthlyFee.text = suggestedMonthlyFee(
+    _monthlyFee.text = formatDecimalInput(suggestedMonthlyFee(
       priceTier: instrument['price_tier'],
       drumsPrice: plan['drums_price'],
       standardPrice: plan['standard_price'],
-    ).toString();
+    ));
   }
 
   bool _teaches(Map<String, dynamic> teacher, int? instrumentId) =>
@@ -120,7 +134,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_isEditing ? 'Editar matrícula' : 'Nova matrícula')),
-      body: FutureBuilder<List<List<Map<String, dynamic>>>>(
+      body: FutureBuilder<EnrollmentFormOptions>(
         future: _options,
         builder: (context, snap) {
           if (snap.hasError) return const Center(child: Text(loadErrorMessage));

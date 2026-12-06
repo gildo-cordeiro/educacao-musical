@@ -14,8 +14,8 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | Path | What it is |
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
-| `lib/utils.dart` | Shared UI helpers: `showError` (database errors in Portuguese), `emptyToNull`. |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma). |
+| `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`. |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`. |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. |
@@ -39,9 +39,11 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
 
 When creating an enrollment, the app suggests `monthly_fee` from the plan: `drums_price` if the
-instrument's `price_tier` is `drums`, otherwise `standard_price`. The owner can change it (it must be
-above zero); once saved it is frozen and copied to each invoice. The due day starts as the day the
-student began, unless the owner picks another.
+instrument's `price_tier` is `drums`, otherwise `standard_price` (`suggestedMonthlyFee` in
+`lib/domain/pricing.dart`). The owner can change it, and it must be above zero. Later changes to plan
+prices don't affect saved enrollments; editing the fee on an enrollment only affects invoices generated
+after the edit. The due day starts as the day the student began; if the owner changes the start date,
+the due day follows it, unless the owner already picked a different day.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
@@ -50,6 +52,7 @@ Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes)
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
+- **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
 - **`generate_invoices('2027-01-01')`** creates that month's invoices for active enrollments.
   If the due day doesn't exist in the month (31 in February), the last day is used.

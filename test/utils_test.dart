@@ -13,6 +13,14 @@ void main() {
     expect(friendlyError(error), startsWith('Não foi possível salvar'));
   });
 
+  test('friendlyError translates known constraint violations', () {
+    const error = PostgrestException(
+      message: 'new row for relation "enrollments" violates check constraint "enrollments_monthly_fee_positive"',
+      code: '23514',
+    );
+    expect(friendlyError(error), 'A mensalidade precisa ser maior que zero.');
+  });
+
   test('emptyToNull trims and turns blanks into null', () {
     expect(emptyToNull('  '), isNull);
     expect(emptyToNull(' Ana '), 'Ana');

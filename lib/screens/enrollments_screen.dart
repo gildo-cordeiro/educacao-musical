@@ -59,9 +59,11 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
               .entries
               .toList()
             ..sort((a, b) => a.value.compareTo(b.value));
+          // After a save, the filtered teacher may no longer have any enrollment.
+          final teacherFilter = teachers.any((t) => t.key == _teacherFilter) ? _teacherFilter : null;
           final list = all
               .where((e) => _showEnded || e['status'] == 'active')
-              .where((e) => _teacherFilter == null || e['teacher_id'] == _teacherFilter)
+              .where((e) => teacherFilter == null || e['teacher_id'] == teacherFilter)
               .toList();
 
           return Column(children: [
@@ -74,12 +76,18 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                   onSelected: (v) => setState(() => _showEnded = v),
                 ),
                 DropdownButton<int?>(
-                  value: _teacherFilter,
+                  value: teacherFilter,
                   hint: const Text('Todos os professores'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Todos os professores')),
                     for (final t in teachers)
-                      DropdownMenuItem(value: t.key, child: Text(t.value)),
+                      DropdownMenuItem(
+                        value: t.key,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 200),
+                          child: Text(t.value, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
                   ],
                   onChanged: (v) => setState(() => _teacherFilter = v),
                 ),
