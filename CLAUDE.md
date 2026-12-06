@@ -14,7 +14,8 @@ flutter run -d chrome --dart-define-from-file=config.json
 ```
 
 `config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
-Schema changes go in a new numbered file in `supabase/migrations/`; never edit a migration that has been run.
+Schema changes go in a new numbered file in `supabase/migrations/` (four digits, not `supabase migration new`);
+never edit a migration that has been run. Merging into `main` applies them to Supabase (`docs/migrations.md`).
 
 ## Conventions
 

@@ -1,0 +1,2 @@
+# Only what the Supabase CLI needs to push migrations; everything else uses its defaults.
+project_id = "music-school-app"
