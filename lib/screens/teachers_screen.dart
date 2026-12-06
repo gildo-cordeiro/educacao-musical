@@ -30,11 +30,17 @@ class _TeachersScreenState extends State<TeachersScreen> {
     });
   }
 
-  Future<void> _openForm(List instruments, Map<String, dynamic>? teacher, String? email) async {
-    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => TeacherFormScreen(teacher: teacher, instruments: instruments, email: email),
+  // Reloads even when the form was left with the back button: a save can succeed before its invite fails.
+  Future<void> _openForm(List instruments, Map<String, dynamic>? teacher, Map? login) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TeacherFormScreen(
+        teacher: teacher,
+        instruments: instruments,
+        email: login?['email'],
+        invitePending: login?['invite_pending'] ?? false,
+      ),
     ));
-    if (saved == true) _reload();
+    if (mounted) _reload();
   }
 
   @override
@@ -45,9 +51,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
         final loaded = snap.hasData;
         final teachers = loaded ? snap.data![0] as List : const [];
         final instruments = loaded ? snap.data![1] as List : const [];
-        final emails = <int, String>{
+        final logins = <int, Map>{
           if (loaded)
-            for (final e in snap.data![2] as List) e['teacher_id'] as int: e['email'] as String,
+            for (final e in snap.data![2] as List) e['teacher_id'] as int: e as Map,
         };
         final instrumentName = {for (final i in instruments) i['id']: i['name']};
 
@@ -67,14 +73,20 @@ class _TeachersScreenState extends State<TeachersScreen> {
               final taught = (t['teacher_instruments'] as List)
                   .map((ti) => instrumentName[ti['instrument_id']])
                   .join(', ');
+              final login = logins[t['id']];
               return ListTile(
                 leading: Icon(t['active'] ? Icons.person : Icons.person_off),
                 title: Text(t['name']),
                 subtitle: Text([
                   if (taught.isNotEmpty) taught,
-                  emails[t['id']] ?? 'Sem login no app',
+                  if (login == null)
+                    'Sem login no app'
+                  else if (login['invite_pending'] == true)
+                    '${login['email']} (convite pendente)'
+                  else
+                    login['email'],
                 ].join(' · ')),
-                onTap: () => _openForm(instruments, t, emails[t['id']]),
+                onTap: () => _openForm(instruments, t, login),
               );
             },
           );

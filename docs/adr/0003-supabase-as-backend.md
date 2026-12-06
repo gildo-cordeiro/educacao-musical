@@ -1,6 +1,6 @@
 # 0003. Supabase as backend
 
-- Status: Accepted; how migrations are run superseded by 0013
+- Status: Accepted; how migrations are run superseded by 0013; server code for invites added by 0015
 - Date: 2026-12-06
 
 ## Context

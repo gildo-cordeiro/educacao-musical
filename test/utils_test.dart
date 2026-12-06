@@ -56,4 +56,27 @@ void main() {
       expect(whatsAppUri('9999-0000', 'Oi'), isNull);
     });
   });
+
+  test('friendlyError shows the message sent by our Edge Function', () {
+    const error = FunctionException(status: 400, details: {'error': 'Informe um e-mail válido.'});
+    expect(friendlyError(error), 'Informe um e-mail válido.');
+  });
+
+  test('friendlyError explains a weak password', () {
+    final error = AuthWeakPasswordException(message: 'weak', statusCode: '422', reasons: []);
+    expect(friendlyError(error), startsWith('Senha fraca'));
+  });
+
+  test('isValidEmail', () {
+    expect(isValidEmail(' ana@escola.com '), isTrue);
+    expect(isValidEmail('ana@escola'), isFalse);
+    expect(isValidEmail('ana escola@x.com'), isFalse);
+    expect(isValidEmail(''), isFalse);
+  });
+
+  test('isExpiredLinkError recognizes an expired invite link', () {
+    expect(isExpiredLinkError(AuthException('Email link is invalid or has expired', statusCode: 'otp_expired')), isTrue);
+    expect(isExpiredLinkError(AuthException('Invalid login credentials', statusCode: '400')), isFalse);
+    expect(isExpiredLinkError(null), isFalse);
+  });
 }

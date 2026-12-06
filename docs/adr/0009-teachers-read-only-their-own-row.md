@@ -1,6 +1,6 @@
 # 0009. Teachers read only their own teacher row
 
-- Status: Accepted
+- Status: Accepted; login link amended by 0015
 - Date: 2026-12-06
 
 ## Context

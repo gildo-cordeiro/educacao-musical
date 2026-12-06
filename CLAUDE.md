@@ -24,6 +24,8 @@ flutter run -d chrome --dart-define-from-file=config.json
   If a run fails, or its one-time setup isn't done yet, point Gildo to `docs/migrations.md`.
 - Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
   in `docs/migrations.md` is fine).
+- Edge Functions (`supabase/functions/`) are deployed by another Action on merge into `main` (ADR 0015, `docs/edge-functions.md`).
+  They hold the secret key: keep authorization in SQL functions called with the caller's token.
 
 ## Conventions
 

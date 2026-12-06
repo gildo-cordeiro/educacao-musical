@@ -4,7 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.notice});
+  final String? notice;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -14,7 +15,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
-  String? _error;
+  late String? _error = widget.notice;
+
+  @override
+  void didUpdateWidget(LoginScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notice != null && widget.notice != oldWidget.notice) _error = widget.notice;
+  }
 
   Future<void> _signIn() async {
     setState(() {
