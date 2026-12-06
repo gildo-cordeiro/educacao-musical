@@ -3,9 +3,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e tente de novo.';
 
+const _constraintMessages = {
+  'enrollments_monthly_fee_positive': 'A mensalidade precisa ser maior que zero.',
+};
+
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.
 String friendlyError(Object error) {
-  if (error is PostgrestException && error.code == 'P0001') return error.message;
+  if (error is PostgrestException) {
+    if (error.code == 'P0001') return error.message;
+    for (final entry in _constraintMessages.entries) {
+      if (error.message.contains(entry.key)) return entry.value;
+    }
+  }
   return 'Não foi possível salvar. Verifique a internet e tente de novo.';
 }
 

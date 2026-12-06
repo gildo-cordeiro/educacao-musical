@@ -24,6 +24,7 @@ Schema changes go in a new numbered file in `supabase/migrations/`; never edit a
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers). Reuse them instead of writing new ones per screen.
+  Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
 - New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
 
