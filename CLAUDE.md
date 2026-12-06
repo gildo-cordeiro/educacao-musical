@@ -28,5 +28,8 @@ Schema changes go in a new numbered file in `supabase/migrations/`; never edit a
 - One branch per issue, from `main`. Reference the issue in commits.
 - Push the branch but **do not open a PR** until the owner (Gildo) has reviewed it locally and approved.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible.
+- At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
+  and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not), then report
+  to Gildo with a summary of what they found.
 - Manual testing is on Chrome or a real phone over USB. Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.
