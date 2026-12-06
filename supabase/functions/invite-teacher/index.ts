@@ -14,6 +14,9 @@ const corsHeaders = {
 
 const genericError = 'Não foi possível enviar o convite. Tente de novo em alguns minutos.';
 
+const emailError =
+  'Não foi possível enviar o e-mail do convite. Confira o envio de e-mails (SMTP) no Supabase e tente de novo.';
+
 class UserError extends Error {}
 
 function reply(body: unknown, status = 200) {
@@ -63,6 +66,11 @@ async function invite(req: Request) {
   const alreadyConfirmed = inviteError?.code === 'email_exists';
   if (inviteError && !alreadyConfirmed) {
     if (inviteError.status === 429) throw new UserError('Muitos convites seguidos. Espere um pouco e tente de novo.');
+    // Auth reports SMTP failures (wrong login, unverified sender) only by this message, with no code.
+    if (/sending invite email/i.test(inviteError.message)) {
+      console.error('invite:', inviteError.message);
+      throw new UserError(emailError);
+    }
     throw new Error(`invite: ${inviteError.code} ${inviteError.message}`);
   }
 
@@ -90,7 +98,10 @@ async function invite(req: Request) {
     if (error) throw databaseError(error);
     if (logins.some((l: { teacher_id: number; invite_pending: boolean }) => l.teacher_id === teacherId && l.invite_pending)) {
       const { error: resetError } = await asCaller.auth.resetPasswordForEmail(email, { redirectTo });
-      if (resetError) throw new Error(`reset: ${resetError.message}`);
+      if (resetError) {
+        console.error('reset:', resetError.message);
+        throw new UserError(emailError);
+      }
       sent = true;
     }
   }

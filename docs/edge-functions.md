@@ -110,6 +110,8 @@ Then invite yourself with another e-mail address to try the whole flow on your p
 
 - The app says "Não foi possível enviar o convite": open Supabase > **Edge Functions > invite-teacher > Logs**
   and copy the latest error into the chat. A common cause is the SMTP settings in step 5.
+- The app says "Não foi possível enviar o e-mail do convite": Supabase couldn't send through SMTP. Open
+  **Logs & Analytics > Auth** for the reason, and check the SMTP settings in step 5 (username, key, verified sender).
 - The app opens on the login screen saying the link expired or was already used: tap **Reenviar convite**.
   Some e-mail apps open links by themselves to check them, which uses up the link; if it keeps happening, ask in the chat.
 - The link opens the browser and nothing happens: the app isn't installed (or is an older APK), or step 3 was skipped.
