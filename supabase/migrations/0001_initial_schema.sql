@@ -1,12 +1,7 @@
--- =====================================================================
--- Music School App - initial schema (MVP)
--- Paste this whole file into the Supabase SQL Editor and click "Run".
--- Creates the tables, access rules (RLS) and seed data.
--- =====================================================================
+-- Run this whole file in the Supabase SQL Editor (see docs/how-to-run.md).
 
 create extension if not exists btree_gist;
 
--- ---------- Enums ----------
 create type user_role         as enum ('owner', 'teacher');
 create type price_tier        as enum ('drums', 'standard');
 create type lead_status       as enum ('scheduled', 'attended', 'enrolled', 'dropped');
@@ -18,7 +13,6 @@ create type invoice_status    as enum ('open', 'paid');
 create type payment_method    as enum ('pix', 'cash', 'card');
 create type payout_status     as enum ('pending', 'paid');
 
--- ---------- App users (one per Supabase login) ----------
 create table profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
   name       text not null,
@@ -32,7 +26,6 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles where id = auth.uid() and role = 'owner');
 $$;
 
--- ---------- Basic records ----------
 create table instruments (
   id         bigint generated always as identity primary key,
   name       text not null unique,
@@ -86,7 +79,7 @@ create table students (
   birth_date    date,
   phone         text,
   instagram     text,
-  special_needs text,  -- sensitive (LGPD): only the owner and the student's teachers
+  special_needs text,  -- health data (LGPD): RLS limits it to the owner and the student's teachers
   guardian_id   bigint references guardians(id) on delete set null,
   active        boolean not null default true,
   created_at    timestamptz not null default now()
@@ -100,11 +93,10 @@ create table leads (
   trial_class_at timestamptz,
   teacher_id     bigint references teachers(id),
   status         lead_status not null default 'scheduled',
-  student_id     bigint references students(id),  -- set when the lead enrolls
+  student_id     bigint references students(id),
   created_at     timestamptz not null default now()
 );
 
--- ---------- Enrollments and weekly slots ----------
 create table enrollments (
   id            bigint generated always as identity primary key,
   student_id    bigint not null references students(id) on delete cascade,
@@ -117,7 +109,6 @@ create table enrollments (
   status        enrollment_status not null default 'active'
 );
 
--- Minutes of the day taken by a class (used to detect overlaps)
 create or replace function minute_range(t time, duration int) returns int4range
 language sql immutable as $$
   select int4range((extract(hour from t) * 60 + extract(minute from t))::int,
@@ -134,10 +125,8 @@ create table slots (
   kind         slot_kind not null default 'individual',
   capacity     smallint not null default 1 check (capacity >= 1),
   active       boolean not null default true,
-  -- a room can't host two classes at the same time
   exclude using gist (room_id with =, weekday with =,
                       minute_range(start_time, duration_min) with &&) where (active),
-  -- a teacher can't teach two classes at the same time
   exclude using gist (teacher_id with =, weekday with =,
                       minute_range(start_time, duration_min) with &&) where (active)
 );
@@ -148,14 +137,13 @@ create table enrollment_slots (
   primary key (enrollment_id, slot_id)
 );
 
--- ---------- Lessons, attendance and reports ----------
 create table lessons (
   id            bigint generated always as identity primary key,
   slot_id       bigint not null references slots(id),
   date          date not null,
   status        lesson_status not null default 'scheduled',
   report        text,
-  makeup_for_id bigint references lessons(id),  -- for a makeup lesson, the lesson it replaces
+  makeup_for_id bigint references lessons(id),
   unique (slot_id, date)
 );
 
@@ -168,7 +156,6 @@ create table attendance (
   unique (lesson_id, student_id)
 );
 
--- ---------- Finances (owner only) ----------
 create table invoices (
   id              bigint generated always as identity primary key,
   enrollment_id   bigint not null references enrollments(id) on delete cascade,
@@ -182,7 +169,6 @@ create table invoices (
   unique (enrollment_id, reference_month)
 );
 
--- "Overdue" is not stored: it is computed (open and past the due date)
 create view invoices_with_status with (security_invoker = true) as
 select i.*,
        case when i.status = 'paid' then 'paid'
@@ -200,8 +186,6 @@ create table payouts (
   paid_on    date
 );
 
--- When an invoice becomes paid, create the teacher's payout.
--- If it goes back to open, remove the payout (if not paid out yet).
 create or replace function create_payout() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -224,8 +208,6 @@ create trigger trg_create_payout
 after insert or update of status on invoices
 for each row execute function create_payout();
 
--- Creates a month's invoices for every active enrollment.
--- Example: select generate_invoices('2027-01-01');
 create or replace function generate_invoices(p_month date) returns int
 language plpgsql security definer set search_path = public as $$
 declare
@@ -233,11 +215,11 @@ declare
   v_count int;
 begin
   if not is_owner() and auth.uid() is not null then
-    raise exception 'Só o dono pode gerar mensalidades';  -- shown to the user, so in Portuguese
+    raise exception 'Só o dono pode gerar mensalidades';
   end if;
   insert into invoices (enrollment_id, reference_month, due_date, amount)
   select e.id, v_month,
-         -- due on the chosen day; if the month is shorter (e.g. 31 in February), the last day
+         -- due_day 31 in a shorter month falls on the month's last day
          least(v_month + (e.due_day - 1),
                (v_month + interval '1 month - 1 day')::date),
          e.monthly_fee
@@ -248,13 +230,6 @@ begin
   return v_count;
 end $$;
 
--- =====================================================================
--- Row Level Security
--- Owner: reads and writes everything.
--- Teacher: reads basic records, their own slots and students, and
---          records attendance/reports for their own lessons.
---          Sees nothing financial.
--- =====================================================================
 alter table profiles            enable row level security;
 alter table instruments         enable row level security;
 alter table rooms               enable row level security;
@@ -272,7 +247,6 @@ alter table attendance          enable row level security;
 alter table invoices            enable row level security;
 alter table payouts             enable row level security;
 
--- Owner can do everything on every table
 do $$
 declare t text;
 begin
@@ -284,7 +258,6 @@ begin
   end loop;
 end $$;
 
--- Students with an active enrollment with the logged-in teacher
 create or replace function is_my_student(p_student bigint) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from enrollments
@@ -320,12 +293,7 @@ create policy teacher_attendance on attendance for all to authenticated
   using (exists (select 1 from lessons l where l.id = lesson_id and is_my_slot(l.slot_id)))
   with check (exists (select 1 from lessons l where l.id = lesson_id and is_my_slot(l.slot_id)));
 
--- (invoices and payouts: no teacher policy = teachers see nothing)
-
--- =====================================================================
--- New login -> app profile.
--- The FIRST login ever created becomes "owner"; later ones become "teacher".
--- =====================================================================
+-- The first login ever created becomes the owner; later ones become teachers.
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -341,16 +309,12 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function handle_new_user();
 
--- =====================================================================
--- Link a teacher record to their login (by e-mail). Owner only.
--- Create the teacher's login first in Supabase (Authentication > Users).
--- =====================================================================
 create or replace function link_teacher_login(p_teacher_id bigint, p_email text)
 returns void
 language plpgsql security definer set search_path = public as $$
 declare v_user uuid;
 begin
-  -- auth.uid() is null in the SQL Editor (admin), so the owner check is skipped there
+  -- auth.uid() is null when run from the SQL Editor as admin
   if not is_owner() and auth.uid() is not null then
     raise exception 'Só o dono pode vincular professores';
   end if;
@@ -362,7 +326,6 @@ begin
   update profiles set role = 'teacher' where id = v_user and role <> 'owner';
 end $$;
 
--- Login e-mail of each teacher (owner only)
 create or replace function teacher_emails()
 returns table (teacher_id bigint, email text)
 language sql stable security definer set search_path = public as $$
@@ -370,9 +333,6 @@ language sql stable security definer set search_path = public as $$
   where is_owner();
 $$;
 
--- =====================================================================
--- Seed data (names are shown in the app, so they are in Portuguese)
--- =====================================================================
 insert into instruments (name, price_tier) values
   ('Teclado','standard'), ('Bateria','drums'), ('Violão','standard'),
   ('Guitarra','standard'), ('Contrabaixo','standard'), ('Ukulele','standard');

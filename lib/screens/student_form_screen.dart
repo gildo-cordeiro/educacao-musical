@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import 'students_screen.dart';
 
-/// Form to add or edit a student (and their guardian, for minors).
 class StudentFormScreen extends StatefulWidget {
   const StudentFormScreen({super.key, this.student});
   final Map<String, dynamic>? student;
@@ -65,7 +64,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      // 1) Guardian: only saved when a name is filled in
       int? guardianId = widget.student?['guardian_id'];
       final guardian = {
         'name': _guardianName.text.trim(),
@@ -81,7 +79,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         }
       }
 
-      // 2) Student
       final data = {
         'name': _name.text.trim(),
         'birth_date': _birthDate?.toIso8601String().substring(0, 10),

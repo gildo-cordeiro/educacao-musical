@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
-// Values come from config.json (see docs/how-to-run.md).
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
@@ -14,7 +13,6 @@ Future<void> main() async {
   runApp(const MusicSchoolApp());
 }
 
-/// Shortcut to the Supabase client, usable from any screen.
 SupabaseClient get supabase => Supabase.instance.client;
 
 class MusicSchoolApp extends StatelessWidget {
@@ -31,7 +29,6 @@ class MusicSchoolApp extends StatelessWidget {
   }
 }
 
-/// Shows the login screen or the home screen, depending on whether someone is logged in.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 

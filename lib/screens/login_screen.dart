@@ -26,7 +26,6 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      // On success, AuthGate switches to the home screen by itself.
     } on AuthException {
       setState(() => _error = 'E-mail ou senha incorretos.');
     } catch (_) {

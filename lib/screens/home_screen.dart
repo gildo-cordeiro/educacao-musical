@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import 'students_screen.dart';
 
-/// Screen after login. Loads the profile (owner or teacher) and shows the matching menu.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 

@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import 'student_form_screen.dart';
 
-/// Student list with search. The owner can add and edit;
-/// a teacher only sees their own students (the database filters this).
 class StudentsScreen extends StatefulWidget {
   const StudentsScreen({super.key, required this.canEdit});
   final bool canEdit;
