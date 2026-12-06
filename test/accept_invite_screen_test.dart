@@ -7,13 +7,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AcceptInviteScreen()));
   }
 
-  testWidgets('requires a valid e-mail and a numeric code', (tester) async {
+  testWidgets('requires a phone with area code and a numeric code', (tester) async {
     await pumpScreen(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'E-mail'), 'ana@escola');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Celular com DDD'), '9999-0000');
     await tester.enterText(find.widgetWithText(TextFormField, 'Código do convite'), '12ab');
     await tester.tap(find.text('Entrar'));
     await tester.pump();
-    expect(find.text('Informe um e-mail válido'), findsOneWidget);
+    expect(find.text('Informe o celular com DDD'), findsOneWidget);
     expect(find.text('Digite o código, só com números'), findsOneWidget);
   });
 }

@@ -4,13 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<void> pumpScreen(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SetPasswordScreen(email: 'ana@escola.com')));
+    await tester.pumpWidget(const MaterialApp(home: SetPasswordScreen()));
   }
-
-  testWidgets('shows the e-mail the teacher will log in with', (tester) async {
-    await pumpScreen(tester);
-    expect(find.textContaining('ana@escola.com'), findsOneWidget);
-  });
 
   testWidgets('requires at least 6 characters', (tester) async {
     await pumpScreen(tester);

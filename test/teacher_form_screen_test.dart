@@ -3,20 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  Future<void> pumpForm(WidgetTester tester, {String? email, bool invitePending = false}) async {
+  const anaLogin = '5584999990000@tel.invalid';
+
+  Future<void> pumpForm(WidgetTester tester, {String? phone, String? loginEmail, bool invitePending = false}) async {
     await tester.pumpWidget(MaterialApp(
       home: TeacherFormScreen(
-        teacher: email == null ? null : {'id': 7, 'name': 'Ana', 'active': true},
+        teacher: phone == null ? null : {'id': 7, 'name': 'Ana', 'phone': phone, 'active': true},
         instruments: const [
           {'id': 1, 'name': 'Bateria'},
         ],
-        email: email,
+        loginEmail: loginEmail,
         invitePending: invitePending,
       ),
     ));
   }
 
-  Finder emailField() => find.widgetWithText(TextFormField, 'E-mail para entrar no app');
+  Finder phoneField() => find.widgetWithText(TextFormField, 'Celular / WhatsApp');
+  const inviteHelp = 'É o login do professor. Ao salvar, você recebe um código de convite para mandar pelo WhatsApp';
 
   testWidgets('requires a name', (tester) async {
     await pumpForm(tester);
@@ -39,34 +42,48 @@ void main() {
     expect(find.widgetWithText(FilterChip, 'Bateria'), findsOneWidget);
   });
 
-  testWidgets('a new teacher can be saved without e-mail and is told about the invite', (tester) async {
+  testWidgets('a new teacher is told the phone is the login', (tester) async {
     await pumpForm(tester);
-    expect(find.text('Ao salvar, você recebe um código de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
+    expect(find.text(inviteHelp), findsOneWidget);
     expect(find.text('Gerar novo convite'), findsNothing);
   });
 
-  testWidgets('rejects an invalid e-mail', (tester) async {
+  testWidgets('rejects a phone without the area code', (tester) async {
     await pumpForm(tester);
-    await tester.enterText(emailField(), 'ana@escola');
+    await tester.enterText(phoneField(), '9999-0000');
     await tester.tap(find.text('Salvar'));
     await tester.pump();
-    expect(find.text('Informe um e-mail válido'), findsOneWidget);
+    expect(find.text('Informe o celular com DDD'), findsOneWidget);
   });
 
-  testWidgets('a new invite code can be made until the e-mail changes', (tester) async {
-    await pumpForm(tester, email: 'ana@escola.com', invitePending: true);
+  testWidgets('a teacher with a login cannot have the phone erased', (tester) async {
+    await pumpForm(tester, phone: '(84) 99999-0000', loginEmail: anaLogin);
+    await tester.enterText(phoneField(), '');
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    expect(find.text('O professor entra no app com o celular; não deixe vazio'), findsOneWidget);
+  });
+
+  testWidgets('a new invite code can be made until the phone changes', (tester) async {
+    await pumpForm(tester, phone: '(84) 99999-0000', loginEmail: anaLogin, invitePending: true);
     expect(find.text('Convite ainda não aceito'), findsOneWidget);
     expect(find.text('Gerar novo convite'), findsOneWidget);
 
-    await tester.enterText(emailField(), 'ana@escola.com.br');
+    await tester.enterText(phoneField(), '84 98888-0000');
     await tester.pump();
     expect(find.text('Gerar novo convite'), findsNothing);
-    expect(find.text('Ao salvar, você recebe um código de convite para mandar ao professor pelo WhatsApp'), findsOneWidget);
+    expect(find.text(inviteHelp), findsOneWidget);
   });
 
-  testWidgets('a teacher who already logs in shows it', (tester) async {
-    await pumpForm(tester, email: 'ana@escola.com');
-    expect(find.text('Já entra no app com este e-mail'), findsOneWidget);
-    expect(find.text('Gerar novo convite'), findsNothing);
+  testWidgets('the same phone typed differently is not a new login', (tester) async {
+    await pumpForm(tester, phone: '(84) 99999-0000', loginEmail: anaLogin);
+    await tester.enterText(phoneField(), '+55 84 99999-0000');
+    await tester.pump();
+    expect(find.text('Já entra no app com este celular'), findsOneWidget);
+  });
+
+  testWidgets('an old e-mail login is kept', (tester) async {
+    await pumpForm(tester, phone: '84999990000', loginEmail: 'ana@escola.com');
+    expect(find.text('Entra no app com o e-mail ana@escola.com'), findsOneWidget);
   });
 }

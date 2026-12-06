@@ -29,6 +29,8 @@ hosted by Supabase too, so that still holds.
   The code is returned only to the owner and never stored.
 - Those SQL functions, and `save_teacher`, let a caller with no login through (for the SQL Editor), which also let
   the publishable key in. Migration 0007 revokes them from `anon`; only logged-in users can call them.
+- Teachers log in with their phone, not an e-mail: the app turns it into an address that is never mailed
+  (`<digits>@tel.invalid`), because Supabase logins need an e-mail or a paid SMS provider. The owner keeps a real e-mail.
 - Public sign-up is turned off in Supabase, so nobody can create a login with a teacher's e-mail before the invite.
 - After signing in with the code, while the user's metadata has `needs_password`, the app shows a screen to create a password.
 - No web page for setting the password: there is nowhere to host one for free with this private repository.

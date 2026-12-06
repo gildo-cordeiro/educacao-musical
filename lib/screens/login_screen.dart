@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/phone.dart';
 import '../main.dart';
 import 'accept_invite_screen.dart';
 
@@ -24,11 +25,11 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await supabase.auth.signInWithPassword(
-        email: _email.text.trim(),
+        email: loginEmail(_email.text) ?? _email.text.trim(),
         password: _password.text,
       );
     } on AuthException {
-      setState(() => _error = 'E-mail ou senha incorretos.');
+      setState(() => _error = 'Login ou senha incorretos.');
     } catch (_) {
       setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
     } finally {
@@ -63,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'E-mail'),
+                  decoration: const InputDecoration(labelText: 'E-mail ou celular'),
                 ),
                 const SizedBox(height: 12),
                 TextField(

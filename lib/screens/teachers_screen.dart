@@ -36,7 +36,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
       builder: (_) => TeacherFormScreen(
         teacher: teacher,
         instruments: instruments,
-        email: login?['email'],
+        loginEmail: login?['email'],
         invitePending: login?['invite_pending'] ?? false,
       ),
     ));
@@ -82,9 +82,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   if (login == null)
                     'Sem login no app'
                   else if (login['invite_pending'] == true)
-                    '${login['email']} (convite pendente)'
+                    'Convite pendente'
                   else
-                    login['email'],
+                    'Com login no app',
                 ].join(' · ')),
                 onTap: () => _openForm(instruments, t, login),
               );

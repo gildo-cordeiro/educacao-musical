@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/phone.dart';
 import '../main.dart';
-import '../utils.dart';
 
-const invalidCodeMessage = 'Código inválido ou vencido. Confira o e-mail ou peça um novo convite à escola.';
+const invalidCodeMessage = 'Código inválido ou vencido. Confira o celular ou peça um novo convite à escola.';
 
 // The teacher types the code the owner sent by WhatsApp; signing in with it leads to SetPasswordScreen.
 class AcceptInviteScreen extends StatefulWidget {
@@ -16,7 +16,7 @@ class AcceptInviteScreen extends StatefulWidget {
 
 class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _code = TextEditingController();
   bool _loading = false;
   String? _error;
@@ -29,7 +29,7 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
       _loading = true;
       _error = null;
     });
-    final email = _email.text.trim().toLowerCase();
+    final email = teacherLoginEmail(_phone.text)!;
     final code = _code.text.trim();
     try {
       try {
@@ -49,7 +49,7 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     _code.dispose();
     super.dispose();
   }
@@ -61,14 +61,14 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Digite o seu e-mail e o código que a escola mandou para você.'),
+          const Text('Digite o seu celular e o código que a escola mandou para você.'),
           const SizedBox(height: 16),
           TextFormField(
-            controller: _email,
-            decoration: const InputDecoration(labelText: 'E-mail'),
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            validator: (v) => isValidEmail(v ?? '') ? null : 'Informe um e-mail válido',
+            controller: _phone,
+            decoration: const InputDecoration(labelText: 'Celular com DDD'),
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            validator: (v) => normalizePhone(v) == null ? 'Informe o celular com DDD' : null,
           ),
           const SizedBox(height: 12),
           TextFormField(

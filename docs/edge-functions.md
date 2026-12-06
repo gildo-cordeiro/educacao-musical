@@ -7,25 +7,25 @@ which must never be in the app. No e-mail is sent, so Supabase needs no e-mail (
 
 ## How an invite works
 
-1. The owner opens **Professores**, taps the teacher (or **Novo professor**), fills **E-mail para entrar no app** and saves.
-   The e-mail is only the teacher's login name; nothing is sent to it.
-2. The function checks in the database that the caller is the owner and the e-mail isn't another teacher's,
-   creates the login, links it to the teacher and returns a one-time code. The list shows "(convite pendente)" next to the e-mail.
+1. The owner opens **Professores**, taps the teacher (or **Novo professor**), fills **Celular / WhatsApp** and saves.
+   Teachers log in with that phone. Supabase logins need an e-mail, so the app turns the phone into one that is never mailed
+   (`5584999990000@tel.invalid`, `lib/domain/phone.dart`). The owner keeps logging in with a real e-mail.
+2. The function checks in the database that the caller is the owner and the phone isn't another teacher's,
+   creates the login, links it to the teacher and returns a one-time code. The list shows "Convite pendente".
 3. The app shows **Convite pronto**: **Enviar pelo WhatsApp** opens a chat with the phone on the teacher's form and a ready
-   message with the steps, the e-mail and the code; **Copiar mensagem** copies it to paste anywhere
+   message with the steps and the code; **Copiar mensagem** copies it to paste anywhere
    (the only option when the form has no phone).
 4. The teacher installs the app ([android-apk.md](android-apk.md)), taps **Recebi um convite** on the login screen,
-   types the e-mail and the code, and creates a password.
-5. From then on the teacher logs in with e-mail and password, and the list shows only the e-mail.
+   types the phone and the code, and creates a password.
+5. From then on the teacher logs in with phone and password (field **E-mail ou celular**), and the list shows "Com login no app".
 
 It is a code and not a link because WhatsApp opens links to show a preview, which would use up a one-time link
 before the teacher taps it.
 
 The code logs the teacher in once, like a temporary password, so send it only to them. It is not saved anywhere;
 if it expired or got lost, open the teacher and tap **Gerar novo convite** (this also works if the teacher used the code
-but never created the password). If the e-mail was mistyped, correct it and save: the new address gets a code and the old,
-unaccepted login is deleted. If the e-mail already has a login with a password (for example the owner, who also teaches),
-it is linked and no code is shown.
+but never created the password). If the phone was mistyped, correct it and save: the new phone gets a code and the old, unaccepted login is deleted.
+Changing the phone of a teacher who already logs in also makes a new login, with a new code.
 
 ## How it reaches Supabase
 
@@ -75,5 +75,5 @@ Then invite yourself as a test teacher, with another e-mail address, to try the 
 
 - The app says "Não foi possível criar o convite": open Supabase > **Edge Functions > invite-teacher > Logs**
   and copy the latest error into the chat.
-- The teacher sees "Código inválido ou vencido": check that they typed the same e-mail as on their form; otherwise
+- The teacher sees "Código inválido ou vencido": check that they typed the same phone as on their form; otherwise
   tap **Gerar novo convite** and send the new code (each new code replaces the old one).

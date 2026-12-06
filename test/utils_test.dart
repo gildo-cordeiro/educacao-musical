@@ -67,11 +67,5 @@ void main() {
     expect(friendlyError(error), startsWith('Senha fraca'));
   });
 
-  test('isValidEmail', () {
-    expect(isValidEmail(' ana@escola.com '), isTrue);
-    expect(isValidEmail('ana@escola'), isFalse);
-    expect(isValidEmail('ana escola@x.com'), isFalse);
-    expect(isValidEmail(''), isFalse);
-  });
 
 }

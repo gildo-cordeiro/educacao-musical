@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'domain/phone.dart';
+
 const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e tente de novo.';
 
 const _constraintMessages = {
@@ -34,12 +36,8 @@ void showError(BuildContext context, Object error) {
 
 String? emptyToNull(String text) => text.trim().isEmpty ? null : text.trim();
 
-bool isValidEmail(String text) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text.trim());
-
-// Phones are saved as typed, usually without the country code that wa.me needs.
 Uri? whatsAppUri(String? phone, String message) {
-  var digits = (phone ?? '').replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0+'), '');
-  if (digits.length < 10) return null;
-  if (digits.length <= 11) digits = '55$digits';
+  final digits = normalizePhone(phone);
+  if (digits == null) return null;
   return Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(message)}');
 }

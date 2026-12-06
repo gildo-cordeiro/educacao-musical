@@ -4,11 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../utils.dart';
 
-String teacherInviteMessage(String name, String email, String code) =>
+String teacherInviteMessage(String name, String code) =>
     'Olá, $name! Você foi convidado para o app da Educação Musical.\n'
     '1. Instale o app no seu celular Android.\n'
     '2. Abra o app e toque em "Recebi um convite".\n'
-    '3. Digite seu e-mail ($email) e o código: $code\n'
+    '3. Digite este celular e o código: $code\n'
     'Depois é só criar sua senha. O código vale por 24 horas e só funciona uma vez, então não passe para ninguém.';
 
 // The code logs the teacher in once, so it is shown only here and never saved.
@@ -16,18 +16,16 @@ class InviteCodeDialog extends StatelessWidget {
   const InviteCodeDialog({
     super.key,
     required this.name,
-    required this.email,
     required this.phone,
     required this.code,
   });
   final String name;
-  final String email;
   final String? phone;
   final String code;
 
   @override
   Widget build(BuildContext context) {
-    final message = teacherInviteMessage(name, email, code);
+    final message = teacherInviteMessage(name, code);
     final whatsApp = whatsAppUri(phone, message);
     final messenger = ScaffoldMessenger.of(context);
     return AlertDialog(

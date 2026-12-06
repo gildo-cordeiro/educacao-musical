@@ -41,9 +41,8 @@ class AuthGate extends StatelessWidget {
       builder: (context, _) {
         if (supabase.auth.currentSession == null) return const LoginScreen();
         // Set by the invite-teacher Edge Function; cleared when the teacher picks a password.
-        final user = supabase.auth.currentUser!;
-        return user.userMetadata?['needs_password'] == true
-            ? SetPasswordScreen(email: user.email ?? '')
+        return supabase.auth.currentUser?.userMetadata?['needs_password'] == true
+            ? const SetPasswordScreen()
             : const HomeScreen();
       },
     );
