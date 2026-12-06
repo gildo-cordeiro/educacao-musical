@@ -32,6 +32,11 @@ void main() {
       'primary/surface': (scheme.primary, scheme.surface),
       'onPrimaryContainer/primaryContainer':
           (scheme.onPrimaryContainer, scheme.primaryContainer),
+      'onSecondaryContainer/secondaryContainer':
+          (scheme.onSecondaryContainer, scheme.secondaryContainer),
+      'onSurface/surfaceContainer': (scheme.onSurface, scheme.surfaceContainer),
+      'onSurface/surfaceContainerHigh':
+          (scheme.onSurface, scheme.surfaceContainerHigh),
       'onSecondary/secondary': (scheme.onSecondary, scheme.secondary),
       'onTertiary/tertiary': (scheme.onTertiary, scheme.tertiary),
       'error/surface': (scheme.error, scheme.surface),
@@ -46,6 +51,11 @@ void main() {
 
   test('outline is visible against the background (3:1 for UI parts)', () {
     expect(contrast(scheme.outline, scheme.surface), greaterThanOrEqualTo(3));
+  });
+
+  test('selected chips stand out from unselected ones', () {
+    expect(appTheme.chipTheme.side?.color, scheme.outline);
+    expect(contrast(scheme.secondaryContainer, scheme.surface), greaterThan(2.5));
   });
 
   testWidgets('login screen shows the school logo', (tester) async {

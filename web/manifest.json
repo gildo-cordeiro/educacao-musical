@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0A0A0A",
     "theme_color": "#0A0A0A",
-    "description": "Music school management app.",
+    "description": "Gestão da escola Educação Musical",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

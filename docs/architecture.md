@@ -19,6 +19,7 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 | `lib/theme.dart` | The app theme (`appTheme`) and logo colors (`BrandColors`): dark background, gold, white/silver text ([ADR 0012](adr/0012-dark-theme-from-the-logo.md)). |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
+| `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
 | `test/` | Flutter unit and widget tests. |

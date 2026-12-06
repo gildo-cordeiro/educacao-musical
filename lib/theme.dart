@@ -21,7 +21,7 @@ const _scheme = ColorScheme(
   onPrimaryContainer: BrandColors.white,
   secondary: BrandColors.silver,
   onSecondary: BrandColors.black,
-  secondaryContainer: BrandColors.surfaceHigh,
+  secondaryContainer: BrandColors.goldDark,
   onSecondaryContainer: BrandColors.white,
   tertiary: BrandColors.goldLight,
   onTertiary: BrandColors.black,
@@ -69,6 +69,9 @@ final ThemeData appTheme = ThemeData(
     backgroundColor: BrandColors.surfaceHigh,
     contentTextStyle: TextStyle(color: BrandColors.white),
     actionTextColor: BrandColors.gold,
+  ),
+  chipTheme: const ChipThemeData(
+    side: BorderSide(color: BrandColors.outline),
   ),
   dividerTheme: const DividerThemeData(color: Color(0xFF3A3A3A)),
 );
