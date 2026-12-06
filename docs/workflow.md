@@ -1,0 +1,33 @@
+# Workflow
+
+1. **One branch per task**, created from `main` (e.g. `enrollments-and-invoices`).
+2. Claude writes the code in the cloud and **pushes the branch, without opening a PR**.
+3. You review locally:
+
+   ```
+   cd ~/projetos/music-school-app
+   git fetch
+   git switch <branch>
+   git pull
+   code .
+   ```
+
+   In VS Code, the **Source Control** panel (Ctrl+Shift+G) and **GitLens/Timeline** show what changed.
+   To compare with `main` in the terminal: `git diff main...<branch>`.
+   Run the app (see [how-to-run.md](how-to-run.md)) to try it.
+4. Ask for changes in the chat, or approve.
+5. After approval, a **pull request** is opened, and you merge it on GitHub.
+6. Decisions that shape the project get an **ADR** in `docs/adr/`.
+
+## Git cheat sheet
+
+| Command | What it does |
+|---------|--------------|
+| `git status` | Shows the current branch and changed files. |
+| `git fetch` | Downloads news from GitHub without changing your files. |
+| `git switch <branch>` | Moves to a branch. |
+| `git pull` | Updates the current branch with GitHub. |
+| `git log --oneline -10` | Last 10 commits. |
+| `git diff main...<branch>` | Everything the branch changes compared to `main`. |
+| `git stash` | Puts your uncommitted changes aside (bring back with `git stash pop`). |
+| `git restore <file>` | Discards your uncommitted changes in a file. |

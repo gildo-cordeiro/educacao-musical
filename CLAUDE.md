@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+Music school management app: Flutter (Android first, also web) + Supabase (PostgreSQL, Auth, RLS).
+Users are the school owner and teachers. Requirements live in GitHub issues (milestones **MVP** and **Phase 2**).
+
+## Commands
+
+```
+flutter pub get
+flutter analyze
+flutter run -d chrome --dart-define-from-file=config.json
+```
+
+`config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+Schema changes go in a new numbered file in `supabase/migrations/`; never edit a migration that has been run.
+
+## Conventions
+
+- Code, database names, comments, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
+  (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
+- Few comments: only the *why* of something non-obvious. No comments that restate the code.
+- Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
+- Screens go in `lib/screens/`, one per file.
+- Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
+
+## Workflow
+
+- One branch per issue, from `main`. Reference the issue in commits.
+- Push the branch but **do not open a PR** until the owner (Gildo) has reviewed it locally and approved.
+- Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible.
+- Manual testing is on Chrome or a real phone over USB. Never use or set up an Android emulator,
+  and don't run heavy work on the developer's laptop.
