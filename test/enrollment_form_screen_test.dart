@@ -84,4 +84,20 @@ void main() {
     expect(find.text('Ana'), findsNothing);
     expect(find.text('Nenhum professor dá esse instrumento. Ajuste em Professores.'), findsOneWidget);
   });
+
+  testWidgets('a prefill from a converted lead selects student, instrument and teacher', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: EnrollmentFormScreen(
+        prefill: const {'student_id': 1, 'instrument_id': 1, 'teacher_id': 1},
+        loadOptions: () async => _options,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Nova matrícula'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<int>, 'João'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<int>, 'Bateria'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<int>, 'Ana'), findsOneWidget);
+  });
 }

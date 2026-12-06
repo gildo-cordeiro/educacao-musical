@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
-import 'enrollments_screen.dart';
 import 'catalog_screen.dart';
+import 'enrollments_screen.dart';
+import 'leads_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
 
@@ -74,10 +75,12 @@ Widget _openStudentsAsTeacher(BuildContext _) => const StudentsScreen(canEdit: f
 Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
+Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
+Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
 
 const _ownerMenu = [
   _MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
-  _MenuItem(Icons.person_add, 'Interessados e aulas experimentais'),
+  _MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   _MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
   _MenuItem(Icons.calendar_month, 'Agenda'),
   _MenuItem(Icons.attach_money, 'Mensalidades'),
@@ -90,6 +93,7 @@ const _teacherMenu = [
   _MenuItem(Icons.today, 'Minhas aulas de hoje'),
   _MenuItem(Icons.calendar_month, 'Minha agenda'),
   _MenuItem(Icons.people, 'Meus alunos', _openStudentsAsTeacher),
+  _MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
 ];
 
 class _ErrorView extends StatelessWidget {

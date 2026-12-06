@@ -33,4 +33,27 @@ void main() {
     expect(emptyToNull('  '), isNull);
     expect(emptyToNull(' Ana '), 'Ana');
   });
+
+  group('whatsAppUri', () {
+    test('adds Brazil\'s country code and keeps only digits', () {
+      expect(whatsAppUri('(84) 99999-0000', 'Oi')!.toString(), 'https://wa.me/5584999990000?text=Oi');
+    });
+
+    test('keeps a number that already has the country code', () {
+      expect(whatsAppUri('+55 84 99999-0000', 'Oi')!.path, '/5584999990000');
+    });
+
+    test('drops the trunk zero', () {
+      expect(whatsAppUri('084 99999-0000', 'Oi')!.path, '/5584999990000');
+    });
+
+    test('encodes the message', () {
+      expect(whatsAppUri('84999990000', 'Olá, Ana!')!.queryParameters['text'], 'Olá, Ana!');
+    });
+
+    test('returns null without a usable phone', () {
+      expect(whatsAppUri(null, 'Oi'), isNull);
+      expect(whatsAppUri('9999-0000', 'Oi'), isNull);
+    });
+  });
 }
