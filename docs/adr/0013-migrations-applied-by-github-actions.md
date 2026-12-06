@@ -1,6 +1,6 @@
 # 0013. Migrations are applied by GitHub Actions
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
