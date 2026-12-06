@@ -6,7 +6,7 @@ The app's screens are in Brazilian Portuguese.
 
 ## Quick start
 
-1. Set up Supabase and run the database script: [docs/how-to-run.md](docs/how-to-run.md#1-supabase).
+1. Set up Supabase: [docs/how-to-run.md](docs/how-to-run.md#1-supabase).
 2. Copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key.
 3. Run:
 
@@ -20,6 +20,7 @@ The app's screens are in Brazilian Portuguese.
 - [How to run](docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, common problems.
 - [Architecture](docs/architecture.md): folders, how login works, database rules.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
+- [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
   - [0002 Flutter for the app](docs/adr/0002-flutter-for-the-app.md)
@@ -33,6 +34,7 @@ The app's screens are in Brazilian Portuguese.
   - [0010 Invoices are generated on demand](docs/adr/0010-invoice-generation-on-demand.md)
   - [0011 Teachers record only the trial class result](docs/adr/0011-teachers-record-only-the-trial-result.md)
   - [0012 Dark theme based on the school's logo](docs/adr/0012-dark-theme-from-the-logo.md)
+  - [0012 Migrations are applied by GitHub Actions](docs/adr/0012-migrations-applied-by-github-actions.md)
 
 ## Glossary
 

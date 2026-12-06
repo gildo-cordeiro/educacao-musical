@@ -1,0 +1,61 @@
+name: Supabase migrations
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+    inputs:
+      mark_applied:
+        description: 'Versions already run by hand, separated by spaces (e.g. 0001 0002). Leave empty for a normal run.'
+        required: false
+        default: ''
+
+concurrency:
+  group: supabase-migrations
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: supabase/tests/run.sh
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
+      MARK_APPLIED: ${{ inputs.mark_applied }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: v3.stable
+      - run: supabase link "$SUPABASE_PROJECT_REF"
+      - name: Mark migrations run by hand as applied
+        if: ${{ inputs.mark_applied != '' }}
+        run: |
+          if [[ ! "$MARK_APPLIED" =~ ^[0-9]+( [0-9]+)*$ ]]; then
+            echo "mark_applied must be versions separated by single spaces, e.g. 0001 0002" >&2
+            exit 1
+          fi
+          supabase migration repair --status applied $MARK_APPLIED --remote --yes
+      - run: supabase migration list --remote
+      - run: supabase db push --remote --yes
+      - run: supabase migration list --remote
