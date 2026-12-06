@@ -49,5 +49,6 @@ flutter run -d chrome --dart-define-from-file=config.json
   and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not).
 - Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
   He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
+- Every push builds an APK in GitHub Actions (`docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
 - Manual testing is on Chrome or a real phone over USB. Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.

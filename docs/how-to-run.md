@@ -38,6 +38,9 @@ flutter pub get
 flutter run -d chrome --dart-define-from-file=config.json
 ```
 
+**On an Android phone without building locally**: install the APK that GitHub Actions builds on every push
+([android-apk.md](android-apk.md)).
+
 **On an Android phone over USB** (closest to real use; lighter than an emulator):
 
 1. On the phone: Settings > About phone > tap **Build number** 7 times to enable developer mode.
