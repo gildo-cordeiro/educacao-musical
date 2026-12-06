@@ -4,10 +4,11 @@
 
 1. Create an account at https://supabase.com and click **New project**.
    - Name: `music-school` · Region: **South America (São Paulo)** · save the database password.
-2. Open **SQL Editor > New query**, paste the whole file
-   `supabase/migrations/0001_initial_schema.sql`, and click **Run**.
-   Then run each later file in `supabase/migrations/` in number order
-   (for example `0002_teachers_see_only_themselves.sql`). On an existing database, run only the files not run yet.
+2. Create the database tables. On the project's own Supabase this is automatic: GitHub Actions applies
+   every file in `supabase/migrations/` (one-time setup in [migrations.md](migrations.md)).
+   Wait until the run is green in the repository's **Actions** tab before step 3.
+   On another Supabase project (for example a personal test one), open **SQL Editor > New query**
+   and run each file in `supabase/migrations/` in number order, starting with `0001_initial_schema.sql`.
 3. Go to **Authentication > Users > Add user > Create new user** and create the owner's login first.
    The first login ever created becomes the owner; later ones become teachers.
 4. Copy the keys:

@@ -18,6 +18,7 @@
    Run the app (see [how-to-run.md](how-to-run.md)) to try it.
 4. Ask for changes in the chat, or approve.
 5. After approval, a **pull request** is opened, and you merge it on GitHub.
+   If it has a new migration, merging applies it to Supabase ([migrations.md](migrations.md)).
 6. Decisions that shape the project get an **ADR** in `docs/adr/`.
 
 ## Git cheat sheet

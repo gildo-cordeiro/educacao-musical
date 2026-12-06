@@ -21,8 +21,7 @@ flutter run -d chrome --dart-define-from-file=config.json
   Never edit a migration that has been run; write a new one.
 - Migrations are applied by a GitHub Action (`supabase db push`) when a change to `supabase/migrations/`
   is merged into `main`, after the database tests pass (ADR 0013, `docs/migrations.md`).
-  Until PR #43 is merged and its one-time setup is done, tell Gildo a new migration will be applied
-  once that workflow is live; don't give manual steps. Delete this sentence when PR #43 merges.
+  If a run fails, or its one-time setup isn't done yet, point Gildo to `docs/migrations.md`.
 - Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
   in `docs/migrations.md` is fine).
 
