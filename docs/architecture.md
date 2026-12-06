@@ -53,6 +53,11 @@ Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes)
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
+- **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
+  blank or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes); plan prices must be above zero
+  (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
+  `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
+  There is no delete in the app, because enrollments, slots and leads point to these rows.
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
 - **`generate_invoices('2027-01-01')`** creates that month's invoices for active enrollments.
   If the due day doesn't exist in the month (31 in February), the last day is used.
