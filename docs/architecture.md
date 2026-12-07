@@ -2,7 +2,7 @@
 
 ```
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
-                                          ├─ Auth (password; owner by e-mail, teachers by phone)
+                                          ├─ Auth (password; owners by e-mail or phone, teachers by phone)
                                           ├─ PostgreSQL (tables, rules, functions)
                                           └─ Edge Functions invite-teacher, push-notifications
 ```
@@ -39,7 +39,8 @@ The exceptions need Supabase's secret key and so run in Edge Functions: inviting
 
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
-3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`.
+3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`;
+   migration 0020 makes the school owner's phone login an owner too (ADR 0031).
    Its `name` comes from the login's metadata (teachers: the name on the invite) or, if there is none, the part of the
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
    **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`

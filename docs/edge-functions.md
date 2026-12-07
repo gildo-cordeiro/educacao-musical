@@ -10,7 +10,8 @@ The other function, `push-notifications`, sends the owner's daily summary ([noti
 
 1. The owner opens **Professores**, taps the teacher (or **Novo professor**), fills **Celular / WhatsApp** and saves.
    Teachers log in with that phone. Supabase logins need an e-mail, so the app turns the phone into one that is never mailed
-   (`5584999990000@tel.invalid`, `lib/domain/phone.dart`). The owner keeps logging in with a real e-mail.
+   (`5584999990000@tel.invalid`, `lib/domain/phone.dart`). Gildo's owner login is an e-mail; the school owner's is his phone (ADR 0031),
+   so don't invite a teacher with the school owner's phone.
 2. The function checks in the database that the caller is the owner and the phone isn't another teacher's,
    creates the login, links it to the teacher and returns a one-time code. The list shows "Convite pendente".
 3. The app shows **Convite pronto**: **Enviar pelo WhatsApp** opens a chat with the phone on the teacher's form and a ready
@@ -74,7 +75,7 @@ After this branch is merged, check **Actions > Supabase Edge Functions**: both j
 Then build a new APK and install it ([android-apk.md](android-apk.md)): only an app built from this change has
 **Recebi um convite**. Uninstall the old app first ([android-apk.md](android-apk.md#updating)). Teachers need this new APK too.
 The migration that comes with it (`0007_teacher_invites.sql`) is applied by the migrations workflow at the same time.
-Then invite yourself as a test teacher, with your own phone number (your owner login is your e-mail, so they don't clash), to try the whole flow.
+Then invite yourself as a test teacher, with your own phone number (your owner login is your e-mail, so they don't clash; not the school owner's phone, which is his login), to try the whole flow.
 
 ## If something fails
 

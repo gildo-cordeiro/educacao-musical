@@ -13,12 +13,12 @@ The app has one Supabase project, and it is production: the one in the workflows
 
 ## Before the school starts using it
 
-1. **Owner login.** The first login ever created becomes the owner; every later one becomes a teacher
-   (`supabase/migrations/0001_initial_schema.sql`). Check in **Authentication > Users** which login was
-   created first. If it is the school owner's, nothing to do. If it is yours, ask in the chat before
-   creating the owner's login: there is no screen to hand the owner role to someone else yet.
-   To create it: **Authentication > Users > Add user > Create new user**, with the owner's e-mail and a password,
-   and tick **Auto Confirm User**.
+1. **Owner logins.** There are two owners (ADR 0031). The first login ever created (Gildo's, by e-mail) is one.
+   The school owner logs in with his phone: create his login in **Authentication > Users > Add user > Create new user**
+   with the e-mail `<digits>@tel.invalid`, where `<digits>` is 55, the area code and the phone as he types it
+   (`lib/domain/phone.dart`), a password, and **Auto Confirm User** ticked. Create it **before merging** migration
+   `0020_school_owner_login.sql`, which makes that login an owner and fails if it isn't there.
+   He sets his name in the app (**Informe seu nome**). His password can't be reset by e-mail: change it in the same screen.
 2. **Test data.** Records created while testing (students, plans, teachers) go to the same database the school will use.
    The app has no delete button for them yet: ask in the chat before handing it over, and they will be cleared with a migration.
 3. **Signing key.** Set it up before installing the app on the owner's and teachers' phones, so updates install
