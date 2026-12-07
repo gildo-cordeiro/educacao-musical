@@ -62,4 +62,4 @@ remove the icon and add it again from Safari.
 
 - WhatsApp buttons open WhatsApp, sometimes through a Safari page first.
 - Being a site, it needs internet to open (the Android app needs it too, to reach Supabase).
-- Push notifications aren't in this version yet (issue #32).
+- Notifications work only here, not in the APK yet: the owner's daily money summary ([notifications.md](notifications.md)).

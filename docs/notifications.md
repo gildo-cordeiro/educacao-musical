@@ -1,0 +1,48 @@
+# Notifications (daily money summary)
+
+Every morning at 8:00 (Brasília), the owner gets a notification on the phone with what needs attention, for example:
+
+> **Resumo do dia**
+> Vencem hoje: 2 mensalidades (R$ 300,00)
+> Atrasadas: 1 (R$ 150,00)
+> Repasses a pagar: 3 (R$ 225,00)
+
+Days with nothing due, overdue or to pay send nothing. It works in the web app opened from the iPhone's home screen
+icon (iOS 16.4 or newer; [web-app.md](web-app.md)), and in Chrome on a computer or Android. The Android APK has no
+notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-daily-summary.md).
+
+## How it works
+
+1. On the owner's home screen, the card **Avisos de mensalidades e repasses** > **Ativar avisos** asks the phone for
+   permission and saves this phone in the database (`push_subscriptions`). In a Safari tab, the card explains how to add the
+   app to the home screen instead, because iPhones only allow notifications there.
+2. The workflow [.github/workflows/daily-summary.yml](../.github/workflows/daily-summary.yml) runs every day at 08:00
+   (GitHub may start it a few minutes late) and calls the Edge Function `push-notifications`.
+3. The function asks the database what to say (`daily_notifications()` in `0019_push_notifications.sql`) and sends it
+   to each saved phone of the owner. Phones where notifications were turned off are forgotten.
+
+Signing out removes this phone from the list, so the next person who logs in on it doesn't get the owner's summary.
+
+## Setup
+
+None beyond merging: the migration and the function are applied by their workflows, and the daily workflow reuses the
+`SUPABASE_ACCESS_TOKEN` secret ([migrations.md](migrations.md)). The keys that sign the notifications are created by the
+function the first time someone taps **Ativar avisos**.
+
+## Trying it
+
+1. After the merge, wait for **Supabase migrations**, **Supabase Edge Functions** and **Web app** to finish in **Actions**.
+2. On the iPhone, open the app from the home screen icon, log in as the owner and tap **Ativar avisos**, then **Permitir**.
+3. On GitHub: **Actions > Daily summary > Run workflow**. Its summary shows `{"sent":1,...}` when a notification went out.
+   It sends only once a day: a second run on the same day shows `"sent":0`. It also shows `"sent":0` if there is nothing due,
+   overdue or to pay today.
+
+## If something fails
+
+- **Daily summary** fails with "Could not read the secret key": the `SUPABASE_ACCESS_TOKEN` can't read API keys.
+  Generate a new token at https://supabase.com/dashboard/account/tokens and replace the secret's value on GitHub.
+- The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Educação Musical** > allow.
+- "Não foi possível concluir" when tapping **Ativar avisos**: open Supabase > **Edge Functions > push-notifications > Logs**
+  and copy the latest error into the chat.
+- GitHub turns off scheduled workflows after 60 days without commits. If the summary stops, open
+  **Actions > Daily summary** and click **Enable workflow**.

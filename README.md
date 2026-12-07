@@ -23,6 +23,7 @@ The app's screens are in Brazilian Portuguese.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
 - [Android APK](docs/android-apk.md): the APK built by GitHub Actions, the signing key, downloading and installing it on a phone.
 - [Web app (iPhone)](docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
+- [Notifications](docs/notifications.md): the owner's daily money summary on the phone, trying it, what to do if it stops.
 - [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
@@ -53,6 +54,7 @@ The app's screens are in Brazilian Portuguese.
   - [0027 The release APK is signed with a key kept in GitHub secrets](docs/adr/0027-release-apk-signed-with-a-kept-key.md)
   - [0028 Edge to edge with transparent system bars; pages in a SafeArea](docs/adr/0028-pages-edge-to-edge-with-safe-area.md)
   - [0029 A web version for iPhones, published to Cloudflare Pages](docs/adr/0029-web-app-on-cloudflare-pages.md)
+  - [0030 Web Push for the owner's daily money summary](docs/adr/0030-web-push-daily-summary.md)
 
 ## Glossary
 
@@ -67,7 +69,7 @@ The app's screens are in Brazilian Portuguese.
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
-| Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher. |
+| Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher or sending notifications. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
 | Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada) or `cancelled` (Cancelada) (`makeup` is unused); on a holiday it shows "Feriado" and counts as given. |

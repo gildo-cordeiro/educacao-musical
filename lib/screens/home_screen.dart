@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile_name.dart';
 import '../main.dart';
+import '../push/web_push.dart';
 import '../utils.dart';
 import 'agenda_screen.dart';
 import 'catalog_screen.dart';
@@ -9,6 +10,7 @@ import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
 import 'invoices_screen.dart';
 import 'leads_screen.dart';
+import 'notifications_card.dart';
 import 'lessons_screen.dart';
 import 'payouts_screen.dart';
 import 'slots_screen.dart';
@@ -25,6 +27,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<Map<String, dynamic>> _profile = _loadProfile();
   String? _savedName;
+  final _push = WebPush(supabase);
 
   Future<Map<String, dynamic>> _loadProfile() {
     return supabase
@@ -40,6 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => EditNameDialog(initialName: current),
     );
     if (saved != null && mounted) setState(() => _savedName = saved);
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await _push.disable();
+    } catch (_) {
+      // Signing out must work offline too.
+    }
+    await supabase.auth.signOut();
   }
 
   @override
@@ -64,9 +76,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 name: greetingName(_savedName ?? profile['name'], supabase.auth.currentUser?.email),
                 isOwner: isOwner,
                 onEditName: _editName,
-                onSignOut: () => supabase.auth.signOut(),
+                onSignOut: _signOut,
               ),
               const SizedBox(height: 24),
+              if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
               if (!isOwner) ...[
                 const TodayLessons(),
                 const SizedBox(height: 24),

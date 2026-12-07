@@ -1,9 +1,10 @@
 # Edge Functions and teacher invites
 
-An Edge Function is a small piece of server code that runs on Supabase. The app has one,
+An Edge Function is a small piece of server code that runs on Supabase. This page is about
 [`invite-teacher`](../supabase/functions/invite-teacher/index.ts), which creates a teacher's login and returns an invite code
 that the owner sends by WhatsApp ([ADR 0015](adr/0015-teacher-logins-by-invite.md)). It needs Supabase's secret key,
 which must never be in the app. No e-mail is sent, so Supabase needs no e-mail (SMTP) setup.
+The other function, `push-notifications`, sends the owner's daily summary ([notifications.md](notifications.md)).
 
 ## How an invite works
 

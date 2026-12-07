@@ -116,3 +116,14 @@ begin
 end $$;
 
 revoke execute on function daily_notifications() from public, anon, authenticated;
+
+-- The Edge Function uses the secret key (service_role). Supabase grants it everything by default; said here so a
+-- change to those defaults can't silently stop the summary. The role doesn't exist on the local test database.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function daily_notifications() to service_role;
+    grant select, insert, update on push_keys to service_role;
+    grant select, delete on push_subscriptions to service_role;
+  end if;
+end $$;

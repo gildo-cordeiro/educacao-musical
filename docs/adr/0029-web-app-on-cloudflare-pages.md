@@ -19,7 +19,8 @@ The repository is private, so GitHub Pages would need a paid GitHub plan.
   protected by RLS (ADR 0004) and public sign-up stays off.
 - `web/manifest.json` and `web/index.html` make it installable: standalone display, the school's name, black theme,
   and icons cut from the logo, including an `apple-touch-icon` for the iPhone.
-- Flutter's own service worker is deprecated and only removes itself, so `web/flutter_bootstrap.js` doesn't register it.
+- Flutter's own service worker is deprecated and only removes itself, so `web/flutter_bootstrap.js` doesn't register it
+  (it registers the app's own `sw.js` for notifications instead, ADR 0030).
   CanvasKit is served by the site itself instead of Google's CDN.
 - Without the Cloudflare secrets, the workflow skips publishing with a warning, so merges don't fail before setup.
 
@@ -30,5 +31,5 @@ Setup and installing on the phone: [docs/web-app.md](../web-app.md).
 - The owner gets the same app on the iPhone with no store and no Mac, updated on every merge.
 - Each publishing run spends about 5 minutes of GitHub Actions; a newer merge cancels an older run.
 - Anyone with the address sees the login page. Without a login, the database returns nothing.
-- Some phone-only features differ: system bar styling is ignored, and push notifications need their own work (issue #32).
+- Some phone-only features differ: system bar styling is ignored, and push notifications need their own work (ADR 0030).
 - Teachers keep the Android APK; the web version works for them too if ever needed.

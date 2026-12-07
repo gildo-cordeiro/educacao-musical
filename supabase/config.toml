@@ -1,2 +1,6 @@
 # Only what the Supabase CLI needs to push migrations; everything else uses its defaults.
 project_id = "music-school-app"
+
+# Called by the daily-summary workflow with the secret key, which isn't a JWT; the function checks callers itself.
+[functions.push-notifications]
+verify_jwt = false
