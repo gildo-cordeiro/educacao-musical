@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text and the payment summary and card fee check; `slots.dart`: slot order and free spots; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text and payment summary and card fee check; `slots.dart`: slot order and free spots; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `payouts.dart`: payout totals and grouping by teacher; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -130,9 +130,12 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always
   has a date and method (`invoices_paid_details`). `undo_payment(invoice)` reopens it.
   Only open invoices can be paid and only paid ones undone; to fix a payment, undo it and record it again.
-- **Payouts**: marking an invoice as paid creates the teacher's payout (trigger `trg_create_payout`, at the teacher's
-  `payout_percentage`, 50% by default, on the full amount before the card fee, still to be confirmed by the owner); undoing removes it if not yet paid to the teacher. A payout already paid is
-  kept, `undo_payment` returns true, and the screen says so.
+- **Payouts** (migration 0014 for paying them): marking an invoice as paid creates the teacher's payout (50% by default); undoing the invoice payment removes the payout if it has not been paid to the teacher. A paid payout is kept, and `undo_payment` returns true so the screen can explain this.
+  The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
+  grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
+  (`mark_payouts_paid`, never in the future) and can undo it (`undo_payout_payment`; the payout goes away if its
+  invoice is no longer paid). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
+  The amount is a share of the full fee, before any card fee (open question in issue #24).
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
   reminder for `overdue` and `due_soon`, sent to the student's phone, or the guardian's when the student has none.
