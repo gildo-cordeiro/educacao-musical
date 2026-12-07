@@ -30,10 +30,13 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _password.text,
       );
     } catch (e) {
+      if (!mounted) return;
       // AuthRetryableFetchException (no connection) is also an AuthException.
-      setState(() => _error = e is AuthException && !isNetworkError(e)
+      setState(() => _error = isNetworkError(e)
+          ? 'Não foi possível entrar. Verifique a internet.'
+          : e is AuthException
           ? 'Login ou senha incorretos.'
-          : 'Não foi possível entrar. Verifique a internet.');
+          : friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

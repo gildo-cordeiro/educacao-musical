@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,7 @@ import 'domain/phone.dart';
 const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e tente de novo.';
 const noConnectionMessage = 'Sem conexão. Verifique a internet e tente de novo.';
 const unknownErrorMessage = 'Algo deu errado. Tente de novo.';
+const _invalidValueMessage = 'Algum valor informado não é válido.';
 
 const _constraintMessages = {
   'enrollments_monthly_fee_positive': 'A mensalidade precisa ser maior que zero.',
@@ -30,7 +32,7 @@ const _codeMessages = {
   '23505': 'Esse cadastro já existe.',
   '23503': 'Não dá para concluir: esse cadastro está ligado a outros dados.',
   '23502': 'Preencha todos os campos obrigatórios.',
-  '23514': 'Algum valor informado não é válido.',
+  '23514': _invalidValueMessage,
   '23P01': 'Esse horário conflita com outro já cadastrado.',
   '42501': 'Você não tem permissão para fazer isso.',
   'PGRST301': 'Sua sessão expirou. Saia e entre de novo.',
@@ -58,9 +60,9 @@ String friendlyError(Object error) {
     }
     final byCode = _codeMessages[error.code];
     if (byCode != null) return byCode;
-    if (error.code?.startsWith('22') ?? false) return 'Algum valor informado não é válido.';
+    if (error.code?.startsWith('22') ?? false) return _invalidValueMessage;
   }
-  debugPrint('Unexpected error: $error');
+  if (kDebugMode) debugPrint('Unexpected error: $error');
   return unknownErrorMessage;
 }
 
@@ -90,7 +92,7 @@ class LoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null && !isNetworkError(error!)) debugPrint('Load failed: $error');
+    if (kDebugMode && error != null && !isNetworkError(error!)) debugPrint('Load failed: $error');
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),

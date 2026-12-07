@@ -110,11 +110,15 @@ class _LeadsScreenState extends State<LeadsScreen> {
       ),
     );
     if (status == null || status == lead['status']) return;
+    await _setStatus(lead, status);
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> lead, String status) async {
     try {
       await supabase.from('leads').update({'status': status}).eq('id', lead['id']);
       if (mounted) _reload();
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: () => _setStatus(lead, status));
     }
   }
 
