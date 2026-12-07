@@ -93,7 +93,7 @@ String makeupSummary(Map<String, dynamic> makeup) {
   return '${weekdayOf(date)}, ${shortDateFormat.format(date)} · ${lessonTimeRange(makeup)} · ${makeup['room']['name']}';
 }
 
-/// A make-up can be moved or undone until something is recorded on it (migration 0016 enforces the same).
+/// A make-up can be moved or undone until something is recorded on it (migration 0018 enforces the same).
 bool makeupEditable(Map<String, dynamic> makeup) =>
     makeup['status'] == 'scheduled' &&
     makeup['report'] == null &&
