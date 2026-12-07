@@ -30,6 +30,8 @@ void main() {
     expect([for (final a in sortAttendance(rows)) a['lesson']['date']], ['2026-11-16', '2026-11-09', '2026-11-02']);
     final summary = attendanceSummary(rows);
     expect((summary.present, summary.absent), (1, 2));
+    final unmarked = attendanceSummary([...rows, attendance('2026-11-23', null)]);
+    expect((unmarked.present, unmarked.absent), (1, 2));
   });
 
   test('overdue invoices are counted and summed', () {

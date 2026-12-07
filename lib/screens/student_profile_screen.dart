@@ -19,7 +19,7 @@ const _teacherEnrollmentFields = 'status, start_date';
 const _enrollmentEmbeds =
     ', instrument:instruments(name), teacher:teachers(name), plan:plans(name), '
     'enrollment_slots(slot:slots(weekday, start_time))';
-const _attendanceSelect = 'status, note, lesson:lessons!inner(date, report, slot:slots(teacher:teachers(name)))';
+const _attendanceSelect = 'status, note, lesson:lessons!inner(date, report, teacher:teachers(name))';
 const _invoiceSelect = '*, enrollment:enrollments!inner(student_id, instrument:instruments(name))';
 
 /// Everything about one student. RLS and the teacher views decide which rows a teacher sees; [isOwner] picks the columns and sections.
@@ -61,7 +61,8 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           .from(owner ? 'enrollments' : 'teacher_enrollments')
           .select((owner ? _ownerEnrollmentFields : _teacherEnrollmentFields) + _enrollmentEmbeds)
           .eq('student_id', id),
-      supabase.from('attendance').select(_attendanceSelect).eq('student_id', id),
+      // A null status is a lesson the teacher hasn't marked yet.
+      supabase.from('attendance').select(_attendanceSelect).eq('student_id', id).not('status', 'is', null),
       invoices,
     ).wait;
     return StudentProfile(student: student, enrollments: enrollments, attendance: attendance, invoices: invoiceRows);
@@ -385,7 +386,7 @@ class _AttendanceList extends StatelessWidget {
   }
 
   String? _lessonText(Map<String, dynamic> a) {
-    final teacher = a['lesson']['slot']?['teacher']?['name'] as String?;
+    final teacher = a['lesson']['teacher']?['name'] as String?;
     final parts = [
       if (teacher != null) 'Com $teacher',
       for (final text in [a['lesson']['report'], a['note']])
