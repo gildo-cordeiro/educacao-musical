@@ -9,6 +9,9 @@ begin
   if coalesce(trim(p_name), '') = '' then
     raise exception 'Informe seu nome.';
   end if;
+  if length(trim(p_name)) > 60 then
+    raise exception 'Use no máximo 60 letras no nome.';
+  end if;
   update profiles set name = trim(p_name) where id = auth.uid();
 end $$;
 

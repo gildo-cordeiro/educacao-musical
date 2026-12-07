@@ -5,6 +5,17 @@ insert into auth.users values
   ('00000000-0000-0000-0000-000000000002', 'ana@test', '{"name": "Ana"}');
 
 set role authenticated;
+
+do $$
+begin
+  begin
+    perform set_my_name('Ninguém');
+    raise exception 'expected a call without a login to fail';
+  exception when raise_exception then
+    if sqlerrm <> 'Entre no app para mudar seu nome.' then raise; end if;
+  end;
+end $$;
+
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 
 do $$

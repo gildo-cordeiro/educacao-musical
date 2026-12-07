@@ -17,7 +17,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<Map<String, dynamic>> _profile = _loadProfile();
+  late final _profile = _loadProfile();
+  String? _savedName;
 
   Future<Map<String, dynamic>> _loadProfile() {
     return supabase
@@ -32,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (_) => EditNameDialog(initialName: current),
     );
-    if (saved != null) setState(() => _profile = _loadProfile());
+    if (saved != null && mounted) setState(() => _savedName = saved);
   }
 
   @override
@@ -55,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
                 HomeHeader(
-                  name: greetingName(profile['name'], supabase.auth.currentUser!.email),
+                  name: greetingName(_savedName ?? profile['name'], supabase.auth.currentUser?.email),
                   isOwner: isOwner,
                   onEditName: _editName,
                   onSignOut: () => supabase.auth.signOut(),

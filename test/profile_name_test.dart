@@ -9,7 +9,10 @@ void main() {
 
   test('the placeholder taken from the e-mail is not a name', () {
     expect(greetingName('gildocordeiro2.0', 'gildocordeiro2.0@example.com'), isNull);
-    expect(greetingName('Gildo', 'GILDO@example.com'), isNull);
+  });
+
+  test('a saved name that only differs in case from the e-mail is a name', () {
+    expect(greetingName('Gildo', 'gildo@example.com'), 'Gildo');
   });
 
   test('a missing name is not a name', () {

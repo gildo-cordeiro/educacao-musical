@@ -50,6 +50,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
           controller: _name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
+          maxLength: 60,
           decoration: const InputDecoration(labelText: 'Seu nome'),
           validator: (v) => emptyToNull(v ?? '') == null ? 'Informe seu nome' : null,
           onFieldSubmitted: (_) => _submit(),

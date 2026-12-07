@@ -3,6 +3,5 @@
 String? greetingName(String? profileName, String? email) {
   final name = profileName?.trim() ?? '';
   if (name.isEmpty) return null;
-  final emailPrefix = email?.split('@').first.toLowerCase();
-  return name.toLowerCase() == emailPrefix ? null : name;
+  return name == email?.split('@').first ? null : name;
 }
