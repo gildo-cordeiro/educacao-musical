@@ -79,7 +79,7 @@ PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
 |---------|-----|
 | `Unable to locate Android SDK` | Accept licenses with `sdkmanager --licenses`, then install packages; open a new terminal. |
 | Phone not listed in `flutter devices` | Check USB debugging, accept the prompt on the phone, try another cable (some only charge). |
-| Login says "E-mail ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed. The owner's login: "Auto Confirm User" when creating. A teacher must use the invite code (**Recebi um convite**) and create a password first ([edge-functions.md](edge-functions.md)). |
+| Login says "Login ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed. The owner's login: "Auto Confirm User" when creating. Teachers log in with their phone; they must first use the invite code (**Recebi um convite**) and create a password ([edge-functions.md](edge-functions.md)). |
 | "Não foi possível carregar seu perfil" | The SQL script was not run, or the user was created before running it. Delete and recreate the user. |
 | Phone says "App not installed" when updating | Uninstall the old app first; each APK is signed with a different temporary key ([android-apk.md](android-apk.md#updating)). |
 | Blank app / connection error | `config.json` missing or wrong; you must pass `--dart-define-from-file=config.json`. |

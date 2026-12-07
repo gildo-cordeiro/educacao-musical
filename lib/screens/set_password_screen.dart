@@ -56,7 +56,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       body: Form(
         key: _form,
         child: AutofillGroup(child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Bem-vindo! Crie a senha que você vai usar para entrar no app.'),
+          const Text('Bem-vindo! Crie a senha que você vai usar para entrar no app com o seu celular.'),
           const SizedBox(height: 16),
           TextFormField(
             controller: _password,

@@ -16,7 +16,7 @@ hosted by Supabase too, so that still holds.
 - An Edge Function, `invite-teacher`, receives the teacher and e-mail from the app, creates the login with
   Supabase Auth's admin `generateLink` (secret key), links it to the teacher and returns the one-time code
   (`email_otp`) to the app. The owner sends it to the teacher by WhatsApp (or copies it), and the teacher types it,
-  with their e-mail, on the app's **Recebi um convite** screen (`verifyOTP`). No e-mail is sent: Supabase's built-in sender only
+  with their phone, on the app's **Recebi um convite** screen (`verifyOTP`). No e-mail is sent: Supabase's built-in sender only
   reaches the project's team, and SMTP (tried with Brevo) was one more service to set up and keep working, while
   the school already talks to teachers on WhatsApp.
 - A code and not the link `generateLink` also returns: WhatsApp fetches links to build a preview, which would use
@@ -31,6 +31,7 @@ hosted by Supabase too, so that still holds.
   the publishable key in. Migration 0007 revokes them from `anon`; only logged-in users can call them.
 - Teachers log in with their phone, not an e-mail: the app turns it into an address that is never mailed
   (`<digits>@tel.invalid`), because Supabase logins need an e-mail or a paid SMS provider. The owner keeps a real e-mail.
+  Changing a teacher's phone moves the same login to the new number, keeping the password.
 - Public sign-up is turned off in Supabase, so nobody can create a login with a teacher's e-mail before the invite.
 - After signing in with the code, while the user's metadata has `needs_password`, the app shows a screen to create a password.
 - No web page for setting the password: there is nowhere to host one for free with this private repository.
@@ -41,10 +42,10 @@ Setup and the full flow: [docs/edge-functions.md](../edge-functions.md).
 ## Consequences
 
 - The owner adds a teacher, with login, in one place; the list shows when an invite is still pending, and a new code can be made.
-- The code works as a one-time password for 24 hours: whoever has it and the e-mail can log in as the teacher, so it must go
-  only to them. The owner could use it too, but the owner already controls every login. Codes are 8 digits, and Supabase
-  limits verify attempts, to make guessing impractical.
-- The teacher types an e-mail and a code once; there is no link to tap.
+- The code works as a one-time password for 24 hours: whoever has it and the phone can log in as the teacher, so it must go
+  only to them. The owner could use it too, but the owner already controls every login. Supabase limits verify attempts;
+  setting codes to 8 digits (instead of 6) makes guessing impractical.
+- The teacher types their phone and a code once; there is no link to tap.
 - A few one-time dashboard steps (public sign-up off, code lifetime and length) are not in the repository.
 - `needs_password` lives in user metadata, which the user can edit; it only decides which screen to show, not access.
 - The app now has server code in TypeScript (Deno), checked in CI but without unit tests.

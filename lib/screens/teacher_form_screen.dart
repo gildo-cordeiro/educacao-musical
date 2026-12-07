@@ -56,12 +56,14 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   Future<void> _invite(int teacherId, String email) async {
     final response = await supabase.functions
         .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
-    final code = (response.data as Map)['code'] as String?;
+    final data = response.data as Map;
+    final code = data['code'] as String?;
     if (!mounted) return;
     if (code == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Esse celular já tinha login no app e foi ligado ao professor.')),
-      );
+      final message = data['phone_changed'] == true
+          ? 'Celular atualizado. O professor entra com o novo número e a mesma senha.'
+          : 'Esse celular já tinha login no app e foi ligado ao professor.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     await showDialog<void>(

@@ -1,9 +1,9 @@
-// Brazilian phones are saved as typed, usually without the country code. Returns digits with it, or null.
+// Brazilian phones are saved as typed, usually without the country code. Returns digits with it
+// (55 + area code + 8 or 9 digits), or null.
 String? normalizePhone(String? phone) {
   var digits = (phone ?? '').replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0+'), '');
-  if (digits.length < 10) return null;
-  if (digits.length <= 11) digits = '55$digits';
-  return digits;
+  if (digits.length == 10 || digits.length == 11) digits = '55$digits';
+  return RegExp(r'^55\d{10,11}$').hasMatch(digits) ? digits : null;
 }
 
 const _teacherLoginDomain = 'tel.invalid';

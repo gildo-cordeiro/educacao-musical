@@ -25,7 +25,8 @@ before the teacher taps it.
 The code logs the teacher in once, like a temporary password, so send it only to them. It is not saved anywhere;
 if it expired or got lost, open the teacher and tap **Gerar novo convite** (this also works if the teacher used the code
 but never created the password). If the phone was mistyped, correct it and save: the new phone gets a code and the old, unaccepted login is deleted.
-Changing the phone of a teacher who already logs in also makes a new login, with a new code.
+Changing the phone of a teacher who already logs in keeps their login and password, now with the new number.
+A teacher who already logs in with a real e-mail (made in the dashboard before this change) keeps it.
 
 ## How it reaches Supabase
 
@@ -59,7 +60,8 @@ and someone could create a login with a teacher's e-mail before the invite. Invi
 **Authentication > Sign In / Providers > Email** (menu names vary a little):
 - **Email OTP Expiration**: `86400` (24 hours, the maximum). It is how long an invite code works; the default 1 hour is
   too short for a teacher who reads messages later.
-- **Email OTP Length**: `8`, so a code is much harder to guess than the usual 6 digits.
+- **Email OTP Length** (optional, recommended): `8`, so a code is much harder to guess than the default 6 digits.
+  The app accepts either.
 
 Save. The redirect URL `educacaomusical://convite` added earlier is no longer used; it can stay or be removed.
 
@@ -69,7 +71,7 @@ After this branch is merged, check **Actions > Supabase Edge Functions**: both j
 Then build a new APK and install it ([android-apk.md](android-apk.md)): only an app built from this change has
 **Recebi um convite**. Uninstall the old app first ([android-apk.md](android-apk.md#updating)). Teachers need this new APK too.
 The migration that comes with it (`0007_teacher_invites.sql`) is applied by the migrations workflow at the same time.
-Then invite yourself as a test teacher, with another e-mail address, to try the whole flow.
+Then invite yourself as a test teacher, with your own phone number (your owner login is your e-mail, so they don't clash), to try the whole flow.
 
 ## If something fails
 

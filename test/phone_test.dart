@@ -8,6 +8,8 @@ void main() {
     expect(normalizePhone('084 99999-0000'), '5584999990000');
     expect(normalizePhone('9999-0000'), isNull);
     expect(normalizePhone(null), isNull);
+    expect(normalizePhone('84 99999-00001'), isNull, reason: 'an extra digit');
+    expect(normalizePhone('1 84 99999-0000'), isNull, reason: 'another country code');
   });
 
   test('the same phone typed differently gives the same teacher login', () {

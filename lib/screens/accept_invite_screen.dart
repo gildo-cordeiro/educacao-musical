@@ -34,12 +34,18 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
     try {
       try {
         await supabase.auth.verifyOTP(email: email, token: code, type: OtpType.invite);
-      } on AuthException {
+      } on AuthRetryableFetchException {
+        rethrow;
+      } on AuthException catch (e) {
+        if (e.statusCode == '429') rethrow;
         await supabase.auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
       }
       if (mounted) Navigator.of(context).pop();
-    } on AuthException {
-      if (mounted) setState(() => _error = invalidCodeMessage);
+    } on AuthRetryableFetchException {
+      if (mounted) setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
+    } on AuthException catch (e) {
+      final message = e.statusCode == '429' ? 'Muitas tentativas. Espere alguns minutos e tente de novo.' : invalidCodeMessage;
+      if (mounted) setState(() => _error = message);
     } catch (_) {
       if (mounted) setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
     } finally {

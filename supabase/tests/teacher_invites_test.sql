@@ -40,6 +40,19 @@ begin
 end $$;
 
 reset role;
+update auth.users set email = '5584999990000@tel.invalid' where email = 'ana@test';
+set role authenticated;
+
+do $$
+begin
+  perform check_teacher_invite((select id from teachers where name = 'Beto'), '5584999990000@tel.invalid');
+  raise exception 'expected phone of another teacher to fail';
+exception when raise_exception then
+  if sqlerrm <> 'Esse celular já é o login de outro professor.' then raise; end if;
+end $$;
+
+reset role;
+update auth.users set email = 'ana@test' where email = '5584999990000@tel.invalid';
 update auth.users set raw_user_meta_data = '{"needs_password": true}'
  where id = '00000000-0000-0000-0000-000000000002';
 set role authenticated;
