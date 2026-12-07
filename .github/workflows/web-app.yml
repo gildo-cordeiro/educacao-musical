@@ -1,0 +1,97 @@
+name: Web app
+
+# Publishes the web version (installed on iPhones from Safari) to Cloudflare Pages when app code reaches main (ADR 0029).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/web-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer merge makes an older run pointless; an upload cut short leaves the previous version online.
+concurrency:
+  group: web-app
+  cancel-in-progress: true
+
+jobs:
+  # Secrets can't be read in a job-level `if`, so this job tells the next one whether to run.
+  secrets:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::No Cloudflare secrets yet: the web app was not published. See docs/web-app.md."
+            echo "Not published: the Cloudflare secrets are missing (docs/web-app.md)." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: secrets
+    if: needs.secrets.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'educacao-musical' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Same values as the APK (android-apk.yml). The publishable key is readable in the site's code, as it is in the APK:
+      # it is meant to be public, and RLS protects the data.
+      - name: Write config.json
+        env:
+          SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Missing the SUPABASE_PUBLISHABLE_KEY secret. See docs/android-apk.md." >&2
+            exit 1
+          fi
+          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" \
+            '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key}' > config.json
+
+      - name: Build the web app
+        run: flutter build web --release --no-wasm-dry-run --dart-define-from-file=config.json
+
+      # Only the first run creates the project.
+      - name: Create the Cloudflare Pages project
+        run: |
+          if ! npx --yes wrangler@4 pages project list | grep -qw -- "$PROJECT"; then
+            npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main
+          fi
+
+      - name: Publish
+        run: |
+          npx --yes wrangler@4 pages deploy build/web --project-name="$PROJECT" --branch=main \
+            --commit-hash="$GITHUB_SHA" --commit-message="${GITHUB_SHA::7}"
+          {
+            echo "Published to the Cloudflare Pages project $PROJECT:"
+            echo '```'
+            npx --yes wrangler@4 pages project list | grep -w -- "$PROJECT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

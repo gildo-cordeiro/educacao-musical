@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Music school management app: Flutter (Android first, also web) + Supabase (PostgreSQL, Auth, RLS).
+Music school management app: Flutter (Android APK, and a web app for the owner's iPhone) + Supabase (PostgreSQL, Auth, RLS).
 Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
 
 ## Commands
@@ -55,5 +55,7 @@ flutter run -d chrome --dart-define-from-file=config.json
 - Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
   He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
 - The APK is built in GitHub Actions, only when started by hand (`docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
+- The web app (the owner's iPhone) is published to Cloudflare Pages by an Action on merge into `main` (`docs/web-app.md`, ADR 0029).
+  Keep the app working on the web: no `dart:io` in `lib/`.
 - Manual testing is on Chrome or a real phone (APK from GitHub Actions, or over USB). Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.

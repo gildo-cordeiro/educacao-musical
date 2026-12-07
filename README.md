@@ -1,6 +1,6 @@
 # Music School App
 
-Android app (Flutter) with a cloud backend (Supabase) to run a small music school:
+Android app (Flutter, also published as a web app for iPhones) with a cloud backend (Supabase) to run a small music school:
 students, leads and trial classes, enrollments, monthly fees, teacher payouts, attendance and class reports.
 The app's screens are in Brazilian Portuguese.
 
@@ -22,6 +22,7 @@ The app's screens are in Brazilian Portuguese.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
 - [Android APK](docs/android-apk.md): the APK built by GitHub Actions, the signing key, downloading and installing it on a phone.
+- [Web app (iPhone)](docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
 - [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
@@ -51,6 +52,7 @@ The app's screens are in Brazilian Portuguese.
   - [0026 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0026-one-supabase-project-with-weekly-backups.md)
   - [0027 The release APK is signed with a key kept in GitHub secrets](docs/adr/0027-release-apk-signed-with-a-kept-key.md)
   - [0028 Edge to edge with transparent system bars; pages in a SafeArea](docs/adr/0028-pages-edge-to-edge-with-safe-area.md)
+  - [0029 A web version for iPhones, published to Cloudflare Pages](docs/adr/0029-web-app-on-cloudflare-pages.md)
 
 ## Glossary
 
@@ -60,7 +62,8 @@ The app's screens are in Brazilian Portuguese.
 | Commit | A saved snapshot of changes, with a message. |
 | Pull request (PR) | A request to merge a branch into `main`, where changes are reviewed. |
 | APK | The Android app file, installed directly on a phone without the Play Store. |
-| GitHub Actions | Scripts GitHub runs on its servers (APK build, migrations). |
+| GitHub Actions | Scripts GitHub runs on its servers (APK build, web app, migrations). |
+| Cloudflare Pages | Free host where the web app is published (ADR 0029). |
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
