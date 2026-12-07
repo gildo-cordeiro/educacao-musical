@@ -10,7 +10,8 @@ import 'lesson_record_screen.dart';
 typedef LessonDay = ({List<Map<String, dynamic>> lessons, Map<String, dynamic>? holiday});
 
 const lessonSelect =
-    'id, date, start_time, duration_min, status, report, teacher:teachers(name), room:rooms(name), '
+    'id, date, start_time, duration_min, status, report, room_id, makeup_for_id, '
+    'teacher:teachers(name), room:rooms(name), '
     'attendance(student_id, status, note, student:students(name))';
 
 // ADR 0021: opening a day is what creates its lessons. RLS shows a teacher only their own.
@@ -18,8 +19,20 @@ Future<LessonDay> loadLessonDay(DateTime day) async {
   final date = toDbDate(day);
   await supabase.rpc('generate_lessons', params: {'p_date': date});
   final lessons = await supabase.from('lessons').select(lessonSelect).eq('date', date);
+  await addMakeupOrigins(lessons);
   final holiday = await supabase.from('holidays').select().eq('date', date).maybeSingle();
   return (lessons: lessons..sort(compareLessons), holiday: holiday);
+}
+
+/// Puts the missed lesson's date on each make-up (ADR 0023), as `makeup_for: {date}`.
+Future<void> addMakeupOrigins(List<Map<String, dynamic>> lessons) async {
+  final ids = {for (final l in lessons) ?l['makeup_for_id']};
+  if (ids.isEmpty) return;
+  final origins = await supabase.from('lessons').select('id, date').inFilter('id', ids.toList());
+  final dates = {for (final o in origins) o['id']: o['date']};
+  for (final l in lessons) {
+    if (dates[l['makeup_for_id']] case final date?) l['makeup_for'] = {'date': date};
+  }
 }
 
 class LessonsScreen extends StatefulWidget {
@@ -341,10 +354,11 @@ class _LessonTile extends StatelessWidget {
         onTap: onOpen == null ? null : () => onOpen!(lesson),
         title: Text('${lessonTimeRange(lesson)} · ${lesson['room']['name']}'),
         subtitle: Text([
+          ?makeupForLabel(lesson),
           if (showTeacher) lesson['teacher']['name'],
           students.isEmpty ? 'Sem alunos' : students.join(', '),
         ].join('\n')),
-        isThreeLine: showTeacher,
+        isThreeLine: showTeacher || lesson['makeup_for'] != null,
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (status != null) Chip(label: Text(status)),
           if (onSetCancelled != null)

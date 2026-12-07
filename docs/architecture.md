@@ -72,6 +72,8 @@ for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when
 or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
 (`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
 `save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
+Under a saved "Falta com reposição" the screen offers *Agendar reposição* (`makeup_form_screen.dart`: date, time, room); the make-up
+is a lesson of its own on that day, labelled "Reposição da aula de …" ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md)).
 
 *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
@@ -135,10 +137,17 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     only the owner cancels lessons and marks `holidays`.
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
-    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled` and
-    `makeup` stay as they are. A student who isn't in the lesson is refused.
+    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled`
+    stays as it is. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
+- **Make-up lessons** ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md), migration 0016):
+  - `schedule_makeup(lesson, student, date, start, room)` creates, or moves, the make-up of a saved `absent_makeup`: a lesson with no
+    slot, `makeup_for_id` = the missed lesson, the same teacher and length, and that one student. Only the missed lesson's teacher
+    or the owner; not before the missed lesson ends, not on a holiday, not when the teacher or room is taken (`lesson_time_taken`
+    checks the day's lessons and the weekly slots).
+  - `unschedule_makeup(lesson, student)` deletes it; both refuse once the make-up has a mark or a report. An absence with a live
+    make-up keeps its `absent_makeup` (`trg_check_makeup_absence`); a cancelled make-up doesn't count.
 - **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
   `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
   machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always

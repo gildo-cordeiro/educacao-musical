@@ -86,4 +86,41 @@ void main() {
       expect(unmarkedWarning([{'status': null}, {'status': null}]), 'Falta marcar a presença de 2 alunos.');
     });
   });
+
+  group('make-ups', () {
+    Map<String, dynamic> makeup({String status = 'scheduled', String? report, String? mark}) => {
+      'id': 9,
+      'date': '2026-12-08',
+      'start_time': '15:00:00',
+      'duration_min': 60,
+      'status': status,
+      'report': report,
+      'room': {'name': 'Sala 1'},
+      'attendance': [
+        {'student_id': 2, 'status': mark},
+      ],
+    };
+
+    test('labels a make-up with the missed lesson\'s date', () {
+      expect(makeupForLabel({'makeup_for': {'date': '2026-11-30'}}), 'Reposição da aula de 30/11/2026');
+      expect(makeupForLabel({'makeup_for': null}), isNull);
+    });
+
+    test('finds the live make-up of each student', () {
+      final live = makeup();
+      expect(makeupsByStudent([makeup(status: 'cancelled'), live]), {2: live});
+      expect(makeupsByStudent([]), isEmpty);
+    });
+
+    test('summarizes day, time and room', () {
+      expect(makeupSummary(makeup()), 'Terça, 08/12/2026 · 15:00 às 16:00 · Sala 1');
+    });
+
+    test('can be moved only before anything is recorded', () {
+      expect(makeupEditable(makeup()), isTrue);
+      expect(makeupEditable(makeup(mark: 'present')), isFalse);
+      expect(makeupEditable(makeup(report: 'Escalas')), isFalse);
+      expect(makeupEditable(makeup(status: 'held')), isFalse);
+    });
+  });
 }
