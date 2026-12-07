@@ -57,6 +57,11 @@ prices don't affect saved enrollments; editing the fee on an enrollment updates 
 the current month on. The due day starts as the day the student began; if the owner changes the start date,
 the due day follows it, unless the owner already picked a different day.
 
+The owner creates weekly slots under *Horários* (teacher, room, weekday, start time, individual or group with N spots)
+and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
+`save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
+Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
+
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
 Each plan has two prices, `drums_price` and `standard_price`; an instrument's `price_tier`
@@ -72,7 +77,14 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
   `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
   There is no delete in the app, because enrollments, slots and leads point to these rows.
-- **No double booking**: the same room or teacher cannot have overlapping weekly slots.
+- **No double booking**: the same room or teacher cannot have overlapping active weekly slots
+  (`slots_room_conflict`, `slots_teacher_conflict`).
+- **Slots and enrollments** ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), migration 0009):
+  - An active enrollment has exactly as many slots as its plan's classes per week (`save_enrollment`).
+  - A slot is individual with 1 spot or a group with 2 or more (`slots_capacity_matches_kind`); only active enrollments take a spot.
+  - The slot must be the enrollment's teacher's, active, not full, and not clash with another class of the same student
+    (trigger `trg_check_enrollment_slot`).
+  - A slot with students can't change teacher, be deactivated, drop below its students or be deleted (`trg_check_slot_change`).
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
   - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
     and the monthly fees screen (not built yet) will call it when the owner opens a month. Only logged-in users can call it.

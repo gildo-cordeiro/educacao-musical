@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/pricing.dart';
+import '../domain/slots.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'slot_form_screen.dart';
 
 typedef EnrollmentFormOptions = List<List<Map<String, dynamic>>>;
 
@@ -14,7 +16,8 @@ class EnrollmentFormScreen extends StatefulWidget {
   /// Student, instrument and teacher to start a new enrollment with (e.g. from a converted lead).
   final Map<String, dynamic>? prefill;
 
-  /// Students, instruments, teachers and plans, in that order. Tests pass fakes here.
+  /// Students, instruments, teachers, plans and slots (as [slotSelect] returns them), in that order.
+  /// Tests pass fakes here.
   final Future<EnrollmentFormOptions> Function()? loadOptions;
 
   @override
@@ -35,6 +38,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   late bool _active = (widget.enrollment?['status'] ?? 'active') == 'active';
   late final _monthlyFee =
       TextEditingController(text: _initialFee());
+  late final List<int> _slotIds = [
+    for (final link in (widget.enrollment?['enrollment_slots'] as List?) ?? const []) link['slot_id'] as int,
+  ];
+  final List<Map<String, dynamic>> _createdSlots = [];
   bool _saving = false;
 
   bool get _isEditing => widget.enrollment != null;
@@ -61,6 +68,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
           .or(_activeOrCurrent('teacher_id'))
           .order('name'),
       supabase.from('plans').select().order('classes_per_week'),
+      supabase
+          .from('slots')
+          .select(slotSelect)
+          .or(_slotIds.isEmpty ? 'active.eq.true' : 'active.eq.true,id.in.(${_slotIds.join(',')})'),
     ]);
   }
 
@@ -105,25 +116,72 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     }
   }
 
+  Future<void> _pickSlot(List<Map<String, dynamic>> slots) async {
+    final enrollmentId = widget.enrollment?['id'] as int?;
+    final free = slots
+        .where((s) =>
+            s['teacher_id'] == _teacherId &&
+            s['active'] == true &&
+            !_slotIds.contains(s['id']) &&
+            hasFreeSpot(s, exceptEnrollmentId: enrollmentId))
+        .toList()
+      ..sort(compareSlots);
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => free.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+              child: Text('Nenhum horário livre desse professor. Use "Criar horário".'),
+            )
+          : ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
+              for (final s in free)
+                ListTile(
+                  title: Text(formatSlotTime(s)),
+                  subtitle: Text(_slotDetails(s, enrollmentId)),
+                  onTap: () => Navigator.of(context).pop(s['id'] as int),
+                ),
+            ]),
+    );
+    if (picked != null) setState(() => _slotIds.add(picked));
+  }
+
+  Future<void> _createSlot() async {
+    final created = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => SlotFormScreen(teacherId: _teacherId)),
+    );
+    if (created != null) {
+      setState(() {
+        _createdSlots.add(created);
+        _slotIds.add(created['id']);
+      });
+    }
+  }
+
+  String _slotDetails(Map<String, dynamic> slot, int? enrollmentId) {
+    final room = slot['room']?['name'] ?? '';
+    if (slot['kind'] != 'group') return '$room · Individual';
+    final taken = takenSpots(slot, exceptEnrollmentId: enrollmentId);
+    return '$room · Grupo, $taken de ${slot['capacity']} vagas ocupadas';
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final data = {
-      'student_id': _studentId,
-      'instrument_id': _instrumentId,
-      'teacher_id': _teacherId,
-      'plan_id': _planId,
-      'monthly_fee': parseDecimal(_monthlyFee.text),
-      'start_date': toDbDate(_startDate),
-      'due_day': _dueDay,
-      'status': _active ? 'active' : 'ended',
+    final params = {
+      'p_id': widget.enrollment?['id'],
+      'p_student_id': _studentId,
+      'p_instrument_id': _instrumentId,
+      'p_teacher_id': _teacherId,
+      'p_plan_id': _planId,
+      'p_monthly_fee': parseDecimal(_monthlyFee.text),
+      'p_start_date': toDbDate(_startDate),
+      'p_due_day': _dueDay,
+      'p_status': _active ? 'active' : 'ended',
+      'p_slot_ids': _slotIds,
     };
     try {
-      if (_isEditing) {
-        await supabase.from('enrollments').update(data).eq('id', widget.enrollment!['id']);
-      } else {
-        await supabase.from('enrollments').insert(data);
-      }
+      await supabase.rpc('save_enrollment', params: params);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -143,7 +201,9 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
         builder: (context, snap) {
           if (snap.hasError) return const Center(child: Text(loadErrorMessage));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final [students, instruments, teachers, plans] = snap.data!;
+          final [students, instruments, teachers, plans, loadedSlots] = snap.data!;
+          final slots = [...loadedSlots, ..._createdSlots];
+          final classesPerWeek = plans.where((p) => p['id'] == _planId).firstOrNull?['classes_per_week'] as int?;
           final teachersForInstrument = _instrumentId == null
               ? teachers
               : teachers.where((t) => _teaches(t, _instrumentId) || t['id'] == _teacherId).toList();
@@ -184,7 +244,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                 items: [
                   for (final t in teachersForInstrument) DropdownMenuItem(value: t['id'], child: Text(t['name'])),
                 ],
-                onChanged: (v) => setState(() => _teacherId = v),
+                onChanged: (v) => setState(() {
+                  _teacherId = v;
+                  _slotIds.removeWhere((id) => !slots.any((s) => s['id'] == id && s['teacher_id'] == v));
+                }),
                 validator: _required,
               ),
               const SizedBox(height: 12),
@@ -203,6 +266,17 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                   _suggestMonthlyFee(instruments, plans);
                 }),
                 validator: _required,
+              ),
+              const SizedBox(height: 16),
+              _SlotsField(
+                slots: [for (final id in _slotIds) ...slots.where((s) => s['id'] == id)],
+                classesPerWeek: classesPerWeek,
+                required: _active,
+                canAdd: _teacherId != null,
+                details: (s) => _slotDetails(s, widget.enrollment?['id']),
+                onRemove: (id) => setState(() => _slotIds.remove(id)),
+                onPick: () => _pickSlot(slots),
+                onCreate: _createSlot,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -254,6 +328,85 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _SlotsField extends StatelessWidget {
+  const _SlotsField({
+    required this.slots,
+    required this.classesPerWeek,
+    required this.required,
+    required this.canAdd,
+    required this.details,
+    required this.onRemove,
+    required this.onPick,
+    required this.onCreate,
+  });
+  final List<Map<String, dynamic>> slots;
+  final int? classesPerWeek;
+  final bool required;
+  final bool canAdd;
+  final String Function(Map<String, dynamic>) details;
+  final void Function(int id) onRemove;
+  final VoidCallback onPick;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final needed = classesPerWeek;
+    return FormField<int>(
+      validator: (_) {
+        if (!required || needed == null || slots.length == needed) return null;
+        return needed == 1 ? 'Escolha 1 horário' : 'Escolha $needed horários';
+      },
+      builder: (field) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Horários', style: theme.textTheme.titleMedium),
+        Text(
+          !canAdd
+              ? 'Escolha o professor para ver os horários dele'
+              : needed == null
+                  ? 'Escolha o plano para saber quantos horários'
+                  : '${slots.length} de $needed por semana',
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        for (final s in slots) ...[
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              title: Text(formatSlotTime(s)),
+              subtitle: Text(details(s)),
+              trailing: IconButton(
+                tooltip: 'Tirar horário',
+                icon: const Icon(Icons.close),
+                onPressed: () => onRemove(s['id']),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Wrap(spacing: 8, children: [
+          OutlinedButton.icon(
+            onPressed: canAdd ? onPick : null,
+            icon: const Icon(Icons.schedule),
+            label: const Text('Escolher horário'),
+          ),
+          TextButton.icon(
+            onPressed: canAdd ? onCreate : null,
+            icon: const Icon(Icons.add),
+            label: const Text('Criar horário'),
+          ),
+        ]),
+        if (field.hasError)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(field.errorText!,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+          ),
+      ]),
     );
   }
 }

@@ -32,4 +32,9 @@ void main() {
   test('formatDateTime shows date and time', () {
     expect(formatDateTime(DateTime(2027, 2, 5, 14, 30)), '05/02/2027 às 14:30');
   });
+
+  test('formatSlotTime shows the weekday and the start time without seconds', () {
+    expect(formatSlotTime({'weekday': 1, 'start_time': '14:00:00'}), 'Segunda 14:00');
+    expect(formatSlotTime({'weekday': 0, 'start_time': '09:30:00'}), 'Domingo 09:30');
+  });
 }

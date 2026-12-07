@@ -68,4 +68,12 @@ void main() {
   });
 
 
+
+  test('friendlyError explains a double booking', () {
+    const error = PostgrestException(
+      message: 'conflicting key value violates exclusion constraint "slots_room_conflict"',
+      code: '23P01',
+    );
+    expect(friendlyError(error), 'Essa sala já está ocupada nesse dia e horário.');
+  });
 }

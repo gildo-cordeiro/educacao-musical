@@ -40,6 +40,7 @@ The app's screens are in Brazilian Portuguese.
   - [0014 The Android APK is built by GitHub Actions](docs/adr/0014-apk-built-by-github-actions.md)
   - [0015 Teacher logins are created by an invite code from an Edge Function](docs/adr/0015-teacher-logins-by-invite.md)
   - [0016 "Palco" look: gold glow, glass surfaces and the Outfit font](docs/adr/0016-palco-look.md)
+  - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
 
 ## Glossary
 
