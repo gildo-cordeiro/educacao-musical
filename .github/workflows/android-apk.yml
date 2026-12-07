@@ -16,6 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_KEY_ALIAS: escola-musica
     steps:
       - uses: actions/checkout@v4
 
@@ -47,9 +49,32 @@ jobs:
           jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" \
             '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key}' > config.json
 
-      # The release build is signed with the debug key for now (android/app/build.gradle.kts);
-      # a real keystore comes with issue #22.
-      - run: flutter build apk --release --dart-define-from-file=config.json
+      # Without the secrets the APK is signed with the runner's debug key, which changes every run (ADR 0027).
+      - name: Write the signing keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::No signing key secrets: this APK is signed with a temporary debug key. See docs/android-apk.md."
+            echo "Signed with a temporary debug key (no signing key secrets)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          path="$RUNNER_TEMP/release.jks"
+          printf %s "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$path"
+          if ! keytool -list -keystore "$path" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null; then
+            echo "::error::The signing key secrets don't open a key named $ANDROID_KEY_ALIAS. See docs/android-apk.md." >&2
+            exit 1
+          fi
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+          echo "Signed with the release key." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: flutter build apk --release --dart-define-from-file=config.json
 
       - name: Name the APK after the branch and commit
         id: apk
