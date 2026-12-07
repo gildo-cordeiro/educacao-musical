@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile_name.dart';
 import '../main.dart';
+import '../utils.dart';
 import 'agenda_screen.dart';
 import 'catalog_screen.dart';
 import 'edit_name_dialog.dart';
@@ -22,7 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final _profile = _loadProfile();
+  late Future<Map<String, dynamic>> _profile = _loadProfile();
   String? _savedName;
 
   Future<Map<String, dynamic>> _loadProfile() {
@@ -47,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
       future: _profile,
       builder: (context, snap) {
         if (snap.hasError) {
-          return const _ErrorView(message: 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.');
+          return _ErrorView(error: snap.error!, onRetry: () => setState(() => _profile = _loadProfile()));
         }
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -243,8 +244,9 @@ const _teacherMenu = [
 ];
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message});
-  final String message;
+  const _ErrorView({required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -253,9 +255,16 @@ class _ErrorView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              isNetworkError(error)
+                  ? noConnectionMessage
+                  : 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
-            OutlinedButton(
+            FilledButton(onPressed: onRetry, child: const Text('Tentar de novo')),
+            const SizedBox(height: 8),
+            TextButton(
               onPressed: () => supabase.auth.signOut(),
               child: const Text('Sair'),
             ),

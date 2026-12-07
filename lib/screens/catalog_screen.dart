@@ -59,15 +59,7 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
       future: _data,
       builder: (context, snap) {
         Widget tab(int index, Widget Function(Map<String, dynamic>) tile) {
-          if (snap.hasError) {
-            return Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text(loadErrorMessage, textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                OutlinedButton(onPressed: _reload, child: const Text('Tentar de novo')),
-              ]),
-            );
-          }
+          if (snap.hasError) return LoadError(error: snap.error, onRetry: _reload);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final items = snap.data![index] as List;
           if (items.isEmpty) return const Center(child: Text('Nada cadastrado ainda.'));

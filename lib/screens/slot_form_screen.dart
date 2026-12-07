@@ -60,8 +60,10 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
   @override
   void initState() {
     super.initState();
-    _options = widget.loadOptions?.call() ?? _loadFromDatabase();
+    _options = _loadOptions();
   }
+
+  Future<SlotFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromDatabase();
 
   Future<SlotFormOptions> _loadFromDatabase() {
     final currentTeacher = _teacherId;
@@ -99,7 +101,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
           : await supabase.from('slots').insert(row).select(slotSelect).single();
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -126,7 +128,9 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
       body: FutureBuilder<SlotFormOptions>(
         future: _options,
         builder: (context, snap) {
-          if (snap.hasError) return const Center(child: Text(loadErrorMessage));
+          if (snap.hasError) {
+            return LoadError(error: snap.error, onRetry: () => setState(() => _options = _loadOptions()));
+          }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final [teachers, rooms] = snap.data!;
 

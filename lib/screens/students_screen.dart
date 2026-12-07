@@ -85,9 +85,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: _students,
               builder: (context, snap) {
-                if (snap.hasError) {
-                  return const Center(child: Text(loadErrorMessage));
-                }
+                if (snap.hasError) return LoadError(error: snap.error, onRetry: _reload);
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
