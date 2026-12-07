@@ -50,8 +50,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   @override
   void initState() {
     super.initState();
-    _options = widget.loadOptions?.call() ?? _loadFromDatabase();
+    _options = _loadOptions();
   }
+
+  Future<EnrollmentFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromDatabase();
 
   String _initialFee() {
     final fee = widget.enrollment?['monthly_fee'];
@@ -184,7 +186,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
       await supabase.rpc('save_enrollment', params: params);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -199,7 +201,9 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
       body: FutureBuilder<EnrollmentFormOptions>(
         future: _options,
         builder: (context, snap) {
-          if (snap.hasError) return const Center(child: Text(loadErrorMessage));
+          if (snap.hasError) {
+            return LoadError(error: snap.error, onRetry: () => setState(() => _options = _loadOptions()));
+          }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final [students, instruments, teachers, plans, loadedSlots] = snap.data!;
           final slots = [...loadedSlots, ..._createdSlots];

@@ -1,9 +1,10 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/age.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
+import 'student_profile_screen.dart';
 
 class StudentsScreen extends StatefulWidget {
   const StudentsScreen({super.key, required this.canEdit});
@@ -28,16 +29,24 @@ class _StudentsScreenState extends State<StudentsScreen> {
     setState(() {
       _students = supabase
           .from('students')
-          .select('*, guardian:guardians(*)')
+          .select(widget.canEdit ? '*, guardian:guardians(*)' : '*, guardian:teacher_guardians(name, phone)')
           .order('name');
     });
   }
 
-  Future<void> _openForm([Map<String, dynamic>? student]) async {
+  Future<void> _openForm() async {
     final saved = await Navigator.of(context).push<int>(
-      MaterialPageRoute(builder: (_) => StudentFormScreen(student: student)),
+      MaterialPageRoute(builder: (_) => const StudentFormScreen()),
     );
     if (saved != null) _reload();
+  }
+
+  // Reloads on return because the profile may have edited the student.
+  Future<void> _openProfile(Map<String, dynamic> student) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => StudentProfileScreen(studentId: student['id'], isOwner: widget.canEdit)),
+    );
+    if (mounted) _reload();
   }
 
   @override
@@ -76,9 +85,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: _students,
               builder: (context, snap) {
-                if (snap.hasError) {
-                  return const Center(child: Text(loadErrorMessage));
-                }
+                if (snap.hasError) return LoadError(error: snap.error, onRetry: _reload);
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
@@ -107,7 +114,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           trailing: a['active'] == true
                               ? null
                               : const Chip(label: Text('Inativo')),
-                          onTap: widget.canEdit ? () => _openForm(a) : null,
+                          onTap: () => _openProfile(a),
                         ),
                       );
                     },
@@ -133,15 +140,3 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return parts.join(' · ');
   }
 }
-
-int ageFrom(DateTime birthDate) {
-  final today = DateTime.now();
-  var years = today.year - birthDate.year;
-  if (today.month < birthDate.month ||
-      (today.month == birthDate.month && today.day < birthDate.day)) {
-    years--;
-  }
-  return years;
-}
-
-final dateFormat = DateFormat('dd/MM/yyyy');

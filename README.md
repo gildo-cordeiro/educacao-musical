@@ -45,6 +45,10 @@ The app's screens are in Brazilian Portuguese.
   - [0018 Checks run on pull requests](docs/adr/0018-checks-on-pull-requests.md)
   - [0019 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0019-one-supabase-project-with-weekly-backups.md)
   - [0020 The release APK is signed with a key kept in GitHub secrets](docs/adr/0020-release-apk-signed-with-a-kept-key.md)
+  - [0018 Errors are translated to Portuguese in one app helper](docs/adr/0018-error-messages-in-portuguese.md)
+  - [0021 Lessons are generated when a day is opened](docs/adr/0021-lessons-generated-when-a-day-is-opened.md)
+  - [0022 Attendance and the lesson report are saved together, by the lesson's teacher](docs/adr/0022-attendance-and-report-saved-together.md)
+  - [0024 Teachers read enrollments and guardians through views without the fee and the CPF](docs/adr/0024-teacher-views-without-fee-and-cpf.md)
 
 ## Glossary
 
@@ -61,3 +65,5 @@ The app's screens are in Brazilian Portuguese.
 | Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
+| Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada), `cancelled` (Cancelada) or `makeup`; on a holiday it shows "Feriado" and counts as given. |
+| Attendance / Report | Presença / relatório da aula in the app (`attendance`, `lessons.report`). An attendance `status` is `present` (Presente), `absent` (Falta) or `absent_makeup` (Falta com reposição), with an optional `note` (Observação). |

@@ -51,7 +51,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _slots,
         builder: (context, snap) {
-          if (snap.hasError) return const Center(child: Text(loadErrorMessage));
+          if (snap.hasError) return LoadError(error: snap.error, onRetry: _reload);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
 
           final all = snap.data!;

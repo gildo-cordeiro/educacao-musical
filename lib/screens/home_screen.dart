@@ -2,11 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile_name.dart';
 import '../main.dart';
+import '../utils.dart';
+import 'agenda_screen.dart';
 import 'catalog_screen.dart';
 import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
 import 'invoices_screen.dart';
 import 'leads_screen.dart';
+import 'lessons_screen.dart';
+import 'payouts_screen.dart';
 import 'slots_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
@@ -19,7 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final _profile = _loadProfile();
+  late Future<Map<String, dynamic>> _profile = _loadProfile();
   String? _savedName;
 
   Future<Map<String, dynamic>> _loadProfile() {
@@ -44,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
       future: _profile,
       builder: (context, snap) {
         if (snap.hasError) {
-          return const _ErrorView(message: 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.');
+          return _ErrorView(error: snap.error!, onRetry: () => setState(() => _profile = _loadProfile()));
         }
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -64,6 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   onSignOut: () => supabase.auth.signOut(),
                 ),
                 const SizedBox(height: 24),
+                if (!isOwner) ...[
+                  const TodayLessons(),
+                  const SizedBox(height: 24),
+                ],
                 MenuGrid(items: items),
               ],
             ),
@@ -206,32 +214,39 @@ Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
 Widget _openSlots(BuildContext _) => const SlotsScreen();
+Widget _openAgendaAsOwner(BuildContext _) => const AgendaScreen(isOwner: true);
+Widget _openAgendaAsTeacher(BuildContext _) => const AgendaScreen(isOwner: false);
 Widget _openInvoices(BuildContext _) => const InvoicesScreen();
+Widget _openPayouts(BuildContext _) => const PayoutsScreen();
 Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
 Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
+Widget _openLessonsAsOwner(BuildContext _) => const LessonsScreen(isOwner: true);
+Widget _openLessonsAsTeacher(BuildContext _) => const LessonsScreen(isOwner: false);
 
 const _ownerMenu = [
   MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
   MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
+  MenuItem(Icons.today, 'Aulas do dia', _openLessonsAsOwner),
   MenuItem(Icons.schedule, 'Horários', _openSlots),
-  MenuItem(Icons.calendar_month, 'Agenda'),
+  MenuItem(Icons.calendar_month, 'Agenda', _openAgendaAsOwner),
   MenuItem(Icons.attach_money, 'Mensalidades', _openInvoices),
-  MenuItem(Icons.payments, 'Repasses aos professores'),
+  MenuItem(Icons.payments, 'Repasses aos professores', _openPayouts),
   MenuItem(Icons.school, 'Professores', _openTeachers),
   MenuItem(Icons.settings, 'Instrumentos, salas e planos', _openCatalog),
 ];
 
 const _teacherMenu = [
-  MenuItem(Icons.today, 'Minhas aulas de hoje'),
-  MenuItem(Icons.calendar_month, 'Minha agenda'),
+  MenuItem(Icons.today, 'Minhas aulas', _openLessonsAsTeacher),
+  MenuItem(Icons.calendar_month, 'Minha agenda', _openAgendaAsTeacher),
   MenuItem(Icons.people, 'Meus alunos', _openStudentsAsTeacher),
   MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
 ];
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message});
-  final String message;
+  const _ErrorView({required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -240,9 +255,16 @@ class _ErrorView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              isNetworkError(error)
+                  ? noConnectionMessage
+                  : 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
-            OutlinedButton(
+            FilledButton(onPressed: onRetry, child: const Text('Tentar de novo')),
+            const SizedBox(height: 8),
+            TextButton(
               onPressed: () => supabase.auth.signOut(),
               child: const Text('Sair'),
             ),

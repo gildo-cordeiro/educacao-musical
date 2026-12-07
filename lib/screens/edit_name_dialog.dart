@@ -30,7 +30,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showError(context, e);
+      showError(context, e, onRetry: _submit);
     }
   }
 

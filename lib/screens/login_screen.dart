@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/phone.dart';
 import '../main.dart';
+import '../utils.dart';
 import 'accept_invite_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -28,10 +29,14 @@ class _LoginScreenState extends State<LoginScreen> {
         email: loginEmail(_email.text) ?? _email.text.trim(),
         password: _password.text,
       );
-    } on AuthException {
-      setState(() => _error = 'Login ou senha incorretos.');
-    } catch (_) {
-      setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
+    } catch (e) {
+      if (!mounted) return;
+      // AuthRetryableFetchException (no connection) is also an AuthException.
+      setState(() => _error = isNetworkError(e)
+          ? 'Não foi possível entrar. Verifique a internet.'
+          : e is AuthException
+          ? 'Login ou senha incorretos.'
+          : friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

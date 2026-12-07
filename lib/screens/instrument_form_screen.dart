@@ -30,7 +30,7 @@ class _InstrumentFormScreenState extends State<InstrumentFormScreen> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

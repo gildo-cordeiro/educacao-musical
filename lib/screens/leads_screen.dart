@@ -110,11 +110,15 @@ class _LeadsScreenState extends State<LeadsScreen> {
       ),
     );
     if (status == null || status == lead['status']) return;
+    await _setStatus(lead, status);
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> lead, String status) async {
     try {
       await supabase.from('leads').update({'status': status}).eq('id', lead['id']);
       if (mounted) _reload();
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: () => _setStatus(lead, status));
     }
   }
 
@@ -131,7 +135,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
 
         Widget list;
         if (snap.hasError) {
-          list = const Center(child: Text(loadErrorMessage));
+          list = LoadError(error: snap.error, onRetry: _reload);
         } else if (!loaded) {
           list = const Center(child: CircularProgressIndicator());
         } else if (leads.isEmpty) {
