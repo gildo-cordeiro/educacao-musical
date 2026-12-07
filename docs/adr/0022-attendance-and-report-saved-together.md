@@ -15,13 +15,15 @@ we assume not. Make-up lessons (#15) start from the absences marked "with make-u
 
 - The app saves a lesson with one call, `save_lesson_record(lesson, report, attendance)`, so the report and the attendance are never
   half saved. It runs with the caller's rights (security invoker): RLS lets a teacher record only their own lessons, and the owner any.
-- A lesson becomes `held` once every student is marked, and goes back to `scheduled` if a mark is cleared. Other statuses
+- A lesson becomes `held` once every student is marked (a lesson with no students never does). Other statuses
   (`cancelled`, and `makeup` from #15) are left as they are.
 - Teachers can't add students to a lesson (no insert policy on `attendance`), and the trigger `trg_check_attendance_change` stops
   anyone but the owner from moving a row to another student or lesson. Students are only added through enrollments and slots.
 - Attendance can be marked only from the lesson's day on (Brazil's date), and never on a cancelled lesson or a holiday.
-  The same trigger enforces it for everyone, the owner included; the app explains it on the screen and disables the choices.
-- The report and the per-student notes can be written at any time, so a teacher can plan the next lesson ahead.
+  The same trigger enforces it for every app user, the owner included (not for the service role or migrations); the app
+  explains it on the screen and disables the choices.
+- A student's note goes with their mark: without a mark it isn't saved, because an unmarked row can still be removed when
+  the student leaves (ADR 0021). The report can be written at any time, so a teacher can plan the next lesson ahead.
 
 ## Consequences
 

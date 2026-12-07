@@ -84,6 +84,10 @@ begin
   perform save_lesson_record(v_today, '', '[]');
   assert (select report from lessons where id = v_today) is null, 'clearing the report stores null';
 
+  -- Clearing a mark puts the lesson back to scheduled.
+  perform save_lesson_record(v_today, null, jsonb_build_array(jsonb_build_object('student_id', v_caio, 'status', null)));
+  assert (select status from lessons where id = v_today) = 'scheduled', 'an unmarked student means the lesson is not given';
+
   -- Only the lesson's own students, only from its day on, never on a cancelled lesson or a holiday.
   perform pg_temp.expect_error(format(
     $q$select save_lesson_record(%s, null, '[{"student_id": %s, "status": "present"}]')$q$, v_today, v_duda),
@@ -104,8 +108,11 @@ begin
     $q$select save_lesson_record(%s, null, '[{"student_id": %s, "status": "absent"}]')$q$,
     pg_temp.lesson('Ana', school_today() - 14), v_bia), 'Este dia é feriado%');
 
-  -- A report can be written ahead (a plan for the lesson), without attendance.
-  perform save_lesson_record(pg_temp.lesson('Ana', school_today() + 7), 'Trazer a partitura', '[]');
+  -- A report can be written ahead (a plan for the lesson), without attendance; a note needs a mark.
+  perform save_lesson_record(pg_temp.lesson('Ana', school_today() + 7), 'Trazer a partitura',
+    jsonb_build_array(jsonb_build_object('student_id', v_bia, 'status', null, 'note', 'Afinar o violão')));
+  assert (select note from attendance where lesson_id = pg_temp.lesson('Ana', school_today() + 7) and student_id = v_bia)
+    is null, 'a note without a mark is not saved';
   assert (select status from lessons where id = pg_temp.lesson('Ana', school_today() + 7)) = 'scheduled',
     'a report alone does not make the lesson given';
 
@@ -130,6 +137,11 @@ begin
   perform save_lesson_record(v_beto, 'Aula dada pelo dono',
     jsonb_build_array(jsonb_build_object('student_id', pg_temp.student('Duda'), 'status', 'absent')));
   assert (select status from lessons where id = v_beto) = 'held', 'the owner can record any lesson';
+
+  -- A lesson left with no students (kept by a report written ahead) is never given.
+  delete from attendance where lesson_id = v_beto;
+  perform save_lesson_record(v_beto, 'Sem alunos', '[]');
+  assert (select status from lessons where id = v_beto) = 'scheduled', 'a lesson with no students is not given';
 end $$;
 
 \echo 'attendance_test: OK'

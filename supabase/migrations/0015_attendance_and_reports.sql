@@ -36,6 +36,7 @@ for each row execute function check_attendance_change();
 -- One call saves the whole lesson, so the report and the attendance never end up half saved.
 -- Security invoker: RLS decides whose lessons the caller can record.
 -- A lesson becomes 'held' once every student is marked; a make-up (#15) keeps its own status.
+-- A note goes with a mark: an unmarked row doesn't count as touched (lesson_untouched), so a note alone could be lost.
 create or replace function save_lesson_record(p_lesson bigint, p_report text, p_attendance jsonb)
 returns void
 language plpgsql security invoker set search_path = public as $$
@@ -49,7 +50,7 @@ begin
   for v_entry in select * from jsonb_array_elements(coalesce(p_attendance, '[]'::jsonb)) loop
     update attendance
        set status = (v_entry->>'status')::attendance_status,
-           note = nullif(btrim(v_entry->>'note'), '')
+           note = case when v_entry->>'status' is not null then nullif(btrim(v_entry->>'note'), '') end
      where lesson_id = p_lesson and student_id = (v_entry->>'student_id')::bigint;
     if not found then
       raise exception 'Esse aluno não está nesta aula.';
@@ -60,8 +61,9 @@ begin
      set report = nullif(btrim(p_report), ''),
          status = case
            when l.status not in ('scheduled', 'held') then l.status
-           when exists (select 1 from attendance a where a.lesson_id = l.id and a.status is null) then 'scheduled'
-           else 'held'
+           when exists (select 1 from attendance a where a.lesson_id = l.id)
+            and not exists (select 1 from attendance a where a.lesson_id = l.id and a.status is null) then 'held'
+           else 'scheduled'
          end
    where l.id = p_lesson;
 end $$;

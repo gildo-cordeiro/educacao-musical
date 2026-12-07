@@ -121,7 +121,8 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     only the owner cancels lessons and marks `holidays`.
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
-    `status` and `note`; the lesson becomes `held` once every student is marked. A student who isn't in the lesson is refused.
+    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled` and
+    `makeup` stay as they are. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.

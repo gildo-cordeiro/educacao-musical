@@ -55,6 +55,8 @@ void main() {
     expect(chip(tester, 'Presente').selected, isTrue);
     expect(chip(tester, 'Presente', index: 1).selected, isFalse);
     expect(find.text('Falta marcar a presença de 1 aluno.'), findsOneWidget);
+    final notes = tester.widgetList<TextField>(find.widgetWithText(TextField, 'Observação')).toList();
+    expect(notes.map((n) => n.enabled), [true, false], reason: 'a note goes with a mark');
   });
 
   testWidgets('saves attendance, notes and the report together', (tester) async {

@@ -169,6 +169,7 @@ class _StudentAttendance extends StatelessWidget {
           const SizedBox(height: 8),
           TextField(
             controller: note,
+            enabled: enabled && row['status'] != null,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Observação', isDense: true),
           ),
