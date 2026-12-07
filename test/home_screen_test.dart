@@ -34,4 +34,30 @@ void main() {
       expect(find.text('Em construção'), findsNWidgets(2));
     });
   }
+
+  Future<void> pumpHeader(WidgetTester tester, String? name, void Function(String?) onEditName) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: appTheme,
+      home: Scaffold(
+        body: HomeHeader(name: name, isOwner: true, onEditName: onEditName, onSignOut: () {}),
+      ),
+    ));
+  }
+
+  testWidgets('greets by name, which can be changed', (tester) async {
+    String? editing;
+    await pumpHeader(tester, 'Gildo', (current) => editing = current);
+    expect(find.text('Olá, Gildo'), findsOneWidget);
+    expect(find.text('Informe seu nome'), findsNothing);
+    await tester.tap(find.byTooltip('Mudar meu nome'));
+    expect(editing, 'Gildo');
+  });
+
+  testWidgets('without a name, asks for one', (tester) async {
+    var asked = false;
+    await pumpHeader(tester, null, (_) => asked = true);
+    expect(find.text('Olá!'), findsOneWidget);
+    await tester.tap(find.text('Informe seu nome'));
+    expect(asked, isTrue);
+  });
 }

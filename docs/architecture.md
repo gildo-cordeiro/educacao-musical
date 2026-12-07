@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -38,6 +38,10 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`.
+   Its `name` comes from the login's metadata (teachers: the name on the invite) or, if there is none, the part of the
+   e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
+   **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`
+   (`EditNameDialog`); this does not change the teacher's row in `teachers`.
 4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
    a one-time code by WhatsApp (`InviteCodeDialog`), the teacher types it in `AcceptInviteScreen`, and while the user's
    metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
@@ -107,4 +111,4 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 - **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
-- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
+- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)). Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
