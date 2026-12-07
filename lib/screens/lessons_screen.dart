@@ -12,7 +12,7 @@ const lessonSelect =
     'id, date, start_time, duration_min, status, teacher:teachers(name), room:rooms(name), '
     'attendance(status, student:students(name))';
 
-// ADR 0018: opening a day is what creates its lessons. RLS shows a teacher only their own.
+// ADR 0021: opening a day is what creates its lessons. RLS shows a teacher only their own.
 Future<LessonDay> loadLessonDay(DateTime day) async {
   final date = toDbDate(day);
   await supabase.rpc('generate_lessons', params: {'p_date': date});

@@ -68,7 +68,7 @@ and picks one per class of the plan in the enrollment form, or creates one there
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
 
 Lessons are created from the slots when a day is opened (*Aulas do dia* for the owner, *Minhas aulas* and the home screen
-for teachers), by `generate_lessons` ([ADR 0018](adr/0018-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
+for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
 or mark the day as a holiday, when its lessons count as given.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
@@ -109,7 +109,7 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   - Editing an enrollment (trigger `trg_sync_open_invoices`) updates its open invoices from the current month on:
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
-- **Lessons** ([ADR 0018](adr/0018-lessons-generated-when-a-day-is-opened.md), migration 0011):
+- **Lessons** ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md), migration 0013):
   - `generate_lessons('2026-12-07')` creates the day's lessons for active slots with students on that date, with those students as
     unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
     removes unmarked ones who left and drops lessons left empty. Past days keep their students.

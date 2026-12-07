@@ -1,4 +1,4 @@
-# 0018. Lessons are generated when a day is opened
+# 0021. Lessons are generated when a day is opened
 
 - Status: Accepted
 - Date: 2026-12-07

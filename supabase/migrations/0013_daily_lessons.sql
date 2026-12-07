@@ -1,4 +1,4 @@
--- Lessons of a day, created from the weekly slots when the day is opened (issue #13, ADR 0018).
+-- Lessons of a day, created from the weekly slots when the day is opened (issue #13, ADR 0021).
 
 -- Server time is UTC; after 21:00 in Brazil current_date is already tomorrow.
 create or replace function school_today() returns date
