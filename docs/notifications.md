@@ -19,7 +19,8 @@ notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-d
 2. The workflow [.github/workflows/daily-summary.yml](../.github/workflows/daily-summary.yml) runs every day at 08:00
    (GitHub may start it a few minutes late) and calls the Edge Function `push-notifications`.
 3. The function asks the database what to say (`daily_notifications()` in `0019_push_notifications.sql`) and sends it
-   to each saved phone of the owner. Phones where notifications were turned off are forgotten.
+   to each saved phone of the owner. Phones that no longer accept notifications (the app was removed from the home screen,
+for example) are taken off the list.
 
 Signing out removes this phone from the list, so the next person who logs in on it doesn't get the owner's summary.
 
@@ -33,9 +34,13 @@ function the first time someone taps **Ativar avisos**.
 
 1. After the merge, wait for **Supabase migrations**, **Supabase Edge Functions** and **Web app** to finish in **Actions**.
 2. On the iPhone, open the app from the home screen icon, log in as the owner and tap **Ativar avisos**, then **Permitir**.
-3. On GitHub: **Actions > Daily summary > Run workflow**. Its summary shows `{"sent":1,...}` when a notification went out.
-   It sends only once a day: a second run on the same day shows `"sent":0`. It also shows `"sent":0` if there is nothing due,
-   overdue or to pay today.
+3. On GitHub: **Actions > Daily summary > Run workflow**. Open the run: at the bottom of its **Summary** page,
+   `{"sent":1,...}` means a notification went out.
+   `"sent":0` means one of: today's summary already went out (by the 08:00 run or an earlier test; try again tomorrow),
+   nothing is due, overdue or to pay today, or no owner phone is saved yet (step 2).
+
+The summary goes out at most once a day, and the day counts as done as soon as the summary is handed to the function.
+If sending fails that morning, it isn't retried; the next one comes the following day.
 
 ## If something fails
 
@@ -44,5 +49,6 @@ function the first time someone taps **Ativar avisos**.
 - The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Educação Musical** > allow.
 - "Não foi possível concluir" when tapping **Ativar avisos**: open Supabase > **Edge Functions > push-notifications > Logs**
   and copy the latest error into the chat.
-- GitHub turns off scheduled workflows after 60 days without commits. If the summary stops, open
-  **Actions > Daily summary** and click **Enable workflow**.
+- "Este navegador não deixou ativar os avisos" or another error that isn't in the function's Logs: the problem was on the
+  phone. Close the app (swipe it away), open it again from the icon and retry; if it repeats, send the message in the chat.
+- If the summary stops arriving, check **Actions > Daily summary**: each morning should have a green run.

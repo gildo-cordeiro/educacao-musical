@@ -26,7 +26,7 @@ flutter run -d chrome --dart-define-from-file=config.json
   in `docs/migrations.md` is fine).
 - Edge Functions (`supabase/functions/`) are deployed by another Action on merge into `main` (ADR 0015, `docs/edge-functions.md`).
   They hold the secret key: keep authorization in SQL functions called with the caller's token
-  (`push-notifications` also accepts the secret key itself, from the daily-summary workflow; ADR 0030).
+  (`push-notifications` also accepts the secret key itself, from the daily-summary workflow; ADR 0030, `docs/notifications.md`).
 
 ## Conventions
 

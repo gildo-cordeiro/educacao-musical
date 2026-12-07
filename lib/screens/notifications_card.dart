@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/push_prompt.dart';
@@ -24,7 +26,7 @@ class _NotificationsCardState extends State<NotificationsCard> {
     super.initState();
     widget.load().then((p) {
       if (mounted) setState(() => _prompt = p);
-    }, onError: (_) {});
+    }, onError: (Object e) => debugPrint('notifications card: $e'));
   }
 
   Future<void> _enable() async {
@@ -37,6 +39,11 @@ class _NotificationsCardState extends State<NotificationsCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Pronto! O resumo chega todo dia às 8h, quando houver algo a pagar ou receber.')),
         );
+      }
+    } on TimeoutException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Este navegador não deixou ativar os avisos. Feche o app, abra de novo e tente outra vez.')));
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -55,7 +62,7 @@ class _NotificationsCardState extends State<NotificationsCard> {
         ),
       PushPrompt.addToHomeScreen => (
           'Quer receber avisos?',
-          'No Safari, toque em Compartilhar > Adicionar à Tela de Início e abra o app pelo ícone.',
+          'Toque em Compartilhar > Adicionar à Tela de Início e abra o app pelo ícone (iOS 16.4 ou mais novo).',
         ),
       PushPrompt.blocked => (
           'Avisos bloqueados',

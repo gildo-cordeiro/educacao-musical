@@ -63,13 +63,14 @@ language sql immutable as $$
   select 'R$ ' || translate(to_char(p_amount, 'FM999,999,990.00'), ',.', '.,');
 $$;
 
--- Days the summary was already sent, so a second run on the same day sends nothing.
+-- Days the summary was already handed out, so a second run on the same day sends nothing.
 create table daily_summary_runs (day date primary key);
 alter table daily_summary_runs enable row level security;
 revoke all on daily_summary_runs from anon, authenticated;
 
 -- What the Edge Function sends each morning: one notification per owner with a subscription,
 -- only on days with something to say. Opens the current month first, since invoices are created on demand (ADR 0010).
+-- The day is only marked once there is someone to send to, so a run before notifications are on doesn't use it up.
 create or replace function daily_notifications() returns table (user_id uuid, title text, body text)
 language plpgsql security definer set search_path = public as $$
 declare
@@ -82,8 +83,8 @@ begin
   if auth.uid() is not null then
     raise exception 'Só o envio automático pode gerar o resumo';
   end if;
-  insert into daily_summary_runs values (v_today) on conflict do nothing;
-  if not found then
+  if exists (select 1 from daily_summary_runs where day = v_today)
+     or not exists (select 1 from profiles p join push_subscriptions s on s.user_id = p.id where p.role = 'owner') then
     return;
   end if;
   perform generate_invoices(v_today);
@@ -106,6 +107,10 @@ begin
     v_lines := v_lines || format('Repasses a pagar: %s (%s)', v_payouts_count, brl(v_payouts));
   end if;
   if cardinality(v_lines) = 0 then
+    return;
+  end if;
+  insert into daily_summary_runs values (v_today) on conflict do nothing;
+  if not found then
     return;
   end if;
 

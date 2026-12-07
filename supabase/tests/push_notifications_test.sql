@@ -74,9 +74,8 @@ declare
   v_row record;
   v_count int := 0;
 begin
-  -- Nothing to say: no summary, and the day still counts as done.
   assert not exists (select 1 from daily_notifications()), 'quiet day sends nothing';
-  delete from daily_summary_runs;
+  assert not exists (select 1 from daily_summary_runs), 'and leaves the day open for a later run';
 
   insert into enrollments (student_id, instrument_id, teacher_id, plan_id, monthly_fee, start_date, due_day)
   select s.id, 1, (select id from teachers), 1, 100, v_month - interval '2 months', 1
@@ -88,6 +87,12 @@ begin
                  ('Caio', v_today - 3, 120, 'open', null, null),
                  ('Duda', v_today - 1, 100, 'paid', v_today, 'pix')) v(student, due, amount, status, paid_on, method)
     join students s on s.name = v.student join enrollments e on e.student_id = s.id;
+
+  delete from push_subscriptions;
+  assert not exists (select 1 from daily_notifications()), 'no owner phone, nothing to send';
+  assert not exists (select 1 from daily_summary_runs), 'and the day is still open once the owner turns them on';
+  insert into push_subscriptions (user_id, endpoint, p256dh, auth)
+  values ('00000000-0000-0000-0000-000000000001', 'https://push.example/owner', 'k', 'a');
 
   for v_row in select * from daily_notifications() loop
     v_count := v_count + 1;

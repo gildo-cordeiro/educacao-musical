@@ -20,6 +20,7 @@ jobs:
     steps:
       # The secret key is read from Supabase with the token the other workflows already use, so it needs no secret of its own.
       - name: Send the summary
+        shell: bash
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
             echo "::error::Missing the SUPABASE_ACCESS_TOKEN secret. See docs/migrations.md." >&2

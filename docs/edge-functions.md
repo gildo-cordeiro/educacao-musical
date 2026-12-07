@@ -35,6 +35,8 @@ The workflow [.github/workflows/supabase-functions.yml](../.github/workflows/sup
 `supabase/functions/` when a change to that folder is merged into `main`, after `deno lint` and `deno check` pass.
 On pull requests, and when started by hand from another branch, it only runs the checks. You can also start it by hand:
 **Actions > Supabase Edge Functions > Run workflow**.
+Per-function settings, such as `verify_jwt`, are in `supabase/config.toml`; a change to that file alone doesn't start
+the workflow, so run it by hand afterwards.
 It runs separately from the migrations workflow, so on the merge that adds both, the function can go live a minute
 before its migration and fail in the meantime; just wait for both runs to finish.
 
