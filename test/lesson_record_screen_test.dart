@@ -6,7 +6,7 @@ Map<String, dynamic> _lesson({
   String date = '2026-12-07',
   String status = 'scheduled',
   String? report,
-  String caio = 'null',
+  String? caio,
   String? makeupFor,
 }) => {
   'makeup_for': makeupFor == null ? null : {'date': makeupFor},
@@ -19,7 +19,7 @@ Map<String, dynamic> _lesson({
   'teacher': {'name': 'Ana'},
   'room': {'name': 'Sala 1'},
   'attendance': [
-    {'student_id': 2, 'status': caio == 'null' ? null : caio, 'note': null, 'student': {'name': 'Caio'}},
+    {'student_id': 2, 'status': caio, 'note': null, 'student': {'name': 'Caio'}},
     {'student_id': 1, 'status': 'present', 'note': 'Chegou cedo', 'student': {'name': 'Bia'}},
   ],
 };

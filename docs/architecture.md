@@ -72,8 +72,8 @@ for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when
 or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
 (`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
 `save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
-Under a saved "Falta com reposição" the screen offers *Agendar reposição* (`makeup_form_screen.dart`: date, time, room); the make-up
-is a lesson of its own on that day, labelled "Reposição da aula de …" ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md)).
+Under a saved "Falta com reposição" the screen offers *Agendar reposição* (`makeup_form_screen.dart`: date, time, room), then
+shows the make-up with *Remarcar* and *Desmarcar* until something is recorded on it. The make-up is a lesson of its own on that day, labelled "Reposição da aula de …" ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md)).
 
 *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
@@ -144,8 +144,8 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 - **Make-up lessons** ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md), migration 0016):
   - `schedule_makeup(lesson, student, date, start, room)` creates, or moves, the make-up of a saved `absent_makeup`: a lesson with no
     slot, `makeup_for_id` = the missed lesson, the same teacher and length, and that one student. Only the missed lesson's teacher
-    or the owner; not before the missed lesson ends, not on a holiday, not when the teacher or room is taken (`lesson_time_taken`
-    checks the day's lessons and the weekly slots).
+    or the owner; not in the past or before the missed lesson ends, not on a holiday, not when the teacher, student or room is
+    taken (`lesson_time_taken` checks the day's lessons and the weekly slots).
   - `unschedule_makeup(lesson, student)` deletes it; both refuse once the make-up has a mark or a report. An absence with a live
     make-up keeps its `absent_makeup` (`trg_check_makeup_absence`); a cancelled make-up doesn't count.
 - **Payments** (migration 0012): the owner records a payment from the monthly fees screen with

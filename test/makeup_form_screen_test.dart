@@ -1,6 +1,7 @@
 import 'package:escola_musica/screens/makeup_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 final _lesson = {'id': 7, 'date': '2026-12-07', 'room_id': 1};
 final _rooms = [
@@ -53,22 +54,34 @@ void main() {
     expect(saved, [7, 2, '2026-12-08', '15:30', 2]);
   });
 
-  testWidgets('picks the date in the calendar', (tester) async {
-    await pumpScreen(tester);
+  testWidgets('schedules a new make-up picking date, time and room', (tester) async {
+    final saved = await pumpScreen(tester);
     await tester.tap(find.text('Data *'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('10'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Quinta, 10/12/2026'), findsOneWidget);
+    await tester.tap(find.text('Início *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sala 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sala 2').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(saved, [7, 2, '2026-12-10', '14:00', 2]);
   });
 
   testWidgets('shows the database\'s reason when the time is taken', (tester) async {
     await pumpScreen(tester,
-        makeup: {'id': 9, 'date': '2026-12-08', 'start_time': '15:30:00', 'room_id': 2}, error: Exception('offline'));
+        makeup: {'id': 9, 'date': '2026-12-08', 'start_time': '15:30:00', 'room_id': 2},
+        error: const PostgrestException(message: 'A sala já está ocupada nesse horário.', code: 'P0001'));
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
-    expect(find.text('Não foi possível salvar. Verifique a internet e tente de novo.'), findsOneWidget);
+    expect(find.text('A sala já está ocupada nesse horário.'), findsOneWidget);
     expect(find.text('Remarcar reposição'), findsOneWidget);
   });
 }
