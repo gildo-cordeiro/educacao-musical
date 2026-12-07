@@ -20,3 +20,5 @@ It can also be started by hand. It doesn't run on pushes to branches without a p
 - A pull request shows whether it breaks analysis or tests before merging.
 - Each run costs a few minutes; a new push to the same pull request cancels the older run.
 - The APK and migration workflows keep their own checks, so they still stop on a broken commit.
+- Pull requests that skip it report no **Checks** status, so it can't be made a required check in branch protection
+  as it is. Edge Function changes (`supabase/functions/`) are not checked here.

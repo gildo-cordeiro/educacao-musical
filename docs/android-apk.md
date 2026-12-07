@@ -84,6 +84,8 @@ once. Nothing in the database is lost.
 
 This uses `keytool`, which comes with Java. It doesn't run Gradle or anything heavy.
 
+Run these in your home folder (`cd ~`), not inside the repository.
+
 1. Check if it is installed: `keytool -help`. If the command is not found, install Java:
    `sudo apt install openjdk-17-jre-headless`.
 2. Create the key (it asks for a password twice: pick a long one and save it in your password manager):
@@ -120,7 +122,7 @@ Never put them in the repository or in a chat.
 
 ### 4. Check
 
-Start a run on `main` (**Actions > Android APK > Run workflow**). The run's summary page says
+After this change is merged, start a run on `main` (**Actions > Android APK > Run workflow**). The run's summary page says
 **Signed with the release key.** Without the secrets it shows a warning and says **Signed with a temporary debug key**;
 if the secrets don't match (wrong password, or text cut when pasting) the run fails at **Write the signing keystore**.
 

@@ -19,10 +19,10 @@ The app has one Supabase project, and it is production: the one in the workflows
    To create it: **Authentication > Users > Add user > Create new user**, with the owner's e-mail and a password,
    and tick **Auto Confirm User**.
 2. **Test data.** Records created while testing (students, plans, teachers) go to the same database the school will use.
-   Delete them in the app before handing it over, or ask in the chat.
+   The app has no delete button for them yet: ask in the chat before handing it over, and they will be cleared with a migration.
 3. **Signing key.** Set it up before installing the app on the owner's and teachers' phones, so updates install
    on top ([android-apk.md](android-apk.md#one-time-setup-the-signing-key)).
-4. **Secrets.** The migration secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`) are also used by the backup.
+4. **Secrets.** Make sure the migration secrets exist ([migrations.md](migrations.md#1-create-the-two-secrets)): the backup uses them too.
 
 ## Free plan limits that matter
 
@@ -42,8 +42,9 @@ Each run saves three files as an artifact named `supabase-backup-<number>`, kept
 - To download one: **Actions > Supabase backup >** a green run **> Artifacts**.
 - The files hold personal data (names, phones, password hashes). Download them only to restore,
   and don't share them.
-- GitHub turns off scheduled workflows after 60 days without commits in the repository. If that happens,
-  the **Actions** tab shows a button to turn it back on.
+- If a run fails, GitHub e-mails you (if notifications are on); the failed step says which secret is missing.
+- The artifacts count toward the GitHub Actions storage quota of the free plan. Fine while the database is small;
+  if it grows to hundreds of MB, ask in the chat to keep them for less time.
 - Before a risky migration, start a backup by hand first.
 
 ### Restoring
