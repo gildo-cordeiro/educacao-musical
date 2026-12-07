@@ -127,6 +127,7 @@ begin
   assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
     'anon cannot read the teacher views';
   assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
+  assert pg_temp.denied('select mark_payouts_paid(array[1], current_date)'), 'anon cannot pay teachers';
   assert pg_temp.denied('select schedule_makeup(1, 1, current_date, ''10:00'', 1)')
      and pg_temp.denied('select unschedule_makeup(1, 1)'), 'anon cannot schedule make-ups';
 end $$;
