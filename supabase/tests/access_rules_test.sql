@@ -127,6 +127,7 @@ begin
   assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
     'anon cannot read the teacher views';
   assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
+  assert pg_temp.denied('select mark_payouts_paid(array[1], current_date)'), 'anon cannot pay teachers';
 end $$;
 
 set role authenticated;
@@ -216,16 +217,15 @@ begin
 
   assert (select count(*) from teacher_emails()) = 0, 'teacher_emails is owner-only';
   assert pg_temp.error_of('select generate_invoices(current_date)') like 'Só o dono%', 'generate_invoices is owner-only';
-  assert pg_temp.error_of('select mark_payouts_paid(array[1]::bigint[], current_date)') like 'Só o dono%',
-    'mark_payouts_paid is owner-only';
-  assert pg_temp.error_of('select undo_payout_payment(1)') like 'Só o dono%',
-    'undo_payout_payment is owner-only';
   assert pg_temp.error_of(format('select save_enrollment(null, %s, 1, %s, 1, 60, current_date, 10, ''active'', array[%s])',
     v.duda, v.ana, v.beto_slot)) like 'Só o dono%', 'save_enrollment is owner-only';
   assert pg_temp.error_of(format('select link_teacher_login(%s, ''new@test'')', v.beto)) like 'Só o dono%',
     'link_teacher_login is owner-only';
   assert pg_temp.error_of(format('select check_teacher_invite(%s, ''new@test'')', v.beto)) like 'Só o dono%',
     'check_teacher_invite is owner-only';
+  assert pg_temp.error_of('select mark_payouts_paid(array(select id from payouts), current_date)') like 'Só o dono%',
+    'mark_payouts_paid is owner-only';
+  assert pg_temp.error_of('select undo_payout_payment(1)') like 'Só o dono%', 'undo_payout_payment is owner-only';
   assert pg_temp.error_of(format('select save_teacher(%s, ''Beto'', null, ''mine'', 100, true, null, null)', v.beto))
     like 'Só o dono%', 'save_teacher is owner-only';
 end $$;

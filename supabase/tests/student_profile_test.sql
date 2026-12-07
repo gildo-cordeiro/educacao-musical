@@ -19,8 +19,8 @@ insert into slots (teacher_id, room_id, weekday, start_time)
 select id, 1, 1, '14:00' from teachers where name = 'Ana';
 insert into slots (teacher_id, room_id, weekday, start_time)
 select id, 2, 1, '14:00' from teachers where name = 'Beto';
-insert into lessons (slot_id, date, teacher_id, room_id, start_time, report)
-select id, '2026-11-02', teacher_id, room_id, start_time, 'Relatório ' || teacher_id from slots;
+insert into lessons (slot_id, date, report, teacher_id, room_id, start_time)
+select id, '2026-11-02', 'Relatório ' || teacher_id, teacher_id, room_id, start_time from slots;
 insert into attendance (lesson_id, student_id) select l.id, s.id from lessons l, students s where s.name = 'Bia';
 insert into invoices (enrollment_id, reference_month, due_date, amount)
 select id, '2026-11-01', '2026-11-10', 60 from enrollments
