@@ -1,6 +1,6 @@
 # 0012. Dark theme based on the school's logo
 
-- Status: Accepted (look and feel extended by ADR 0016)
+- Status: Accepted (selected-chip color superseded, look and feel extended by ADR 0016)
 - Date: 2026-12-06
 
 ## Context

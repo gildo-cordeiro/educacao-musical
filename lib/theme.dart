@@ -80,9 +80,18 @@ class GlowBackground extends StatelessWidget {
 /// Puts [GlowBackground] behind every page. Doing it per route, instead of once
 /// under the Navigator, keeps pages opaque so they don't show through each other
 /// during transitions.
-class _GlowTransitionsBuilder extends PageTransitionsBuilder {
-  const _GlowTransitionsBuilder(this.inner);
+class GlowTransitionsBuilder extends PageTransitionsBuilder {
+  const GlowTransitionsBuilder(this.inner);
   final PageTransitionsBuilder inner;
+
+  @override
+  Duration get transitionDuration => inner.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => inner.delegatedTransition;
 
   @override
   Widget buildTransitions<T>(
@@ -104,7 +113,7 @@ final ThemeData appTheme = ThemeData(
   scaffoldBackgroundColor: Colors.transparent,
   pageTransitionsTheme: PageTransitionsTheme(builders: {
     for (final e in const PageTransitionsTheme().builders.entries)
-      e.key: _GlowTransitionsBuilder(e.value),
+      e.key: GlowTransitionsBuilder(e.value),
   }),
   appBarTheme: const AppBarTheme(
     backgroundColor: Colors.transparent,
@@ -120,11 +129,7 @@ final ThemeData appTheme = ThemeData(
     elevation: 0,
     shape: RoundedRectangleBorder(borderRadius: _cardRadius, side: _glassSide),
   ),
-  listTileTheme: const ListTileThemeData(
-    tileColor: BrandColors.glass,
-    shape: RoundedRectangleBorder(borderRadius: _fieldRadius, side: _glassSide),
-    iconColor: BrandColors.gold,
-  ),
+  listTileTheme: const ListTileThemeData(iconColor: BrandColors.gold),
   inputDecorationTheme: const InputDecorationTheme(
     filled: true,
     fillColor: BrandColors.glass,

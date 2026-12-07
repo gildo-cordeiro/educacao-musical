@@ -97,20 +97,16 @@ class _LeadsScreenState extends State<LeadsScreen> {
   Future<void> _recordResult(Map<String, dynamic> lead) async {
     final status = await showModalBottomSheet<String>(
       context: context,
-      builder: (context) => ListTileTheme.merge(
-        tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        shape: const RoundedRectangleBorder(),
-        child: SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(title: Text('Como foi a aula de ${lead['name']}?')),
-            for (final s in ['attended', 'dropped', 'scheduled'])
-              ListTile(
-                title: Text(leadStatusLabels[s]!),
-                selected: lead['status'] == s,
-                onTap: () => Navigator.of(context).pop(s),
-              ),
-          ]),
-        ),
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text('Como foi a aula de ${lead['name']}?')),
+          for (final s in ['attended', 'dropped', 'scheduled'])
+            ListTile(
+              title: Text(leadStatusLabels[s]!),
+              selected: lead['status'] == s,
+              onTap: () => Navigator.of(context).pop(s),
+            ),
+        ]),
       ),
     );
     if (status == null || status == lead['status']) return;
@@ -152,21 +148,25 @@ class _LeadsScreenState extends State<LeadsScreen> {
               itemBuilder: (context, i) {
                 final lead = leads[i];
                 final enrolled = lead['status'] == 'enrolled';
-                return ListTile(
-                  title: Text(lead['name']),
-                  subtitle: Text(_summary(lead)),
-                  trailing: lead['phone'] == null || enrolled
-                      ? null
-                      : IconButton(
-                          tooltip: 'Confirmar pelo WhatsApp',
-                          icon: const Icon(Icons.chat),
-                          onPressed: () => _openWhatsApp(lead),
-                        ),
-                  onTap: widget.canEdit
-                      ? () => _openForm(instruments, teachers, lead)
-                      : enrolled
-                          ? null
-                          : () => _recordResult(lead),
+                return Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    title: Text(lead['name']),
+                    subtitle: Text(_summary(lead)),
+                    trailing: lead['phone'] == null || enrolled
+                        ? null
+                        : IconButton(
+                            tooltip: 'Confirmar pelo WhatsApp',
+                            icon: const Icon(Icons.chat),
+                            onPressed: () => _openWhatsApp(lead),
+                          ),
+                    onTap: widget.canEdit
+                        ? () => _openForm(instruments, teachers, lead)
+                        : enrolled
+                            ? null
+                            : () => _recordResult(lead),
+                  ),
                 );
               },
             ),

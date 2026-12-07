@@ -75,19 +75,23 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   .map((ti) => instrumentName[ti['instrument_id']])
                   .join(', ');
               final login = logins[t['id']];
-              return ListTile(
-                leading: Icon(t['active'] ? Icons.person : Icons.person_off),
-                title: Text(t['name']),
-                subtitle: Text([
-                  if (taught.isNotEmpty) taught,
-                  if (login == null)
-                    'Sem login no app'
-                  else if (login['invite_pending'] == true)
-                    'Convite pendente'
-                  else
-                    'Com login no app',
-                ].join(' · ')),
-                onTap: () => _openForm(instruments, t, login),
+              return Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(t['active'] ? Icons.person : Icons.person_off),
+                  title: Text(t['name']),
+                  subtitle: Text([
+                    if (taught.isNotEmpty) taught,
+                    if (login == null)
+                      'Sem login no app'
+                    else if (login['invite_pending'] == true)
+                      'Convite pendente'
+                    else
+                      'Com login no app',
+                  ].join(' · ')),
+                  onTap: () => _openForm(instruments, t, login),
+                ),
               );
             },
           );

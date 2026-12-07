@@ -89,6 +89,15 @@ void main() {
     );
   });
 
+  test('page transitions keep the platform timing', () {
+    final defaults = const PageTransitionsTheme().builders;
+    appTheme.pageTransitionsTheme.builders.forEach((platform, builder) {
+      expect(builder, isA<GlowTransitionsBuilder>());
+      expect(builder.transitionDuration, defaults[platform]!.transitionDuration);
+      expect(builder.reverseTransitionDuration, defaults[platform]!.reverseTransitionDuration);
+    });
+  });
+
   testWidgets('login screen shows the school logo', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: appTheme, home: const LoginScreen()));
     expect(

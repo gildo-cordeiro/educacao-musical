@@ -75,7 +75,11 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
             itemCount: items.length,
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) => tile(items[i]),
+            itemBuilder: (context, i) => Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: tile(items[i]),
+            ),
           );
         }
 
