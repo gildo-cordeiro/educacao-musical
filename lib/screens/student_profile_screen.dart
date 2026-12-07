@@ -61,7 +61,8 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           .from(owner ? 'enrollments' : 'teacher_enrollments')
           .select((owner ? _ownerEnrollmentFields : _teacherEnrollmentFields) + _enrollmentEmbeds)
           .eq('student_id', id),
-      supabase.from('attendance').select(_attendanceSelect).eq('student_id', id),
+      // A null status is a lesson the teacher hasn't marked yet.
+      supabase.from('attendance').select(_attendanceSelect).eq('student_id', id).not('status', 'is', null),
       invoices,
     ).wait;
     return StudentProfile(student: student, enrollments: enrollments, attendance: attendance, invoices: invoiceRows);

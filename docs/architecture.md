@@ -93,6 +93,7 @@ with the student ended no longer sees the student or guardian (so not the specia
 and attendance rows stay readable. For teachers the screen doesn't select the enrollment's fee or the guardian's CPF,
 but RLS still lets them read `enrollments.monthly_fee` and `guardians.cpf`, which goes against
 [ADR 0004](adr/0004-authorization-with-row-level-security.md); tracked in issue #62.
+Attendance not marked yet (null status) is left out of the history, and each lesson shows its own teacher, so make-up lessons without a slot do too.
 
 ## Rules enforced by the database
 

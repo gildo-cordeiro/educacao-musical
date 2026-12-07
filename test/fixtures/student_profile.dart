@@ -16,7 +16,7 @@ Map<String, dynamic> enrollment(String instrument, String status, {String start 
   ],
 };
 
-Map<String, dynamic> attendance(String date, String status, {String? report, int? makeupFor}) => {
+Map<String, dynamic> attendance(String date, String? status, {String? report, int? makeupFor}) => {
   'status': status,
   'note': null,
   'lesson': {
