@@ -59,7 +59,7 @@ class _MakeupFormScreenState extends State<MakeupFormScreen> {
       firstDate: _date != null && _date!.isBefore(first) ? _date! : first,
       lastDate: DateTime(first.year + 1, first.month, first.day),
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _pickStartTime() async {
@@ -124,6 +124,7 @@ class _MakeupFormScreenState extends State<MakeupFormScreen> {
           if (snap.hasError) return const Center(child: Text(loadErrorMessage));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final rooms = snap.data!;
+          if (!rooms.any((r) => r['id'] == _roomId)) _roomId = null;
           return Form(
             key: _form,
             child: ListView(
@@ -161,7 +162,7 @@ class _MakeupFormScreenState extends State<MakeupFormScreen> {
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.event_available),
-                  label: Text(_saving ? 'Salvando…' : 'Salvar'),
+                  label: Text(_saving ? 'Salvando...' : 'Salvar'),
                 ),
               ],
             ),

@@ -82,12 +82,14 @@ begin
 
   perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 1)', v_missed, v_bia, school_today() + 1, '14:00'),
     'Só uma falta com reposição pode ter reposição agendada.');
-  perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 1)', v_missed, v_caio, school_today() - 7, '14:30'),
-    'A reposição tem que ser depois da aula perdida.');
   perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 2)', v_missed, v_caio, school_today() + 7, '14:30'),
     'O professor já tem aula nesse horário.');
   perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 1)', v_missed, v_caio, school_today() + 3, '10:30'),
     'A sala já está ocupada nesse horário.');
+  perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 3)', v_missed, v_caio, school_today() - 1, '10:00'),
+    'A reposição não pode ser numa data passada.');
+  perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 999)', v_missed, v_caio, school_today() + 1, '10:00'),
+    'Sala não encontrada.');
   perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 1)', v_missed, v_caio, school_today() + 2, '10:00'),
     'Este dia é feriado%');
   perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 1)',
@@ -149,6 +151,16 @@ declare
   v_duda bigint := pg_temp.id('student:Duda');
   v_id bigint;
 begin
+  perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 4)', v_beto_lesson, v_duda, school_today(), '14:30'),
+    'A reposição tem que ser depois da aula perdida.');
+
+  -- Not when the student has another lesson then, even with another teacher.
+  insert into lessons (date, teacher_id, room_id, start_time)
+  values (school_today() + 4, pg_temp.id('teacher:Ana'), 3, '10:00') returning id into v_id;
+  insert into attendance (lesson_id, student_id) values (v_id, v_duda);
+  perform pg_temp.expect_error(format('select schedule_makeup(%s, %s, %L, %L, 4)', v_beto_lesson, v_duda, school_today() + 4, '10:30'),
+    'O aluno já tem aula nesse horário.');
+
   -- The owner can schedule any teacher's make-up; cancelling it frees the absence.
   v_id := schedule_makeup(v_beto_lesson, v_duda, school_today() + 1, '10:00', 2);
   assert (select teacher_id from lessons where id = v_id) = pg_temp.id('teacher:Beto'), 'the make-up keeps the teacher';
