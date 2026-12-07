@@ -11,6 +11,9 @@ const _constraintMessages = {
   'rooms_name_unique': 'Já existe uma sala com esse nome.',
   'plans_name_unique': 'Já existe um plano com esse nome.',
   'plans_prices_positive': 'Os preços do plano precisam ser maiores que zero.',
+  'slots_room_conflict': 'Essa sala já está ocupada nesse dia e horário.',
+  'slots_teacher_conflict': 'Esse professor já tem outro horário nesse dia e hora.',
+  'slots_capacity_matches_kind': 'Horário individual tem 1 vaga; em grupo, pelo menos 2.',
 };
 
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.

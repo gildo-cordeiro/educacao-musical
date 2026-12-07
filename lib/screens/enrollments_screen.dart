@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/slots.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'enrollment_form_screen.dart';
 
 const _enrollmentSelect = '*, student:students(name), instrument:instruments(name), '
-    'teacher:teachers(name), plan:plans(name)';
+    'teacher:teachers(name), plan:plans(name), enrollment_slots(slot_id, slot:slots(weekday, start_time))';
 
 class EnrollmentsScreen extends StatefulWidget {
   const EnrollmentsScreen({super.key});
@@ -108,7 +109,8 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                           child: ListTile(
                             title: Text('${e['student']['name']} · ${e['instrument']['name']}'),
                             subtitle: Text('${e['plan']['name']} com ${e['teacher']['name']} · '
-                                '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}'),
+                                '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}'
+                                '${_slotsText(e)}'),
                             trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
                             onTap: () => _openForm(e),
                           ),
@@ -121,4 +123,10 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
       ),
     );
   }
+}
+
+String _slotsText(Map<String, dynamic> enrollment) {
+  final slots = [for (final link in enrollment['enrollment_slots'] as List) link['slot'] as Map<String, dynamic>]
+    ..sort(compareSlots);
+  return slots.isEmpty ? '\nSem horário' : '\n${slots.map(formatSlotTime).join(', ')}';
 }
