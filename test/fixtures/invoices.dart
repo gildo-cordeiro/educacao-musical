@@ -6,11 +6,18 @@ Map<String, dynamic> invoice(
   num amount = 150,
   String? phone = '84 99999-0000',
   Map<String, dynamic>? guardian,
+  String? paidOn,
+  String? paymentMethod,
+  num cardFee = 0,
 }) => {
+  'id': student.hashCode,
   'reference_month': '2027-03-01',
   'due_date': due,
   'amount': amount,
   'computed_status': status,
+  'paid_on': paidOn ?? (status == 'paid' ? '2027-03-05' : null),
+  'payment_method': paymentMethod ?? (status == 'paid' ? 'pix' : null),
+  'card_fee': cardFee,
   'enrollment': {
     'instrument': {'name': 'Violão'},
     'student': {'name': student, 'phone': phone, 'guardian': guardian},
