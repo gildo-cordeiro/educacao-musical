@@ -107,4 +107,28 @@ void main() {
     );
     expect(find.text('Entrar'), findsOneWidget);
   });
+
+  testWidgets('pages keep buttons clear of the system bars, glow still fills the screen',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: appTheme,
+      home: Scaffold(
+        appBar: AppBar(title: const Text('Tela')),
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: FilledButton(onPressed: () {}, child: const Text('Salvar')),
+        ),
+      ),
+    ));
+
+    expect(tester.getRect(find.byType(GlowBackground)), const Rect.fromLTWH(0, 0, 400, 800));
+    expect(tester.getRect(find.byType(FilledButton)).bottom, lessThanOrEqualTo(800 - 48));
+    expect(tester.getRect(find.byType(AppBar)).top, greaterThanOrEqualTo(24));
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +12,9 @@ const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Same layout on every Android version: older ones aren't edge to edge by default.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(appSystemUiStyle);
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
   runApp(const MusicSchoolApp());
 }

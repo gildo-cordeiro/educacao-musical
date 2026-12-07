@@ -131,19 +131,21 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     final picked = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
-      builder: (context) => free.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
-              child: Text('Nenhum horário livre desse professor. Use "Criar horário".'),
-            )
-          : ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
-              for (final s in free)
-                ListTile(
-                  title: Text(formatSlotTime(s)),
-                  subtitle: Text(_slotDetails(s, enrollmentId)),
-                  onTap: () => Navigator.of(context).pop(s['id'] as int),
-                ),
-            ]),
+      builder: (context) => SafeArea(
+        child: free.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+                child: Text('Nenhum horário livre desse professor. Use "Criar horário".'),
+              )
+            : ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
+                for (final s in free)
+                  ListTile(
+                    title: Text(formatSlotTime(s)),
+                    subtitle: Text(_slotDetails(s, enrollmentId)),
+                    onTap: () => Navigator.of(context).pop(s['id'] as int),
+                  ),
+              ]),
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() => _slotIds.add(picked));

@@ -50,6 +50,7 @@ The app's screens are in Brazilian Portuguese.
   - [0025 Checks run on pull requests](docs/adr/0025-checks-on-pull-requests.md)
   - [0026 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0026-one-supabase-project-with-weekly-backups.md)
   - [0027 The release APK is signed with a key kept in GitHub secrets](docs/adr/0027-release-apk-signed-with-a-kept-key.md)
+  - [0028 Edge to edge with transparent system bars; pages in a SafeArea](docs/adr/0028-pages-edge-to-edge-with-safe-area.md)
 
 ## Glossary
 
