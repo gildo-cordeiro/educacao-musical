@@ -51,7 +51,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       if (g != null) {
         _guardianName.text = g['name'] ?? '';
         _guardianPhone.text = formatStoredPhone(g['phone']);
-        _guardianCpf.text = g['cpf'] ?? '';
+        _guardianCpf.text = formatCpf(g['cpf'] ?? '');
       }
     } else if (widget.lead != null) {
       _name.text = widget.lead!['name'] ?? '';

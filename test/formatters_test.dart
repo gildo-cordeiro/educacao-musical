@@ -144,6 +144,7 @@ void main() {
       expect(type(f, '(84) 9999', '(84) 99999').text, '(84) 9999-9');
       expect(type(f, 'dono@escola', 'dono@escola.').text, 'dono@escola.');
       expect(type(f, '(12', '(12a').text, '12a');
+      expect(type(f, '', 'ana-2@escola.com').text, 'ana-2@escola.com', reason: 'a pasted e-mail');
     });
   });
 }

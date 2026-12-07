@@ -133,7 +133,7 @@ class LoginInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     if (_looksLikePhone(newValue.text)) return _phone.formatEditUpdate(oldValue, newValue);
-    if (_looksLikePhone(oldValue.text)) {
+    if (oldValue.text.contains('(') && _looksLikePhone(oldValue.text)) {
       // An e-mail that starts with digits: take back the phone formatting already added.
       final text = newValue.text.replaceAll(RegExp(r'[\s()]'), '').replaceAll(RegExp(r'-(?=\d)'), '');
       return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
