@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
+import 'student_profile_screen.dart';
 
 class StudentsScreen extends StatefulWidget {
   const StudentsScreen({super.key, required this.canEdit});
@@ -33,11 +34,19 @@ class _StudentsScreenState extends State<StudentsScreen> {
     });
   }
 
-  Future<void> _openForm([Map<String, dynamic>? student]) async {
+  Future<void> _openForm() async {
     final saved = await Navigator.of(context).push<int>(
-      MaterialPageRoute(builder: (_) => StudentFormScreen(student: student)),
+      MaterialPageRoute(builder: (_) => const StudentFormScreen()),
     );
     if (saved != null) _reload();
+  }
+
+  // Reloads on return because the profile may have edited the student.
+  Future<void> _openProfile(Map<String, dynamic> student) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => StudentProfileScreen(studentId: student['id'], isOwner: widget.canEdit)),
+    );
+    if (mounted) _reload();
   }
 
   @override
@@ -107,7 +116,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           trailing: a['active'] == true
                               ? null
                               : const Chip(label: Text('Inativo')),
-                          onTap: widget.canEdit ? () => _openForm(a) : null,
+                          onTap: () => _openProfile(a),
                         ),
                       );
                     },
