@@ -68,7 +68,6 @@ class _StudentsScreenState extends State<StudentsScreen> {
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 hintText: 'Buscar pelo nome',
-                border: OutlineInputBorder(),
               ),
               onChanged: (v) => setState(() => _search = v.toLowerCase()),
             ),
@@ -94,17 +93,22 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   onRefresh: () async => _reload(),
                   child: ListView.separated(
                     itemCount: list.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
                       final a = list[i];
-                      return ListTile(
-                        leading: CircleAvatar(child: Text((a['name'] as String)[0].toUpperCase())),
-                        title: Text(a['name']),
-                        subtitle: Text(_summary(a)),
-                        trailing: a['active'] == true
-                            ? null
-                            : const Chip(label: Text('Inativo')),
-                        onTap: widget.canEdit ? () => _openForm(a) : null,
+                      return Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: CircleAvatar(child: Text((a['name'] as String)[0].toUpperCase())),
+                          title: Text(a['name']),
+                          subtitle: Text(_summary(a)),
+                          trailing: a['active'] == true
+                              ? null
+                              : const Chip(label: Text('Inativo')),
+                          onTap: widget.canEdit ? () => _openForm(a) : null,
+                        ),
                       );
                     },
                   ),

@@ -143,25 +143,30 @@ class _LeadsScreenState extends State<LeadsScreen> {
             onRefresh: () async => _reload(),
             child: ListView.separated(
               itemCount: leads.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
                 final lead = leads[i];
                 final enrolled = lead['status'] == 'enrolled';
-                return ListTile(
-                  title: Text(lead['name']),
-                  subtitle: Text(_summary(lead)),
-                  trailing: lead['phone'] == null || enrolled
-                      ? null
-                      : IconButton(
-                          tooltip: 'Confirmar pelo WhatsApp',
-                          icon: const Icon(Icons.chat),
-                          onPressed: () => _openWhatsApp(lead),
-                        ),
-                  onTap: widget.canEdit
-                      ? () => _openForm(instruments, teachers, lead)
-                      : enrolled
-                          ? null
-                          : () => _recordResult(lead),
+                return Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    title: Text(lead['name']),
+                    subtitle: Text(_summary(lead)),
+                    trailing: lead['phone'] == null || enrolled
+                        ? null
+                        : IconButton(
+                            tooltip: 'Confirmar pelo WhatsApp',
+                            icon: const Icon(Icons.chat),
+                            onPressed: () => _openWhatsApp(lead),
+                          ),
+                    onTap: widget.canEdit
+                        ? () => _openForm(instruments, teachers, lead)
+                        : enrolled
+                            ? null
+                            : () => _recordResult(lead),
+                  ),
                 );
               },
             ),

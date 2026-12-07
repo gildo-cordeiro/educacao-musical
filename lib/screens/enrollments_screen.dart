@@ -98,15 +98,20 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                   ? const Center(child: Text('Nenhuma matrícula.'))
                   : ListView.separated(
                       itemCount: list.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final e = list[i];
-                        return ListTile(
-                          title: Text('${e['student']['name']} · ${e['instrument']['name']}'),
-                          subtitle: Text('${e['plan']['name']} com ${e['teacher']['name']} · '
-                              '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}'),
-                          trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
-                          onTap: () => _openForm(e),
+                        return Card(
+                          margin: EdgeInsets.zero,
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            title: Text('${e['student']['name']} · ${e['instrument']['name']}'),
+                            subtitle: Text('${e['plan']['name']} com ${e['teacher']['name']} · '
+                                '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}'),
+                            trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
+                            onTap: () => _openForm(e),
+                          ),
                         );
                       },
                     ),

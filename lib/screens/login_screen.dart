@@ -55,10 +55,14 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Image.asset(
-                  'assets/images/logo.jpg',
-                  height: 180,
-                  semanticLabel: 'Educação Musical: desperte o músico que existe em você',
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    'assets/images/logo.jpg',
+                    height: 180,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Educação Musical: desperte o músico que existe em você',
+                  ),
                 ),
                 const SizedBox(height: 32),
                 TextField(

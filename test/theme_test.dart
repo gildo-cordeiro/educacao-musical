@@ -58,6 +58,46 @@ void main() {
     expect(contrast(scheme.secondaryContainer, scheme.surface), greaterThan(2.5));
   });
 
+  test('text on glass cards stays readable over the gold glow (AA)', () {
+    for (final ground in [BrandColors.black, BrandColors.glow]) {
+      final card = Color.alphaBlend(BrandColors.glass, ground);
+      expect(contrast(scheme.onSurface, card), greaterThanOrEqualTo(4.5));
+      expect(contrast(scheme.onSurfaceVariant, card), greaterThanOrEqualTo(4.5));
+      expect(contrast(scheme.primary, card), greaterThanOrEqualTo(4.5));
+    }
+  });
+
+  testWidgets('every page is drawn on the glow background', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: appTheme,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('segunda')))),
+            child: const Text('abrir'),
+          ),
+        ),
+      ),
+    ));
+    expect(find.byType(GlowBackground), findsOneWidget);
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(
+      find.ancestor(of: find.text('segunda'), matching: find.byType(GlowBackground)),
+      findsOneWidget,
+    );
+  });
+
+  test('page transitions keep the platform timing', () {
+    final defaults = const PageTransitionsTheme().builders;
+    appTheme.pageTransitionsTheme.builders.forEach((platform, builder) {
+      expect(builder, isA<GlowTransitionsBuilder>());
+      expect(builder.transitionDuration, defaults[platform]!.transitionDuration);
+      expect(builder.reverseTransitionDuration, defaults[platform]!.reverseTransitionDuration);
+    });
+  });
+
   testWidgets('login screen shows the school logo', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: appTheme, home: const LoginScreen()));
     expect(
