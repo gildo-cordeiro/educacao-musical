@@ -1,4 +1,5 @@
 import 'package:escola_musica/screens/lesson_record_screen.dart';
+import 'package:escola_musica/utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -102,7 +103,7 @@ void main() {
     await pumpScreen(tester, _lesson(), error: Exception('offline'));
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
-    expect(find.text('Não foi possível salvar. Verifique a internet e tente de novo.'), findsOneWidget);
+    expect(find.text(friendlyError(Exception('offline'))), findsOneWidget);
     expect(find.text('Registro da aula'), findsOneWidget);
   });
 }
