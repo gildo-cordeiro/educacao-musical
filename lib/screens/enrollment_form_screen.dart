@@ -6,6 +6,7 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'slot_form_screen.dart';
+import 'delete_button.dart';
 
 typedef EnrollmentFormOptions = List<List<Map<String, dynamic>>>;
 
@@ -199,7 +200,17 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Editar matrícula' : 'Nova matrícula')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Editar matrícula' : 'Nova matrícula'),
+        actions: [
+          if (_isEditing)
+            DeleteButton(
+              what: 'esta matrícula',
+              delete: deleteRow('enrollments', widget.enrollment!['id']),
+              inUseMessage: 'Esta matrícula está ligada a outros dados e não pode ser excluída. Encerre a matrícula.',
+            ),
+        ],
+      ),
       body: FutureBuilder<EnrollmentFormOptions>(
         future: _options,
         builder: (context, snap) {

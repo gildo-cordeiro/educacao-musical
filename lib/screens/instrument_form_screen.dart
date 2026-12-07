@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../utils.dart';
+import 'delete_button.dart';
 
 class InstrumentFormScreen extends StatefulWidget {
   const InstrumentFormScreen({super.key, this.instrument});
@@ -45,7 +46,17 @@ class _InstrumentFormScreenState extends State<InstrumentFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.instrument == null ? 'Novo instrumento' : 'Editar instrumento')),
+      appBar: AppBar(
+        title: Text(widget.instrument == null ? 'Novo instrumento' : 'Editar instrumento'),
+        actions: [
+          if (widget.instrument != null)
+            DeleteButton(
+              what: 'o instrumento ${widget.instrument!['name']}',
+              delete: deleteRow('instruments', widget.instrument!['id']),
+              inUseMessage: 'Este instrumento está em uso em matrículas ou interessados e não pode ser excluído.',
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

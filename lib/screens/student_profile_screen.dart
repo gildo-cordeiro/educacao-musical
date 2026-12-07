@@ -8,6 +8,7 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
+import 'delete_button.dart';
 
 // Teachers read the views without fees and the guardian's CPF (ADR 0024).
 const _ownerStudentSelect = '*, guardian:guardians(*)';
@@ -89,6 +90,12 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                   tooltip: 'Editar aluno',
                   icon: const Icon(Icons.edit),
                   onPressed: () => _edit(profile.student),
+                ),
+              if (widget.isOwner && profile != null)
+                DeleteButton(
+                  what: 'o aluno ${profile.student['name']}',
+                  delete: deleteRow('students', widget.studentId),
+                  inUseMessage: 'Este aluno está ligado a outros dados e não pode ser excluído. Marque como inativo.',
                 ),
             ],
           ),

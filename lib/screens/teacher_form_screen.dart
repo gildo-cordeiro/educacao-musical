@@ -5,6 +5,7 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'invite_code_dialog.dart';
+import 'delete_button.dart';
 
 class TeacherFormScreen extends StatefulWidget {
   const TeacherFormScreen({
@@ -131,7 +132,18 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Editar professor' : 'Novo professor')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Editar professor' : 'Novo professor'),
+        actions: [
+          if (_isEditing)
+            DeleteButton(
+              what: 'o professor ${widget.teacher!['name']}',
+              delete: deleteRow('teachers', widget.teacher!['id']),
+              inUseMessage: 'Este professor tem matrículas, horários, aulas ou repasses e não pode ser excluído. '
+                  'Marque como inativo.',
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

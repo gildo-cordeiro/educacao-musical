@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../utils.dart';
+import 'delete_button.dart';
 
 class RoomFormScreen extends StatefulWidget {
   const RoomFormScreen({super.key, this.room});
@@ -44,7 +45,17 @@ class _RoomFormScreenState extends State<RoomFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.room == null ? 'Nova sala' : 'Editar sala')),
+      appBar: AppBar(
+        title: Text(widget.room == null ? 'Nova sala' : 'Editar sala'),
+        actions: [
+          if (widget.room != null)
+            DeleteButton(
+              what: 'a sala ${widget.room!['name']}',
+              delete: deleteRow('rooms', widget.room!['id']),
+              inUseMessage: 'Esta sala está em uso em horários ou aulas e não pode ser excluída.',
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

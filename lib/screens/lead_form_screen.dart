@@ -6,6 +6,7 @@ import '../utils.dart';
 import 'enrollment_form_screen.dart';
 import 'leads_screen.dart';
 import 'student_form_screen.dart';
+import 'delete_button.dart';
 
 class LeadFormScreen extends StatefulWidget {
   const LeadFormScreen({super.key, this.lead, required this.instruments, required this.teachers});
@@ -128,7 +129,17 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Editar interessado' : 'Novo interessado')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Editar interessado' : 'Novo interessado'),
+        actions: [
+          if (_isEditing)
+            DeleteButton(
+              what: 'o interessado ${widget.lead!['name']}',
+              delete: deleteRow('leads', widget.lead!['id']),
+              inUseMessage: 'Este interessado está ligado a outros dados e não pode ser excluído.',
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

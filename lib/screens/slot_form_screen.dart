@@ -4,6 +4,7 @@ import '../domain/slots.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'delete_button.dart';
 
 typedef SlotFormOptions = List<List<Map<String, dynamic>>>;
 
@@ -129,7 +130,18 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Editar horário' : 'Novo horário')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Editar horário' : 'Novo horário'),
+        actions: [
+          if (_isEditing)
+            DeleteButton(
+              what: 'este horário',
+              delete: deleteRow('slots', widget.slot!['id']),
+              inUseMessage: 'Este horário já tem aulas registradas e não pode ser excluído. Desligue "Horário ativo".',
+              result: const <String, dynamic>{},
+            ),
+        ],
+      ),
       body: FutureBuilder<SlotFormOptions>(
         future: _options,
         builder: (context, snap) {
