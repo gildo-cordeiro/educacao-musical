@@ -16,4 +16,13 @@ void main() {
     expect(find.text('Informe o celular com DDD'), findsOneWidget);
     expect(find.text('Digite o código, só com números'), findsOneWidget);
   });
+
+  testWidgets('formats the phone and keeps only digits in the code as they are typed', (tester) async {
+    await pumpScreen(tester);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Celular com DDD'), '84999990000');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Código do convite'), '12ab34');
+    await tester.pump();
+    expect(find.widgetWithText(TextFormField, '(84) 99999-0000'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '1234'), findsOneWidget);
+  });
 }

@@ -33,14 +33,13 @@ void main() {
     expect(find.text('Informe um número de 1 a 7'), findsOneWidget);
   });
 
-  testWidgets('rejects prices with more than two decimals', (tester) async {
+  testWidgets('formats prices from the cents as they are typed', (tester) async {
     await pumpForm(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Mensalidade para bateria *'), '1.500,00');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Mensalidade para bateria *'), '150000');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Mensalidade para os demais instrumentos *'), '70,555');
-    await tester.tap(find.text('Salvar'));
+        find.widgetWithText(TextFormField, 'Mensalidade para os demais instrumentos *'), '7055');
     await tester.pump();
-    expect(find.text('Informe um valor maior que zero'), findsOneWidget);
-    expect(find.text('Use até dois decimais, ex.: 70,50'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '1.500,00'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '70,55'), findsOneWidget);
   });
 }

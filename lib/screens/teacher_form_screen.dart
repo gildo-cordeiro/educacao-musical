@@ -27,10 +27,10 @@ class TeacherFormScreen extends StatefulWidget {
 class _TeacherFormScreenState extends State<TeacherFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.teacher?['name']);
-  late final _phone = TextEditingController(text: widget.teacher?['phone']);
+  late final _phone = TextEditingController(text: formatStoredPhone(widget.teacher?['phone']));
   late final _pixKey = TextEditingController(text: widget.teacher?['pix_key']);
   late final _payoutPercentage =
-      TextEditingController(text: (widget.teacher?['payout_percentage'] ?? 50).toString());
+      TextEditingController(text: formatPercentInput(widget.teacher?['payout_percentage'] ?? 50));
   late bool _active = widget.teacher?['active'] ?? true;
   late final Set<int> _instrumentIds = {
     for (final ti in (widget.teacher?['teacher_instruments'] as List? ?? []))
@@ -146,6 +146,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
             controller: _phone,
             decoration: InputDecoration(labelText: 'Celular / WhatsApp', helperText: _phoneHelp, helperMaxLines: 2),
             keyboardType: TextInputType.phone,
+            inputFormatters: phoneInputFormatters,
             onChanged: (_) => setState(() {}),
             validator: (v) {
               if ((v ?? '').trim().isEmpty) {
@@ -175,6 +176,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
             controller: _payoutPercentage,
             decoration: const InputDecoration(labelText: 'Repasse', suffixText: '%'),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [decimalInputFormatter()],
             validator: (v) {
               final n = parseDecimal(v);
               return (n == null || n < 0 || n > 100) ? 'Informe um valor entre 0 e 100' : null;

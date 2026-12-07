@@ -290,7 +290,8 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                   prefixText: r'R$ ',
                   helperText: 'Sugerida pelo plano e instrumento; pode ajustar',
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: TextInputType.number,
+                inputFormatters: moneyInputFormatters,
                 validator: (v) {
                   final fee = parseDecimal(v);
                   return (fee == null || fee <= 0) ? 'Informe um valor maior que zero' : null;

@@ -259,7 +259,7 @@ Future<void> _openWhatsApp(BuildContext context, String? phone) async {
 
 Widget _phoneTile(BuildContext context, String label, String? phone) => ListTile(
   leading: const Icon(Icons.phone),
-  title: Text(phone ?? 'Sem telefone'),
+  title: Text(phone == null ? 'Sem telefone' : formatStoredPhone(phone)),
   subtitle: Text(label),
   trailing: phone == null
       ? null

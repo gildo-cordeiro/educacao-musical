@@ -106,9 +106,11 @@ class _RecordPaymentDialogState extends State<RecordPaymentDialog> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _cardFee,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: TextInputType.number,
+                inputFormatters: moneyInputFormatters,
                 decoration: const InputDecoration(
-                  labelText: 'Taxa da maquininha (R\$)',
+                  labelText: 'Taxa da maquininha',
+                  prefixText: r'R$ ',
                   helperText: 'Deixe em branco se não houve taxa',
                 ),
                 validator: (v) => cardFeeError(v, _amount),

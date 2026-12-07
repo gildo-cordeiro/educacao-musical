@@ -20,7 +20,7 @@ class LeadFormScreen extends StatefulWidget {
 class _LeadFormScreenState extends State<LeadFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.lead?['name']);
-  late final _phone = TextEditingController(text: widget.lead?['phone']);
+  late final _phone = TextEditingController(text: formatStoredPhone(widget.lead?['phone']));
   late int? _instrumentId = widget.lead?['instrument_id'];
   late int? _teacherId = widget.lead?['teacher_id'];
   late DateTime? _trialAt = widget.lead == null ? null : trialClassAt(widget.lead!);
@@ -143,6 +143,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
             controller: _phone,
             decoration: const InputDecoration(labelText: 'Telefone / WhatsApp'),
             keyboardType: TextInputType.phone,
+            inputFormatters: phoneInputFormatters,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(

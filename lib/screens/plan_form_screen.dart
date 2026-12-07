@@ -29,7 +29,6 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
   String? _validatePrice(String? v) {
     final n = parseDecimal(v);
     if (n == null || n <= 0) return 'Informe um valor maior que zero';
-    if (!RegExp(r'^\d+([.,]\d{1,2})?$').hasMatch(v!.trim())) return 'Use até dois decimais, ex.: 70,50';
     return null;
   }
 
@@ -67,7 +66,6 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const priceKeyboard = TextInputType.numberWithOptions(decimal: true);
     return Scaffold(
       appBar: AppBar(title: Text(widget.plan == null ? 'Novo plano' : 'Editar plano')),
       body: Form(
@@ -84,6 +82,7 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
             controller: _classesPerWeek,
             decoration: const InputDecoration(labelText: 'Aulas por semana *'),
             keyboardType: TextInputType.number,
+            inputFormatters: digitsOnlyFormatters,
             validator: (v) {
               final n = int.tryParse((v ?? '').trim());
               return (n == null || n < 1 || n > 7) ? 'Informe um número de 1 a 7' : null;
@@ -93,7 +92,8 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
           TextFormField(
             controller: _drumsPrice,
             decoration: const InputDecoration(labelText: 'Mensalidade para bateria *', prefixText: r'R$ '),
-            keyboardType: priceKeyboard,
+            keyboardType: TextInputType.number,
+            inputFormatters: moneyInputFormatters,
             validator: _validatePrice,
           ),
           const SizedBox(height: 12),
@@ -103,7 +103,8 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
               labelText: 'Mensalidade para os demais instrumentos *',
               prefixText: r'R$ ',
             ),
-            keyboardType: priceKeyboard,
+            keyboardType: TextInputType.number,
+            inputFormatters: moneyInputFormatters,
             validator: _validatePrice,
           ),
           const SizedBox(height: 16),

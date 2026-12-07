@@ -202,6 +202,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
                       helperText: 'Quantos alunos cabem na turma',
                     ),
                     keyboardType: TextInputType.number,
+                    inputFormatters: digitsOnlyFormatters,
                     validator: (v) {
                       final n = int.tryParse((v ?? '').trim());
                       if (n == null || n < 2) return 'Uma turma tem pelo menos 2 vagas';
