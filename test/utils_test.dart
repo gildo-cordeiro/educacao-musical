@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:escola_musica/utils.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -8,9 +11,46 @@ void main() {
     expect(friendlyError(error), 'Só o dono pode cadastrar professores');
   });
 
-  test('friendlyError hides other database messages', () {
-    const error = PostgrestException(message: 'duplicate key value', code: '23505');
-    expect(friendlyError(error), startsWith('Não foi possível salvar'));
+  test('friendlyError falls back to the error code for constraints without a message', () {
+    const error = PostgrestException(message: 'duplicate key value violates unique constraint "x"', code: '23505');
+    expect(friendlyError(error), 'Esse cadastro já existe.');
+  });
+
+  test('friendlyError explains a row-level security refusal', () {
+    const error = PostgrestException(message: 'new row violates row-level security policy', code: '42501');
+    expect(friendlyError(error), 'Você não tem permissão para fazer isso.');
+  });
+
+  test('friendlyError explains invalid input', () {
+    const error = PostgrestException(message: 'invalid input syntax for type integer', code: '22P02');
+    expect(friendlyError(error), 'Algum valor informado não é válido.');
+  });
+
+  test('friendlyError hides unknown errors behind a generic message', () {
+    const error = PostgrestException(message: 'relation "x" does not exist', code: '42P01');
+    expect(friendlyError(error), unknownErrorMessage);
+    expect(friendlyError(StateError('boom')), unknownErrorMessage);
+  });
+
+  group('network errors', () {
+    final errors = <Object>[
+      ClientException('Failed host lookup'),
+      TimeoutException('slow'),
+      AuthRetryableFetchException(),
+    ];
+
+    test('are recognized', () {
+      for (final e in errors) {
+        expect(isNetworkError(e), isTrue, reason: '$e');
+      }
+      expect(isNetworkError(const PostgrestException(message: 'x', code: '23505')), isFalse);
+    });
+
+    test('say there is no connection', () {
+      for (final e in errors) {
+        expect(friendlyError(e), noConnectionMessage);
+      }
+    });
   });
 
   test('friendlyError translates known constraint violations', () {
@@ -66,8 +106,6 @@ void main() {
     final error = AuthWeakPasswordException(message: 'weak', statusCode: '422', reasons: []);
     expect(friendlyError(error), startsWith('Senha fraca'));
   });
-
-
 
   test('friendlyError explains a double booking', () {
     const error = PostgrestException(

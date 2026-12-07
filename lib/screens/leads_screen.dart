@@ -131,7 +131,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
 
         Widget list;
         if (snap.hasError) {
-          list = const Center(child: Text(loadErrorMessage));
+          list = LoadError(error: snap.error, onRetry: _reload);
         } else if (!loaded) {
           list = const Center(child: CircularProgressIndicator());
         } else if (leads.isEmpty) {

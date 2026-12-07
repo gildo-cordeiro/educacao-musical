@@ -95,7 +95,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
       if (login != null) await _invite(_teacherId!, login);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -106,7 +106,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     try {
       await _invite(_teacherId!, widget.loginEmail!);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _resendInvite);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

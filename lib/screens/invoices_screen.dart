@@ -74,15 +74,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               if (snap.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (snap.hasError) {
-                return Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text(loadErrorMessage, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    OutlinedButton(onPressed: _reload, child: const Text('Tentar de novo')),
-                  ]),
-                );
-              }
+              if (snap.hasError) return LoadError(error: snap.error, onRetry: _reload);
               return RefreshIndicator(
                 onRefresh: () async => _reload(),
                 child: InvoicesView(invoices: snap.data!),
