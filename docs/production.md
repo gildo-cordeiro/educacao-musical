@@ -8,6 +8,7 @@ The app has one Supabase project, and it is production: the one in the workflows
 | Database changes | Merged migrations are applied by GitHub Actions | [migrations.md](migrations.md) |
 | Edge Functions | Deployed by GitHub Actions on merge | [edge-functions.md](edge-functions.md) |
 | App | APK built by GitHub Actions, installed from the `latest` release | [android-apk.md](android-apk.md) |
+| Web app (iPhone) | Published to Cloudflare Pages by GitHub Actions on merge | [web-app.md](web-app.md) |
 | Backups | Weekly dump by GitHub Actions | [below](#backups) |
 
 ## Before the school starts using it

@@ -18,24 +18,27 @@ GitHub Pages wasn't used because the repository is private, and GitHub Pages for
 
 ## One-time setup
 
-Until these two secrets exist, the workflow skips publishing and shows a warning pointing here; nothing fails.
+Until these two secrets exist, the workflow skips publishing and shows a yellow warning on the run's page in **Actions**; nothing fails.
+Steps 1 to 4 can be done before or after this change is merged: if the secrets exist when it is merged, the site is published by itself.
 
 1. Create a free account at https://dash.cloudflare.com/sign-up and confirm the e-mail. No domain or card is needed.
-2. **Account ID**: after logging in, the browser's address is `https://dash.cloudflare.com/<long code>/home`.
-   That 32-character code is the account ID (it is also under **Workers & Pages**, on the right, **Account ID**).
+2. **Account ID**: after logging in, the browser's address starts with `https://dash.cloudflare.com/` followed by a
+   32-character code of letters and numbers: that code is the account ID. It is also on **Account home**, in the **⋯** menu
+   next to the account name, **Copy account ID**.
 3. **API token**: click the person icon (top right) > **My Profile > API Tokens > Create Token**. Under
    **Custom token**, **Get started**:
    - **Token name**: `github-escola-musica`
    - **Permissions**: `Account` · `Cloudflare Pages` · `Edit`
-   - **Account Resources**: `Include` · your account
+   - **Account Resources**: `Include` · your account (often named "<your e-mail>'s Account")
 
-   **Continue to summary > Create Token**, and copy the token (it is shown only once).
+   Leave the other fields as they are. **Continue to summary > Create Token**, and copy the token (it is shown only once).
 4. On GitHub, open the repository > **Settings > Secrets and variables > Actions > New repository secret**, twice:
    - `CLOUDFLARE_API_TOKEN`: the token from step 3.
    - `CLOUDFLARE_ACCOUNT_ID`: the code from step 2.
 
    The `SUPABASE_PUBLISHABLE_KEY` secret from the APK ([android-apk.md](android-apk.md)) is reused.
-5. **Actions > Web app > Run workflow** on `main`. When it is green, open the address on the phone.
+5. If the secrets were added after the merge: **Actions > Web app > Run workflow**, branch `main`. When it is green,
+   the address is in the run's summary.
 
 Nothing changes in Supabase. Logins use password or a typed code, never a link, so no redirect URL is needed, and Supabase
 and the `invite-teacher` function accept calls from any site. Keep **Allow new users to sign up** turned off
@@ -52,10 +55,11 @@ It also works in a computer's browser, and on Android as a site (teachers keep u
 ## Updating
 
 After a merge into `main`, the site changes when the run finishes. On the iPhone, close the app (swipe it away in the app switcher)
-and open it again to load the new version.
+and open it again to load the new version. If the old version still shows, open it once more; as a last resort,
+remove the icon and add it again from Safari.
 
 ## Differences from the Android app
 
-- WhatsApp buttons open WhatsApp as usual.
+- WhatsApp buttons open WhatsApp, sometimes through a Safari page first.
 - Being a site, it needs internet to open (the Android app needs it too, to reach Supabase).
 - Push notifications aren't in this version yet (issue #32).

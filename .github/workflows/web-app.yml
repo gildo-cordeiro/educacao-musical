@@ -24,7 +24,6 @@ concurrency:
 jobs:
   # Secrets can't be read in a job-level `if`, so this job tells the next one whether to run.
   secrets:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -34,7 +33,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::warning::Only main is published; this run on $GITHUB_REF_NAME did nothing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::No Cloudflare secrets yet: the web app was not published. See docs/web-app.md."
             echo "Not published: the Cloudflare secrets are missing (docs/web-app.md)." >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -42,6 +44,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # Other branches would publish a preview at a public address; only main goes out.
   deploy:
     needs: secrets
     if: needs.secrets.outputs.ready == 'true'
@@ -50,7 +53,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'educacao-musical' }}
+      PROJECT: educacao-musical
     steps:
       - uses: actions/checkout@v4
 
@@ -78,20 +81,22 @@ jobs:
       - name: Build the web app
         run: flutter build web --release --no-wasm-dry-run --dart-define-from-file=config.json
 
-      # Only the first run creates the project.
+      # Only the first run creates the project. The API answers 404 while it doesn't exist.
       - name: Create the Cloudflare Pages project
         run: |
-          if ! npx --yes wrangler@4 pages project list | grep -qw -- "$PROJECT"; then
-            npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main
-          fi
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$PROJECT")
+          case "$status" in
+            200) ;;
+            404) npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main ;;
+            *) echo "::error::Cloudflare answered $status. Check the Cloudflare secrets (docs/web-app.md)." >&2; exit 1 ;;
+          esac
 
       - name: Publish
         run: |
           npx --yes wrangler@4 pages deploy build/web --project-name="$PROJECT" --branch=main \
             --commit-hash="$GITHUB_SHA" --commit-message="${GITHUB_SHA::7}"
-          {
-            echo "Published to the Cloudflare Pages project $PROJECT:"
-            echo '```'
-            npx --yes wrangler@4 pages project list | grep -w -- "$PROJECT"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          subdomain=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | jq -r '.result.subdomain // empty') || true
+          echo "Published: https://${subdomain:-$PROJECT.pages.dev}" >> "$GITHUB_STEP_SUMMARY"
