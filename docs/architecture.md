@@ -25,7 +25,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`. Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
-| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
+| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config, only for pushing migrations. |
 | `.github/workflows/` | GitHub Actions: `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `android-apk.yml` runs analyze and tests and builds the APK when started by hand ([android-apk.md](android-apk.md)). |
@@ -112,3 +112,6 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
 - **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)). Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them.
+  `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
+  (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).
