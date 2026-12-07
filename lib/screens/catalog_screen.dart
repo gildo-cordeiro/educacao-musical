@@ -96,11 +96,13 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
                   leading: const Icon(Icons.music_note),
                   title: Text(i['name']),
                   subtitle: Text(i['price_tier'] == 'drums' ? 'Preço de bateria' : 'Preço padrão'),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => _open(_formFor(0, i)),
                 )),
             tab(1, (r) => ListTile(
                   leading: const Icon(Icons.meeting_room),
                   title: Text(r['name']),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => _open(_formFor(1, r)),
                 )),
             tab(2, (p) => ListTile(
@@ -108,6 +110,7 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
                   title: Text('${p['name']} · ${p['classes_per_week']}x por semana'),
                   subtitle: Text('Bateria ${formatCurrency(p['drums_price'])} · '
                       'Demais ${formatCurrency(p['standard_price'])}'),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => _open(_formFor(2, p)),
                 )),
           ]),

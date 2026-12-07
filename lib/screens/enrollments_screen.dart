@@ -111,7 +111,9 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                             subtitle: Text('${e['plan']['name']} com ${e['teacher']['name']} · '
                                 '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}'
                                 '${_slotsText(e)}'),
-                            trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
+                            trailing: e['status'] == 'active'
+                                ? const Icon(Icons.chevron_right)
+                                : const Chip(label: Text('Encerrada')),
                             onTap: () => _openForm(e),
                           ),
                         );

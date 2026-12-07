@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'delete_button.dart';
 
 class PlanFormScreen extends StatefulWidget {
   const PlanFormScreen({super.key, this.plan});
@@ -67,7 +68,17 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.plan == null ? 'Novo plano' : 'Editar plano')),
+      appBar: AppBar(
+        title: Text(widget.plan == null ? 'Novo plano' : 'Editar plano'),
+        actions: [
+          if (widget.plan != null)
+            DeleteButton(
+              what: 'o plano ${widget.plan!['name']}',
+              delete: deleteRow('plans', widget.plan!['id']),
+              inUseMessage: 'Este plano está em uso em matrículas e não pode ser excluído.',
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

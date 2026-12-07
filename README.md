@@ -56,6 +56,7 @@ The app's screens are in Brazilian Portuguese.
   - [0029 A web version for iPhones, published to Cloudflare Pages](docs/adr/0029-web-app-on-cloudflare-pages.md)
   - [0030 Web Push for the owner's daily money summary](docs/adr/0030-web-push-daily-summary.md)
   - [0031 Two owners: the school owner and the developer](docs/adr/0031-two-owners.md)
+  - [0032 Delete only records without history](docs/adr/0032-delete-only-without-history.md)
 
 ## Glossary
 

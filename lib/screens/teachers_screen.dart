@@ -90,6 +90,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
                     else
                       'Com login no app',
                   ].join(' · ')),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => _openForm(instruments, t, login),
                 ),
               );
