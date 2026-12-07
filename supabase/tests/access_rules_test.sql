@@ -23,7 +23,16 @@ insert into slots (teacher_id, room_id, weekday, start_time)
 select id, id, 1, '10:00' from teachers;
 insert into enrollment_slots
 select e.id, s.id from enrollments e join slots s on s.teacher_id = e.teacher_id;
-insert into lessons (slot_id, date) select id, '2026-12-07' from slots;
+-- Lessons carry their own teacher, room and time once issue #13 (lessons of the day) is merged.
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_name = 'lessons' and column_name = 'teacher_id') then
+    execute 'insert into lessons (slot_id, date, teacher_id, room_id, start_time)
+             select id, ''2026-12-07'', teacher_id, room_id, start_time from slots';
+  else
+    insert into lessons (slot_id, date) select id, '2026-12-07' from slots;
+  end if;
+end $$;
 insert into attendance (lesson_id, student_id)
 select l.id, e.student_id from lessons l join enrollment_slots es on es.slot_id = l.slot_id
   join enrollments e on e.id = es.enrollment_id;
@@ -95,6 +104,19 @@ begin
      and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot');
   assert v_missing is null, 'security definer functions open to anon: ' || v_missing;
+
+  -- Each of these checks its caller and has a test (here or in its own file); a new one must join the list.
+  -- The list includes functions from pull requests open on 2026-12-07, so they don't fail it once merged.
+  select string_agg(p.oid::regprocedure::text, ', ') into v_missing
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef
+     and p.prorettype <> 'trigger'::regtype
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
+       'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
+       'generate_invoices', 'save_enrollment', 'set_my_name',
+       'generate_lessons', 'schedule_makeup', 'unschedule_makeup', 'mark_payouts_paid', 'undo_payout_payment');
+  assert v_missing is null, 'security definer functions without a reviewed caller check: ' || v_missing;
 
 end $$;
 
