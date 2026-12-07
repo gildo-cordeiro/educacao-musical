@@ -18,14 +18,14 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`. Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
-| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
+| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config, only for pushing migrations. |
 | `.github/workflows/` | GitHub Actions: `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `android-apk.yml` runs analyze and tests and builds the APK when started by hand ([android-apk.md](android-apk.md)). |
@@ -50,7 +50,8 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
-→ `lessons` (one class on a date, with the teacher's report) → `attendance` (per student).
+→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report)
+→ `attendance` (the lesson's students, with their attendance once marked). `holidays` lists the dates the owner marked as holidays.
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
 
@@ -66,6 +67,12 @@ and picks one per class of the plan in the enrollment form, or creates one there
 `save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
 
+Lessons are created from the slots when a day is opened (*Aulas do dia* for the owner, *Minhas aulas* and the home screen
+for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
+or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
+(`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
+`save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
+
 *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
 free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
@@ -75,6 +82,15 @@ Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes)
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
 Each plan has two prices, `drums_price` and `standard_price`; an instrument's `price_tier`
 (`drums` or `standard`) says which one applies.
+
+Tapping a student opens the student profile (*Ficha do aluno*, `student_profile_screen.dart`, issue #16): contact, guardian,
+special needs, enrollments (active and ended), attendance with the lesson reports and, for the owner only, monthly fees.
+The owner edits the student from the pencil on the profile. RLS decides which rows a teacher sees: only students with
+an active enrollment with them, only their own enrollments and lessons, and no invoices. A teacher whose enrollment
+with the student ended no longer sees the student or guardian (so not the special needs, LGPD); their past enrollment
+and attendance rows stay readable. For teachers the screen doesn't select the enrollment's fee or the guardian's CPF,
+but RLS still lets them read `enrollments.monthly_fee` and `guardians.cpf`, which goes against
+[ADR 0004](adr/0004-authorization-with-row-level-security.md); tracked in issue #62.
 
 ## Rules enforced by the database
 
@@ -109,11 +125,41 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   - Editing an enrollment (trigger `trg_sync_open_invoices`) updates its open invoices from the current month on:
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
-- **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
+- **Lessons** ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md), migration 0013):
+  - `generate_lessons('2026-12-07')` creates the day's lessons for active slots with students on that date, with those students as
+    unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
+    removes unmarked ones who left and drops lessons left empty. Past days keep their students.
+  - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),
+    which the next opening recreates.
+  - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
+    only the owner cancels lessons and marks `holidays`.
+- **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
+  - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
+    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled` and
+    `makeup` stay as they are. A student who isn't in the lesson is refused.
+  - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
+    either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
+- **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
+  `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
+  machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always
+  has a date and method (`invoices_paid_details`). `undo_payment(invoice)` reopens it.
+  Only open invoices can be paid and only paid ones undone; to fix a payment, undo it and record it again.
+- **Payouts** (migration 0014 for paying them): marking an invoice as paid creates the teacher's payout (50% by default); undoing the invoice payment removes the payout if it has not been paid to the teacher. A paid payout is kept, and `undo_payment` returns true so the screen can explain this.
+  The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
+  grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
+  (`mark_payouts_paid`, never in the future) and can undo it (`undo_payout_payment`; the payout goes away if its
+  invoice is no longer paid). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
+  The amount is a share of the full fee, before any card fee (open question in issue #24).
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
   reminder for `overdue` and `due_soon`, sent to the student's phone, or the guardian's when the student has none.
 - **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
-- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)). Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
+  Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
+  which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
+  Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
+  `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
+  (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).

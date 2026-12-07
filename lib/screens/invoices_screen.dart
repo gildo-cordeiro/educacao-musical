@@ -5,6 +5,7 @@ import '../domain/invoices.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'record_payment_dialog.dart';
 
 const _invoiceSelect = '*, enrollment:enrollments(instrument:instruments(name), '
     'student:students(name, phone, guardian:guardians(name, phone)))';
@@ -85,7 +86,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               }
               return RefreshIndicator(
                 onRefresh: () async => _reload(),
-                child: InvoicesView(invoices: snap.data!),
+                child: InvoicesView(invoices: snap.data!, onChanged: _reload),
               );
             },
           ),
@@ -97,8 +98,23 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
 /// Totals, filters and the list for one month's invoices.
 class InvoicesView extends StatefulWidget {
-  const InvoicesView({super.key, required this.invoices});
+  const InvoicesView({
+    super.key,
+    required this.invoices,
+    required this.onChanged,
+    this.savePayment,
+    this.undoPayment,
+  });
   final List<Map<String, dynamic>> invoices;
+
+  /// Called after a payment is recorded or undone, so the month is loaded again.
+  final VoidCallback onChanged;
+
+  /// Passed to [RecordPaymentDialog]; replaced in tests.
+  final SavePayment? savePayment;
+
+  /// Defaults to the `undo_payment` SQL function, which answers whether the payout was kept; replaced in tests.
+  final Future<bool> Function(Map<String, dynamic> invoice)? undoPayment;
 
   @override
   State<InvoicesView> createState() => _InvoicesViewState();
@@ -116,6 +132,44 @@ class _InvoicesViewState extends State<InvoicesView> {
           const SnackBar(content: Text('Não foi possível abrir o WhatsApp. Confira o telefone do aluno.')),
         );
       }
+    }
+  }
+
+  Future<void> _recordPayment(Map<String, dynamic> invoice) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => RecordPaymentDialog(invoice: invoice, save: widget.savePayment),
+    );
+    if (saved == true) widget.onChanged();
+  }
+
+  Future<void> _undoPayment(Map<String, dynamic> invoice) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Desfazer pagamento?'),
+        content: Text('A mensalidade de ${studentName(invoice)} volta a ficar em aberto. '
+            'O repasse do professor é removido se ainda não foi pago.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Desfazer')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final undo = widget.undoPayment ??
+          (i) async => await supabase.rpc('undo_payment', params: {'p_invoice': i['id']}) as bool;
+      final payoutKept = await undo(invoice);
+      messenger.showSnackBar(SnackBar(
+        content: Text(payoutKept
+            ? 'Pagamento desfeito. O repasse já tinha sido pago ao professor e foi mantido.'
+            : 'Pagamento desfeito.'),
+      ));
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
   }
 
@@ -165,7 +219,12 @@ class _InvoicesViewState extends State<InvoicesView> {
           ),
         for (final (i, invoice) in list.indexed) ...[
           if (i > 0) const SizedBox(height: 8),
-          _InvoiceTile(invoice: invoice, onRemind: () => _remind(invoice)),
+          _InvoiceTile(
+            invoice: invoice,
+            onRemind: () => _remind(invoice),
+            onRecordPayment: () => _recordPayment(invoice),
+            onUndoPayment: () => _undoPayment(invoice),
+          ),
         ],
       ],
     );
@@ -207,9 +266,16 @@ class _TotalsCard extends StatelessWidget {
 }
 
 class _InvoiceTile extends StatelessWidget {
-  const _InvoiceTile({required this.invoice, required this.onRemind});
+  const _InvoiceTile({
+    required this.invoice,
+    required this.onRemind,
+    required this.onRecordPayment,
+    required this.onUndoPayment,
+  });
   final Map<String, dynamic> invoice;
   final VoidCallback onRemind;
+  final VoidCallback onRecordPayment;
+  final VoidCallback onUndoPayment;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +287,7 @@ class _InvoiceTile extends StatelessWidget {
       'due_soon' => scheme.primary,
       _ => scheme.onSurfaceVariant,
     };
+    final paid = status == 'paid';
     final due = shortDateFormat.format(DateTime.parse(invoice['due_date']));
     return Card(
       margin: EdgeInsets.zero,
@@ -230,18 +297,32 @@ class _InvoiceTile extends StatelessWidget {
         subtitle: Text.rich(TextSpan(children: [
           TextSpan(text: 'Vence $due · ${formatCurrency(invoice['amount'])}\n'),
           TextSpan(
-            text: invoiceStatusLabels[status],
+            text: paid ? paymentSummary(invoice) : invoiceStatusLabels[status],
             style: TextStyle(color: statusColor, fontWeight: FontWeight.w600),
           ),
         ])),
         isThreeLine: true,
-        trailing: canRemind(invoice)
-            ? IconButton(
-                tooltip: 'Lembrar pelo WhatsApp',
-                icon: const Icon(Icons.chat),
-                onPressed: onRemind,
-              )
-            : null,
+        onTap: paid ? null : onRecordPayment,
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (canRemind(invoice))
+            IconButton(
+              tooltip: 'Lembrar pelo WhatsApp',
+              icon: const Icon(Icons.chat),
+              onPressed: onRemind,
+            ),
+          if (paid)
+            IconButton(
+              tooltip: 'Desfazer pagamento',
+              icon: const Icon(Icons.undo),
+              onPressed: onUndoPayment,
+            )
+          else
+            IconButton(
+              tooltip: 'Dar baixa',
+              icon: const Icon(Icons.check_circle_outline),
+              onPressed: onRecordPayment,
+            ),
+        ]),
       ),
     );
   }

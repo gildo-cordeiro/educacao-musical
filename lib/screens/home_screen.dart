@@ -8,6 +8,8 @@ import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
 import 'invoices_screen.dart';
 import 'leads_screen.dart';
+import 'lessons_screen.dart';
+import 'payouts_screen.dart';
 import 'slots_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
@@ -65,6 +67,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   onSignOut: () => supabase.auth.signOut(),
                 ),
                 const SizedBox(height: 24),
+                if (!isOwner) ...[
+                  const TodayLessons(),
+                  const SizedBox(height: 24),
+                ],
                 MenuGrid(items: items),
               ],
             ),
@@ -210,23 +216,27 @@ Widget _openSlots(BuildContext _) => const SlotsScreen();
 Widget _openAgendaAsOwner(BuildContext _) => const AgendaScreen(isOwner: true);
 Widget _openAgendaAsTeacher(BuildContext _) => const AgendaScreen(isOwner: false);
 Widget _openInvoices(BuildContext _) => const InvoicesScreen();
+Widget _openPayouts(BuildContext _) => const PayoutsScreen();
 Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
 Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
+Widget _openLessonsAsOwner(BuildContext _) => const LessonsScreen(isOwner: true);
+Widget _openLessonsAsTeacher(BuildContext _) => const LessonsScreen(isOwner: false);
 
 const _ownerMenu = [
   MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
   MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
+  MenuItem(Icons.today, 'Aulas do dia', _openLessonsAsOwner),
   MenuItem(Icons.schedule, 'Horários', _openSlots),
   MenuItem(Icons.calendar_month, 'Agenda', _openAgendaAsOwner),
   MenuItem(Icons.attach_money, 'Mensalidades', _openInvoices),
-  MenuItem(Icons.payments, 'Repasses aos professores'),
+  MenuItem(Icons.payments, 'Repasses aos professores', _openPayouts),
   MenuItem(Icons.school, 'Professores', _openTeachers),
   MenuItem(Icons.settings, 'Instrumentos, salas e planos', _openCatalog),
 ];
 
 const _teacherMenu = [
-  MenuItem(Icons.today, 'Minhas aulas de hoje'),
+  MenuItem(Icons.today, 'Minhas aulas', _openLessonsAsTeacher),
   MenuItem(Icons.calendar_month, 'Minha agenda', _openAgendaAsTeacher),
   MenuItem(Icons.people, 'Meus alunos', _openStudentsAsTeacher),
   MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
