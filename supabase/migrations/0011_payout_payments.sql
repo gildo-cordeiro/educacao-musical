@@ -1,3 +1,7 @@
+-- No screen paid payouts before, but rows edited by hand must not stop the constraint below.
+update payouts set paid_on = coalesce(paid_on, current_date) where status = 'paid';
+update payouts set paid_on = null where status = 'pending';
+
 alter table payouts
   add constraint payouts_paid_on_matches_status check ((status = 'paid') = (paid_on is not null));
 

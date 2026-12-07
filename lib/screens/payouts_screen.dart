@@ -32,18 +32,24 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
     setState(() => _payouts = _load(_month));
   }
 
+  // Errors already show in place of the list.
+  Future<void> _refresh() {
+    _reload();
+    return _payouts.then((_) {}, onError: (_) {});
+  }
+
   // A payout belongs to the month of the fee it comes from, as on the monthly fees screen.
   Future<List<Map<String, dynamic>>> _load(DateTime month) =>
       supabase.from('payouts').select(_payoutSelect).eq('invoice.reference_month', toDbDate(month));
 
   Future<void> _markPaid(List<int> ids, DateTime paidOn) async {
     await supabase.rpc('mark_payouts_paid', params: {'p_ids': ids, 'p_paid_on': toDbDate(paidOn)});
-    _reload();
+    if (mounted) _reload();
   }
 
   Future<void> _undo(int id) async {
     await supabase.rpc('undo_payout_payment', params: {'p_id': id});
-    _reload();
+    if (mounted) _reload();
   }
 
   void _changeMonth(int months) {
@@ -93,7 +99,7 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: () async => _reload(),
+                onRefresh: _refresh,
                 child: PayoutsView(payouts: snap.data!, markPaid: _markPaid, undo: _undo),
               );
             },
@@ -216,8 +222,8 @@ class _TeacherCard extends StatelessWidget {
   final TeacherPayouts teacher;
   final VoidCallback onPayAll;
 
-  Future<void> _copyPix(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: teacher.pixKey!));
+  Future<void> _copyPix(BuildContext context, String pixKey) async {
+    await Clipboard.setData(ClipboardData(text: pixKey));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chave Pix copiada.')));
     }
@@ -228,6 +234,7 @@ class _TeacherCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final totals = teacher.totals;
+    final pixKey = teacher.pixKey;
     final muted = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
     return Card(
       margin: EdgeInsets.zero,
@@ -237,14 +244,14 @@ class _TeacherCard extends StatelessWidget {
           Text(teacher.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
           Row(children: [
             Expanded(
-              child: Text(teacher.pixKey == null ? 'Sem chave Pix cadastrada' : 'Pix: ${teacher.pixKey}',
+              child: Text(pixKey == null ? 'Sem chave Pix cadastrada' : 'Pix: $pixKey',
                   style: muted),
             ),
-            if (teacher.pixKey != null)
+            if (pixKey != null)
               IconButton(
                 tooltip: 'Copiar chave Pix',
                 icon: const Icon(Icons.copy),
-                onPressed: () => _copyPix(context),
+                onPressed: () => _copyPix(context, pixKey),
               ),
           ]),
           Text('A pagar ${formatCurrency(totals.pending)} · Pago ${formatCurrency(totals.paid)}', style: muted),

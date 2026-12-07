@@ -104,7 +104,7 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   - Editing an enrollment (trigger `trg_sync_open_invoices`) updates its open invoices from the current month on:
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
-- **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
+- **Payouts** (migration 0011 for paying them): marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
   The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
   grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
   (`mark_payouts_paid`, never in the future) and can undo it (`undo_payout_payment`; the payout goes away if its
