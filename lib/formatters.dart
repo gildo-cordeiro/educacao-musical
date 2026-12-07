@@ -24,3 +24,19 @@ String formatDbTime(String time) => time.substring(0, 5);
 
 String formatSlotTime(Map<String, dynamic> slot) =>
     '${weekdayName(slot['weekday'])} ${formatDbTime(slot['start_time'])}';
+
+const _monthNames = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+String monthName(DateTime month) => _monthNames[month.month - 1];
+
+String formatMonth(DateTime month) {
+  final name = monthName(month);
+  return '${name[0].toUpperCase()}${name.substring(1)} de ${month.year}';
+}
+
+DateTime monthStart(DateTime d) => DateTime(d.year, d.month);
+
+DateTime addMonths(DateTime month, int months) => DateTime(month.year, month.month + months);

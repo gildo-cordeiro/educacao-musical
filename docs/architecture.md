@@ -18,9 +18,9 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatSlotTime` ("Segunda 14:00"). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatSlotTime` ("Segunda 14:00"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `slots.dart`: slot order and free spots). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -89,7 +89,8 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     reactivated into a slot that filled up meanwhile (`trg_check_enrollment_change`).
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
   - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
-    and the monthly fees screen (not built yet) will call it when the owner opens a month. Only logged-in users can call it.
+    and the monthly fees screen (`lib/screens/invoices_screen.dart`) calls it each time the owner opens a month.
+    Only the owner can call it.
   - Billing never starts before the month the enrollment was registered (`enrollments.created_at`), so
     back-dated enrollments (students already at the school) start in the current month.
   - A new active enrollment gets its first invoice right away, at the full monthly fee (no proration)
@@ -100,7 +101,9 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
-- **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue`, `due_soon` or `open`.
+- **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
+  `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
+  reminder for `overdue` and `due_soon`, sent to the student's phone, or the guardian's when the student has none.
 - **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
