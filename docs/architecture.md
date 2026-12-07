@@ -18,9 +18,9 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -45,7 +45,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 ## Data model (main tables)
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
-→ `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time)
+→ `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
 → `lessons` (one class on a date, with the teacher's report) → `attendance` (per student).
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
@@ -56,6 +56,11 @@ instrument's `price_tier` is `drums`, otherwise `standard_price` (`suggestedMont
 prices don't affect saved enrollments; editing the fee on an enrollment updates its open invoices from
 the current month on. The due day starts as the day the student began; if the owner changes the start date,
 the due day follows it, unless the owner already picked a different day.
+
+The owner creates weekly slots under *Horários* (teacher, room, weekday, start time, individual or group with N spots)
+and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
+`save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
+Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
@@ -72,7 +77,16 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
   `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
   There is no delete in the app, because enrollments, slots and leads point to these rows.
-- **No double booking**: the same room or teacher cannot have overlapping weekly slots.
+- **No double booking**: the same room or teacher cannot have overlapping active weekly slots
+  (`slots_room_conflict`, `slots_teacher_conflict`).
+- **Slots and enrollments** ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), migration 0009):
+  - An active enrollment has exactly as many slots as its plan's classes per week (`save_enrollment`).
+  - A slot is individual with 1 spot or a group with 2 or more (`slots_capacity_matches_kind`); only active enrollments take a spot.
+  - The slot must be the enrollment's teacher's, active, not full, and not clash with another class of the same student
+    (trigger `trg_check_enrollment_slot`).
+  - A slot with students can't change teacher, be deactivated, drop below its students or be deleted (`trg_check_slot_change`).
+  - Changing an enrollment's teacher, student or status re-checks the slots it keeps, so an ended enrollment can't be
+    reactivated into a slot that filled up meanwhile (`trg_check_enrollment_change`).
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
   - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
     and the monthly fees screen (`lib/screens/invoices_screen.dart`) calls it each time the owner opens a month.
