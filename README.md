@@ -43,6 +43,7 @@ The app's screens are in Brazilian Portuguese.
   - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
   - [0021 Lessons are generated when a day is opened](docs/adr/0021-lessons-generated-when-a-day-is-opened.md)
   - [0022 Attendance and the lesson report are saved together, by the lesson's teacher](docs/adr/0022-attendance-and-report-saved-together.md)
+  - [0023 Make-up lessons are ordinary lessons linked to the absence](docs/adr/0023-make-up-lessons-linked-to-the-absence.md)
 
 ## Glossary
 
@@ -59,5 +60,6 @@ The app's screens are in Brazilian Portuguese.
 | Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
-| Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada), `cancelled` (Cancelada) or `makeup`; on a holiday it shows "Feriado" and counts as given. |
+| Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada) or `cancelled` (Cancelada) (`makeup` is unused); on a holiday it shows "Feriado" and counts as given. |
+| Make-up lesson | Reposição in the app: a lesson with `makeup_for_id` set to the missed lesson, for one student (ADR 0023). |
 | Attendance / Report | Presença / relatório da aula in the app (`attendance`, `lessons.report`). An attendance `status` is `present` (Presente), `absent` (Falta) or `absent_makeup` (Falta com reposição), with an optional `note` (Observação). |

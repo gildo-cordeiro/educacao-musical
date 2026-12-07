@@ -2,7 +2,14 @@ import 'package:escola_musica/screens/lesson_record_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Map<String, dynamic> _lesson({String date = '2026-12-07', String status = 'scheduled', String? report}) => {
+Map<String, dynamic> _lesson({
+  String date = '2026-12-07',
+  String status = 'scheduled',
+  String? report,
+  String caio = 'null',
+  String? makeupFor,
+}) => {
+  'makeup_for': makeupFor == null ? null : {'date': makeupFor},
   'id': 7,
   'date': date,
   'start_time': '14:00:00',
@@ -12,7 +19,7 @@ Map<String, dynamic> _lesson({String date = '2026-12-07', String status = 'sched
   'teacher': {'name': 'Ana'},
   'room': {'name': 'Sala 1'},
   'attendance': [
-    {'student_id': 2, 'status': null, 'note': null, 'student': {'name': 'Caio'}},
+    {'student_id': 2, 'status': caio == 'null' ? null : caio, 'note': null, 'student': {'name': 'Caio'}},
     {'student_id': 1, 'status': 'present', 'note': 'Chegou cedo', 'student': {'name': 'Bia'}},
   ],
 };
@@ -21,7 +28,11 @@ void main() {
   final today = DateTime(2026, 12, 7, 15);
 
   Future<List<Object>> pumpScreen(WidgetTester tester, Map<String, dynamic> lesson,
-      {bool holiday = false, bool showTeacher = false, Object? error}) async {
+      {bool holiday = false,
+      bool showTeacher = false,
+      Object? error,
+      List<Map<String, dynamic>> makeups = const [],
+      List<Object>? calls}) async {
     final saved = <Object>[];
     tester.view
       ..physicalSize = const Size(800, 2000)
@@ -37,8 +48,18 @@ void main() {
           if (error != null) throw error;
           saved.addAll([id, report, attendance]);
         },
+        loadMakeups: (id) async {
+          calls?.add('load $id');
+          return makeups;
+        },
+        unscheduleMakeup: (id, student) async => calls?.add('unschedule $id $student'),
+        openMakeupForm: (student, name, makeup) async {
+          calls?.add('form $student $name ${makeup?['id']}');
+          return true;
+        },
       ),
     ));
+    await tester.pumpAndSettle();
     return saved;
   }
 
@@ -104,5 +125,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Não foi possível salvar. Verifique a internet e tente de novo.'), findsOneWidget);
     expect(find.text('Registro da aula'), findsOneWidget);
+  });
+
+  Map<String, dynamic> makeup({String? mark}) => {
+    'id': 9,
+    'date': '2026-12-08',
+    'start_time': '15:00:00',
+    'duration_min': 60,
+    'status': mark == null ? 'scheduled' : 'held',
+    'report': null,
+    'room': {'name': 'Sala 2'},
+    'attendance': [
+      {'student_id': 2, 'status': mark},
+    ],
+  };
+
+  testWidgets('a saved absence with make-up offers to schedule it', (tester) async {
+    final calls = <Object>[];
+    await pumpScreen(tester, _lesson(caio: 'absent_makeup'), calls: calls);
+    expect(find.text('Agendar reposição'), findsOneWidget, reason: 'only under Caio');
+    await tester.tap(find.text('Agendar reposição'));
+    await tester.pumpAndSettle();
+    expect(calls, ['load 7', 'form 2 Caio null', 'load 7']);
+  });
+
+  testWidgets('shows a scheduled make-up, which can be moved or undone', (tester) async {
+    final calls = <Object>[];
+    await pumpScreen(tester, _lesson(caio: 'absent_makeup'), makeups: [makeup()], calls: calls);
+    expect(find.text('Reposição agendada'), findsOneWidget);
+    expect(find.text('Terça, 08/12/2026 · 15:00 às 16:00 · Sala 2'), findsOneWidget);
+    await tester.tap(find.text('Remarcar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desmarcar'));
+    await tester.pumpAndSettle();
+    expect(calls, ['load 7', 'form 2 Caio 9', 'load 7', 'unschedule 7 2', 'load 7']);
+  });
+
+  testWidgets('a make-up already recorded cannot be moved', (tester) async {
+    await pumpScreen(tester, _lesson(caio: 'absent_makeup'), makeups: [makeup(mark: 'present')]);
+    expect(find.text('Reposição registrada'), findsOneWidget);
+    expect(find.text('Remarcar'), findsNothing);
+    expect(find.text('Desmarcar'), findsNothing);
+  });
+
+  testWidgets('an unsaved absence with make-up asks to save first', (tester) async {
+    final calls = <Object>[];
+    await pumpScreen(tester, _lesson(), calls: calls);
+    await tester.tap(find.text('Falta com reposição').at(1));
+    await tester.pump();
+    expect(find.text('Salve a presença para agendar a reposição.'), findsOneWidget);
+    expect(find.text('Agendar reposição'), findsNothing);
+    expect(calls, isEmpty, reason: 'no make-ups to load without a saved absence');
+  });
+
+  testWidgets('a make-up lesson names the lesson it replaces', (tester) async {
+    await pumpScreen(tester, _lesson(makeupFor: '2026-11-30'));
+    expect(find.text('Reposição da aula de 30/11/2026'), findsOneWidget);
   });
 }

@@ -73,3 +73,28 @@ String? unmarkedWarning(List<Map<String, dynamic>> rows) {
     _ => 'Falta marcar a presença de $count alunos.',
   };
 }
+
+/// "Reposição da aula de 30/11/2026" for a make-up lesson whose missed lesson was loaded, otherwise null.
+String? makeupForLabel(Map<String, dynamic> lesson) {
+  final date = lesson['makeup_for']?['date'] as String?;
+  return date == null ? null : 'Reposição da aula de ${shortDateFormat.format(DateTime.parse(date))}';
+}
+
+/// The live make-ups of a lesson's absences, by the student who missed it.
+Map<int, Map<String, dynamic>> makeupsByStudent(List<Map<String, dynamic>> makeups) => {
+  for (final m in makeups)
+    if (m['status'] != 'cancelled')
+      for (final a in (m['attendance'] as List?) ?? const []) a['student_id'] as int: m,
+};
+
+/// "Terça, 08/12/2026 · 15:00 às 16:00 · Sala 1".
+String makeupSummary(Map<String, dynamic> makeup) {
+  final date = DateTime.parse(makeup['date'] as String);
+  return '${weekdayOf(date)}, ${shortDateFormat.format(date)} · ${lessonTimeRange(makeup)} · ${makeup['room']['name']}';
+}
+
+/// A make-up can be moved or undone until something is recorded on it (migration 0016 enforces the same).
+bool makeupEditable(Map<String, dynamic> makeup) =>
+    makeup['status'] == 'scheduled' &&
+    makeup['report'] == null &&
+    ((makeup['attendance'] as List?) ?? const []).every((a) => a['status'] == null);
