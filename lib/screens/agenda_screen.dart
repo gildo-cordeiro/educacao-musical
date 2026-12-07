@@ -44,7 +44,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
   }
 
   Future<AgendaData> _loadFromDatabase() async {
-    final slots = supabase.from('slots').select(slotSelect).eq('active', true);
+    final slots = supabase.from('slots').select(widget.isOwner ? slotSelect : teacherSlotSelect).eq('active', true);
     if (!widget.isOwner) return [await slots, const [], const []];
     return Future.wait([
       slots,
