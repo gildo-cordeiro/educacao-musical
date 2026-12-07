@@ -77,7 +77,9 @@ begin
   select string_agg(c.relname, ', ') into v_missing
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
-     and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'owner_all');
+     and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'owner_all')
+     -- Not school data: each login's own browsers, and tables only the push Edge Function (secret key) uses.
+     and c.relname not in ('push_subscriptions', 'push_keys', 'daily_summary_runs');
   assert v_missing is null, 'tables without the owner policy: ' || v_missing;
 
   select string_agg(c.relname, ', ') into v_missing
@@ -106,7 +108,8 @@ begin
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
-       'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup');
+       'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup',
+       'save_push_subscription', 'delete_push_subscription', 'vapid_public_key');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
@@ -130,6 +133,11 @@ begin
   assert pg_temp.denied('select mark_payouts_paid(array[1], current_date)'), 'anon cannot pay teachers';
   assert pg_temp.denied('select schedule_makeup(1, 1, current_date, ''10:00'', 1)')
      and pg_temp.denied('select unschedule_makeup(1, 1)'), 'anon cannot schedule make-ups';
+  assert pg_temp.denied('select * from push_subscriptions') and pg_temp.denied('select * from push_keys')
+     and pg_temp.denied('select vapid_public_key()')
+     and pg_temp.denied('select save_push_subscription(''https://x'', ''k'', ''a'')')
+     and pg_temp.denied('select delete_push_subscription(''https://x'')')
+     and pg_temp.denied('select * from daily_notifications()'), 'anon cannot touch push notifications';
 end $$;
 
 set role authenticated;
@@ -244,6 +252,11 @@ declare
   n int;
 begin
   assert not is_owner() and my_teacher_id() is null, 'a new login is neither owner nor a linked teacher';
+  -- Push subscriptions belong to whoever is logged in; the cases are in push_notifications_test.sql.
+  perform save_push_subscription('https://push.example/new', 'k', 'a');
+  assert (select count(*) from push_subscriptions) = 1, 'any login can turn on notifications for itself';
+  assert pg_temp.denied('select * from push_keys') and pg_temp.denied('select * from daily_summary_runs')
+     and pg_temp.denied('select * from daily_notifications()'), 'logins cannot read the push keys or run the summary';
   foreach t in array array['teachers','guardians','students','leads','enrollments','slots',
     'enrollment_slots','lessons','attendance','invoices','payouts','teacher_enrollments','teacher_guardians'] loop
     execute format('select count(*) from %I', t) into n;
@@ -263,6 +276,7 @@ begin
   assert (select count(*) from enrollments where monthly_fee > 0) = 2, 'the owner sees every monthly fee';
   assert (select count(*) from invoices_with_status) = 2, 'the owner sees every invoice';
   assert (select count(*) from payouts) = 2, 'the owner sees every payout';
+  assert (select count(*) from push_subscriptions) = 0, 'not even the owner sees other logins'' browsers';
   assert (select count(*) from lessons) = 4 and (select count(*) from attendance) = 4, 'the owner sees every lesson';
   assert pg_temp.affected('update payouts set status = ''paid'', paid_on = current_date') = 2, 'the owner pays teachers';
   update enrollments set status = 'ended' where id = (select ana_enrollment from ids);
