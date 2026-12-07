@@ -48,4 +48,42 @@ void main() {
     expect(lessonStatusLabel(_lesson(status: 'cancelled'), holiday: true), 'Cancelada');
     expect(lessonStatusLabel(_lesson(status: 'held'), holiday: false), 'Dada');
   });
+
+  group('attendance', () {
+    final today = DateTime(2026, 12, 7, 20, 15);
+    Map<String, dynamic> on(String date, {String status = 'scheduled'}) => {'date': date, 'status': status};
+
+    test('can be marked from the lesson day on', () {
+      expect(attendanceBlockedReason(on('2026-12-07'), holiday: false, today: today), isNull);
+      expect(attendanceBlockedReason(on('2026-11-30'), holiday: false, today: today), isNull);
+      expect(attendanceBlockedReason(on('2026-12-08'), holiday: false, today: today),
+          'A presença pode ser marcada a partir do dia da aula.');
+    });
+
+    test('not on a cancelled lesson or a holiday', () {
+      expect(attendanceBlockedReason(on('2026-12-07', status: 'cancelled'), holiday: true, today: today),
+          'Aula cancelada: não há presença para marcar.');
+      expect(attendanceBlockedReason(on('2026-12-07'), holiday: true, today: today),
+          'Feriado: não há presença para marcar.');
+    });
+
+    test('rows are sorted by name and keep what was saved', () {
+      final rows = attendanceRows({
+        'attendance': [
+          {'student_id': 2, 'status': null, 'note': null, 'student': {'name': 'Caio'}},
+          {'student_id': 1, 'status': 'present', 'note': 'Ótimo', 'student': {'name': 'Bia'}},
+          {'student_id': 3, 'status': 'absent', 'note': null, 'student': null},
+        ],
+      });
+      expect(rows.map((r) => r['name']), ['Aluno', 'Bia', 'Caio']);
+      expect(rows[1], {'student_id': 1, 'name': 'Bia', 'status': 'present', 'note': 'Ótimo'});
+      expect(rows[2]['note'], '');
+    });
+
+    test('warns about unmarked students', () {
+      expect(unmarkedWarning([{'status': 'present'}]), isNull);
+      expect(unmarkedWarning([{'status': null}, {'status': 'absent'}]), 'Falta marcar a presença de 1 aluno.');
+      expect(unmarkedWarning([{'status': null}, {'status': null}]), 'Falta marcar a presença de 2 alunos.');
+    });
+  });
 }
