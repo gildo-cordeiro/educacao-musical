@@ -57,24 +57,22 @@ class _HomeScreenState extends State<HomeScreen> {
         final isOwner = profile['role'] == 'owner';
         final items = isOwner ? _ownerMenu : _teacherMenu;
         return Scaffold(
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-                HomeHeader(
-                  name: greetingName(_savedName ?? profile['name'], supabase.auth.currentUser?.email),
-                  isOwner: isOwner,
-                  onEditName: _editName,
-                  onSignOut: () => supabase.auth.signOut(),
-                ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            children: [
+              HomeHeader(
+                name: greetingName(_savedName ?? profile['name'], supabase.auth.currentUser?.email),
+                isOwner: isOwner,
+                onEditName: _editName,
+                onSignOut: () => supabase.auth.signOut(),
+              ),
+              const SizedBox(height: 24),
+              if (!isOwner) ...[
+                const TodayLessons(),
                 const SizedBox(height: 24),
-                if (!isOwner) ...[
-                  const TodayLessons(),
-                  const SizedBox(height: 24),
-                ],
-                MenuGrid(items: items),
               ],
-            ),
+              MenuGrid(items: items),
+            ],
           ),
         );
       },

@@ -132,7 +132,6 @@ final ThemeData appTheme = ThemeData(
       e.key: GlowTransitionsBuilder(e.value),
   }),
   appBarTheme: const AppBarTheme(
-    systemOverlayStyle: appSystemUiStyle,
     backgroundColor: Colors.transparent,
     foregroundColor: BrandColors.white,
     surfaceTintColor: Colors.transparent,

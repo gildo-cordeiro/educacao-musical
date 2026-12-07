@@ -39,7 +39,8 @@ flutter run -d chrome --dart-define-from-file=config.json
 - Theme (ADRs 0012, 0016): one dark theme in `lib/theme.dart` with the logo's palette (gold, black, white/silver).
   Only that file defines colors; screens use `Theme.of(context).colorScheme`, never `Color(...)`, `Colors.*`
   or `BrandColors`. `test/theme_test.dart` checks contrast (AA); add a pair when a screen uses a new combination.
-  Pages get the gold glow from the theme: don't wrap screens in `GlowBackground` or give a Scaffold a background color.
+  Pages get the gold glow and a `SafeArea` from the theme (ADR 0028): don't wrap screens in `GlowBackground` or `SafeArea`,
+  or give a Scaffold a background color. Bottom sheets aren't pages: wrap a sheet's content in `SafeArea`.
   For the glass look use `Card` (list rows: a `ListTile` inside a `Card`, separated by `SizedBox(height: 8)`, not dividers).
 - New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
