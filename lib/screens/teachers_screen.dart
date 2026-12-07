@@ -59,7 +59,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
 
         Widget body;
         if (snap.hasError) {
-          body = const Center(child: Text(loadErrorMessage));
+          body = LoadError(error: snap.error, onRetry: _reload);
         } else if (!loaded) {
           body = const Center(child: CircularProgressIndicator());
         } else if (teachers.isEmpty) {

@@ -112,7 +112,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       }
       if (mounted) Navigator.of(context).pop(_studentId);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

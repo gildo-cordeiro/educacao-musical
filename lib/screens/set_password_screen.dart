@@ -27,7 +27,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
         UserAttributes(password: _password.text, data: {'needs_password': false}),
       );
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) showError(context, e, onRetry: _save);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
