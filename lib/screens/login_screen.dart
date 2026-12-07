@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/phone.dart';
+import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'accept_invite_screen.dart';
@@ -72,7 +73,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 32),
                 TextField(
                   controller: _email,
-                  keyboardType: TextInputType.text,
+                  keyboardType: TextInputType.emailAddress,
+                  inputFormatters: [LoginInputFormatter()],
+                  autocorrect: false,
                   decoration: const InputDecoration(labelText: 'E-mail ou celular'),
                 ),
                 const SizedBox(height: 12),

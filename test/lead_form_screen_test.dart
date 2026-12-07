@@ -72,6 +72,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StudentFormScreen), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Duda'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '84999990000'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '(84) 99999-0000'), findsOneWidget);
   });
 }

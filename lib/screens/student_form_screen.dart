@@ -42,7 +42,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     final a = widget.student;
     if (a != null) {
       _name.text = a['name'] ?? '';
-      _phone.text = a['phone'] ?? '';
+      _phone.text = formatStoredPhone(a['phone']);
       _instagram.text = a['instagram'] ?? '';
       _specialNeeds.text = a['special_needs'] ?? '';
       _active = a['active'] ?? true;
@@ -50,12 +50,12 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       final g = a['guardian'];
       if (g != null) {
         _guardianName.text = g['name'] ?? '';
-        _guardianPhone.text = g['phone'] ?? '';
-        _guardianCpf.text = g['cpf'] ?? '';
+        _guardianPhone.text = formatStoredPhone(g['phone']);
+        _guardianCpf.text = formatCpf(g['cpf'] ?? '');
       }
     } else if (widget.lead != null) {
       _name.text = widget.lead!['name'] ?? '';
-      _phone.text = widget.lead!['phone'] ?? '';
+      _phone.text = formatStoredPhone(widget.lead!['phone']);
     }
   }
 
@@ -147,6 +147,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               controller: _phone,
               decoration: const InputDecoration(labelText: 'Telefone / WhatsApp'),
               keyboardType: TextInputType.phone,
+              inputFormatters: phoneInputFormatters,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -178,12 +179,14 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               controller: _guardianPhone,
               decoration: const InputDecoration(labelText: 'Telefone do responsável'),
               keyboardType: TextInputType.phone,
+              inputFormatters: phoneInputFormatters,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _guardianCpf,
               decoration: const InputDecoration(labelText: 'CPF do responsável'),
               keyboardType: TextInputType.number,
+              inputFormatters: cpfInputFormatters,
             ),
             if (_isEditing) ...[
               const SizedBox(height: 16),

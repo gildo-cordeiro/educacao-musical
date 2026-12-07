@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/phone.dart';
+import '../formatters.dart';
 import '../main.dart';
 
 const invalidCodeMessage = 'Código inválido ou vencido. Confira o celular ou peça um novo convite à escola.';
@@ -73,6 +74,7 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
             controller: _phone,
             decoration: const InputDecoration(labelText: 'Celular com DDD'),
             keyboardType: TextInputType.phone,
+            inputFormatters: phoneInputFormatters,
             autofillHints: const [AutofillHints.telephoneNumber],
             validator: (v) => normalizePhone(v) == null ? 'Informe o celular com DDD' : null,
           ),
@@ -81,6 +83,7 @@ class _AcceptInviteScreenState extends State<AcceptInviteScreen> {
             controller: _code,
             decoration: const InputDecoration(labelText: 'Código do convite'),
             keyboardType: TextInputType.number,
+            inputFormatters: digitsOnlyFormatters,
             autofillHints: const [AutofillHints.oneTimeCode],
             validator: (v) =>
                 RegExp(r'^\d{6,10}$').hasMatch(v?.trim() ?? '') ? null : 'Digite o código, só com números',

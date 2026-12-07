@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/age.dart';
+import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
@@ -134,7 +135,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
     if (birth != null) {
       parts.add('${ageFrom(DateTime.parse(birth))} anos');
     }
-    if (a['phone'] != null) parts.add(a['phone']);
+    if (a['phone'] != null) parts.add(formatStoredPhone(a['phone']));
     final guardian = a['guardian'];
     if (guardian != null) parts.add('Resp.: ${guardian['name']}');
     return parts.join(' · ');

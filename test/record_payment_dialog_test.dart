@@ -32,13 +32,13 @@ void main() {
     await pump(tester, ({required paidOn, required method, required cardFee}) async => fee = cardFee);
     await tester.tap(find.text('Cartão'));
     await tester.pump();
-    await tester.enterText(find.byType(TextFormField), '200');
+    await tester.enterText(find.byType(TextFormField), '20000');
     await tester.tap(find.text('Confirmar'));
     await tester.pump();
     expect(find.text('A taxa precisa ser menor que a mensalidade'), findsOneWidget);
     expect(fee, isNull);
 
-    await tester.enterText(find.byType(TextFormField), '4,50');
+    await tester.enterText(find.byType(TextFormField), '450');
     await tester.tap(find.text('Confirmar'));
     await tester.pump();
     expect(fee, 4.5);
