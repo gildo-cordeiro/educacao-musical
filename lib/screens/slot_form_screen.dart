@@ -11,6 +11,11 @@ const slotSelect =
     '*, teacher:teachers(name), room:rooms(name), '
     'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name), instrument:instruments(name)))';
 
+/// [slotSelect] for teachers, who read enrollments only through `teacher_enrollments` (ADR 0024).
+const teacherSlotSelect =
+    '*, teacher:teachers(name), room:rooms(name), '
+    'enrollment_slots(enrollment_id, enrollment:teacher_enrollments(status, student:students(name), instrument:instruments(name)))';
+
 /// Pops with the saved slot (as [slotSelect] returns it), or null when nothing was saved.
 class SlotFormScreen extends StatefulWidget {
   const SlotFormScreen({
