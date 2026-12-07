@@ -41,6 +41,7 @@ The app's screens are in Brazilian Portuguese.
   - [0015 Teacher logins are created by an invite code from an Edge Function](docs/adr/0015-teacher-logins-by-invite.md)
   - [0016 "Palco" look: gold glow, glass surfaces and the Outfit font](docs/adr/0016-palco-look.md)
   - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
+  - [0018 Errors are translated to Portuguese in one app helper](docs/adr/0018-error-messages-in-portuguese.md)
 
 ## Glossary
 
