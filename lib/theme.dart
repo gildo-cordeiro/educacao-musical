@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brand colors taken from the school's logo ("Educação Musical").
@@ -80,6 +81,10 @@ class GlowBackground extends StatelessWidget {
 /// Puts [GlowBackground] behind every page. Doing it per route, instead of once
 /// under the Navigator, keeps pages opaque so they don't show through each other
 /// during transitions.
+///
+/// The page sits inside a [SafeArea] so nothing is drawn under the status bar or
+/// the phone's navigation bar (Android 15+ draws apps edge to edge), while the
+/// glow still fills the whole screen behind those bars.
 class GlowTransitionsBuilder extends PageTransitionsBuilder {
   const GlowTransitionsBuilder(this.inner);
   final PageTransitionsBuilder inner;
@@ -102,9 +107,20 @@ class GlowTransitionsBuilder extends PageTransitionsBuilder {
     Widget child,
   ) {
     return inner.buildTransitions(
-        route, context, animation, secondaryAnimation, GlowBackground(child: child));
+        route, context, animation, secondaryAnimation, GlowBackground(child: SafeArea(child: child)));
   }
 }
+
+/// Transparent system bars with light icons, so the glow shows behind them.
+const appSystemUiStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: false,
+);
 
 final ThemeData appTheme = ThemeData(
   useMaterial3: true,
@@ -116,6 +132,7 @@ final ThemeData appTheme = ThemeData(
       e.key: GlowTransitionsBuilder(e.value),
   }),
   appBarTheme: const AppBarTheme(
+    systemOverlayStyle: appSystemUiStyle,
     backgroundColor: Colors.transparent,
     foregroundColor: BrandColors.white,
     surfaceTintColor: Colors.transparent,
