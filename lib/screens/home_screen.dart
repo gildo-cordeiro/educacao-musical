@@ -1,14 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/profile_name.dart';
 import '../main.dart';
 import 'catalog_screen.dart';
+import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
 import 'leads_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<Map<String, dynamic>> _profile = _loadProfile();
 
   Future<Map<String, dynamic>> _loadProfile() {
     return supabase
@@ -18,10 +27,18 @@ class HomeScreen extends StatelessWidget {
         .single();
   }
 
+  Future<void> _editName(String? current) async {
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (_) => EditNameDialog(initialName: current),
+    );
+    if (saved != null) setState(() => _profile = _loadProfile());
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>>(
-      future: _loadProfile(),
+      future: _profile,
       builder: (context, snap) {
         if (snap.hasError) {
           return const _ErrorView(message: 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.');
@@ -37,7 +54,12 @@ class HomeScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
-                _Header(name: profile['name'], isOwner: isOwner),
+                HomeHeader(
+                  name: greetingName(profile['name'], supabase.auth.currentUser!.email),
+                  isOwner: isOwner,
+                  onEditName: _editName,
+                  onSignOut: () => supabase.auth.signOut(),
+                ),
                 const SizedBox(height: 24),
                 MenuGrid(items: items),
               ],
@@ -49,10 +71,20 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.isOwner});
-  final String name;
+/// [name] is null when the profile has no real name yet; the user is then asked for one
+/// instead of being greeted by their login.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({
+    super.key,
+    required this.name,
+    required this.isOwner,
+    required this.onEditName,
+    required this.onSignOut,
+  });
+  final String? name;
   final bool isOwner;
+  final void Function(String? current) onEditName;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -63,14 +95,27 @@ class _Header extends StatelessWidget {
           Text(isOwner ? 'Educação Musical' : 'Área do professor',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
-          Text('Olá, $name',
+          Text(name == null ? 'Olá!' : 'Olá, $name',
               style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
+          if (name == null)
+            TextButton.icon(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => onEditName(null),
+              icon: const Icon(Icons.edit, size: 18),
+              label: const Text('Informe seu nome'),
+            ),
         ]),
       ),
+      if (name != null)
+        IconButton(
+          tooltip: 'Mudar meu nome',
+          icon: const Icon(Icons.edit),
+          onPressed: () => onEditName(name),
+        ),
       IconButton(
         tooltip: 'Sair',
         icon: const Icon(Icons.logout),
-        onPressed: () => supabase.auth.signOut(),
+        onPressed: onSignOut,
       ),
     ]);
   }
