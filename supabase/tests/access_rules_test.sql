@@ -97,6 +97,17 @@ begin
      and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot');
   assert v_missing is null, 'security definer functions open to anon: ' || v_missing;
+
+  -- Each of these checks the caller and has a case below; a new one must join the list with its own case.
+  select string_agg(p.oid::regprocedure::text, ', ') into v_missing
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef
+     and p.prorettype <> 'trigger'::regtype
+     and has_function_privilege('authenticated', p.oid, 'execute')
+     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
+       'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
+       'generate_invoices', 'save_enrollment', 'set_my_name');
+  assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
 set role anon;
@@ -166,6 +177,10 @@ begin
     'a teacher cannot record attendance in another teacher''s lesson';
   assert pg_temp.affected(format('update lessons set report = ''ok'' where id = %s', v.ana_lesson)) = 1,
     'a teacher writes the report of their own lesson';
+  insert into lessons (slot_id, date) select slot_id, '2026-12-14' from lessons where id = v.ana_lesson;
+  assert pg_temp.affected('insert into attendance (lesson_id, student_id)
+    select l.id, s.id from lessons l, students s where l.date = ''2026-12-14''') = 1,
+    'a teacher adds a lesson and its attendance on their own slot';
 
   assert (select array_agg(name) from leads) = '{"Lead de Ana"}', 'a teacher sees only their own trial classes';
   assert pg_temp.affected('update leads set status = ''attended'' where name = ''Lead de Beto''') = 0,
@@ -215,8 +230,17 @@ begin
   assert (select count(*) from students) = 2, 'the owner sees every student';
   assert (select count(*) from invoices_with_status) = 2, 'the owner sees every invoice';
   assert (select count(*) from payouts) = 2, 'the owner sees every payout';
-  assert (select count(*) from lessons) = 2 and (select count(*) from attendance) = 2, 'the owner sees every lesson';
+  assert (select count(*) from lessons) = 3 and (select count(*) from attendance) = 3, 'the owner sees every lesson';
   assert pg_temp.affected('update payouts set status = ''paid'', paid_on = current_date') = 2, 'the owner pays teachers';
+  update enrollments set status = 'ended' where id = (select ana_enrollment from ids);
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+
+do $$
+begin
+  assert (select count(*) from students) = 0 and (select count(*) from guardians) = 0,
+    'once the enrollment ends, the teacher no longer sees the student or their health notes';
 end $$;
 
 \echo 'access_rules_test: OK'
