@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/profile_name.dart';
 import '../main.dart';
+import 'agenda_screen.dart';
 import 'catalog_screen.dart';
 import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
@@ -206,6 +207,8 @@ Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
 Widget _openSlots(BuildContext _) => const SlotsScreen();
+Widget _openAgendaAsOwner(BuildContext _) => const AgendaScreen(isOwner: true);
+Widget _openAgendaAsTeacher(BuildContext _) => const AgendaScreen(isOwner: false);
 Widget _openInvoices(BuildContext _) => const InvoicesScreen();
 Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
 Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
@@ -215,7 +218,7 @@ const _ownerMenu = [
   MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
   MenuItem(Icons.schedule, 'Horários', _openSlots),
-  MenuItem(Icons.calendar_month, 'Agenda'),
+  MenuItem(Icons.calendar_month, 'Agenda', _openAgendaAsOwner),
   MenuItem(Icons.attach_money, 'Mensalidades', _openInvoices),
   MenuItem(Icons.payments, 'Repasses aos professores'),
   MenuItem(Icons.school, 'Professores', _openTeachers),
@@ -224,7 +227,7 @@ const _ownerMenu = [
 
 const _teacherMenu = [
   MenuItem(Icons.today, 'Minhas aulas de hoje'),
-  MenuItem(Icons.calendar_month, 'Minha agenda'),
+  MenuItem(Icons.calendar_month, 'Minha agenda', _openAgendaAsTeacher),
   MenuItem(Icons.people, 'Meus alunos', _openStudentsAsTeacher),
   MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
 ];

@@ -9,15 +9,30 @@ typedef SlotFormOptions = List<List<Map<String, dynamic>>>;
 
 const slotSelect =
     '*, teacher:teachers(name), room:rooms(name), '
-    'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name)))';
+    'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name), instrument:instruments(name)))';
 
 /// Pops with the saved slot (as [slotSelect] returns it), or null when nothing was saved.
 class SlotFormScreen extends StatefulWidget {
-  const SlotFormScreen({super.key, this.slot, this.teacherId, this.loadOptions});
+  const SlotFormScreen({
+    super.key,
+    this.slot,
+    this.teacherId,
+    this.initialTeacherId,
+    this.initialRoomId,
+    this.initialWeekday,
+    this.initialStartTime,
+    this.loadOptions,
+  });
   final Map<String, dynamic>? slot;
 
   /// Teacher of a new slot created from the enrollment form; it can't be changed there.
   final int? teacherId;
+
+  /// Starting values for a new slot, e.g. from a free cell of the agenda; all can be changed.
+  final int? initialTeacherId;
+  final int? initialRoomId;
+  final int? initialWeekday;
+  final String? initialStartTime;
 
   /// Teachers and rooms, in that order. Tests pass fakes here.
   final Future<SlotFormOptions> Function()? loadOptions;
@@ -29,10 +44,10 @@ class SlotFormScreen extends StatefulWidget {
 class _SlotFormScreenState extends State<SlotFormScreen> {
   final _form = GlobalKey<FormState>();
   late final Future<SlotFormOptions> _options;
-  late int? _teacherId = widget.slot?['teacher_id'] ?? widget.teacherId;
-  late int? _roomId = widget.slot?['room_id'];
-  late int? _weekday = widget.slot?['weekday'];
-  late String? _startTime = widget.slot == null ? null : formatDbTime(widget.slot!['start_time']);
+  late int? _teacherId = widget.slot?['teacher_id'] ?? widget.teacherId ?? widget.initialTeacherId;
+  late int? _roomId = widget.slot?['room_id'] ?? widget.initialRoomId;
+  late int? _weekday = widget.slot?['weekday'] ?? widget.initialWeekday;
+  late String? _startTime = widget.slot == null ? widget.initialStartTime : formatDbTime(widget.slot!['start_time']);
   late String _kind = widget.slot?['kind'] ?? 'individual';
   late final _capacity = TextEditingController(
     text: widget.slot?['kind'] == 'group' ? '${widget.slot!['capacity']}' : '4',

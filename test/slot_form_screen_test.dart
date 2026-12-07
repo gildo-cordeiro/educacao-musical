@@ -73,4 +73,22 @@ void main() {
     expect(find.widgetWithText(TextFormField, '3'), findsOneWidget);
     expect(find.text('Horário ativo'), findsOneWidget);
   });
+
+  testWidgets('a new slot from the agenda starts with its day, time and teacher, all editable', (tester) async {
+    await _pump(
+      tester,
+      SlotFormScreen(
+        initialTeacherId: 2,
+        initialWeekday: 4,
+        initialStartTime: '10:00',
+        loadOptions: () async => _options,
+      ),
+    );
+    expect(find.text('Novo horário'), findsOneWidget);
+    final teacher = find.widgetWithText(DropdownButtonFormField<int>, 'Beto');
+    expect(tester.widget<DropdownButtonFormField<int>>(teacher).onChanged, isNotNull);
+    expect(find.text('Quinta'), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text('Horário ativo'), findsNothing);
+  });
 }
