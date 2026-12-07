@@ -106,7 +106,7 @@ begin
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
-       'mark_payouts_paid', 'undo_payout_payment');
+       'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
@@ -128,6 +128,8 @@ begin
     'anon cannot read the teacher views';
   assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
   assert pg_temp.denied('select mark_payouts_paid(array[1], current_date)'), 'anon cannot pay teachers';
+  assert pg_temp.denied('select schedule_makeup(1, 1, current_date, ''10:00'', 1)')
+     and pg_temp.denied('select unschedule_makeup(1, 1)'), 'anon cannot schedule make-ups';
 end $$;
 
 set role authenticated;
@@ -194,7 +196,11 @@ begin
     'a teacher marks attendance in their own lesson';
   assert pg_temp.affected(format('update attendance set status = ''present'' where lesson_id = %s', v.beto_lesson)) = 0,
     'a teacher cannot mark attendance in another teacher''s lesson';
-  -- Lessons and their students come from generate_lessons (ADR 0021); make-ups arrive in #15.
+  -- Lessons and their students come from generate_lessons (ADR 0021), make-ups from schedule_makeup (ADR 0023).
+  assert pg_temp.error_of(format('select schedule_makeup(%s, %s, school_today() + 1, ''10:00'', 1)', v.beto_lesson, v.duda))
+    = 'Aula não encontrada.', 'a teacher cannot schedule a make-up for another teacher''s lesson';
+  assert pg_temp.error_of(format('select unschedule_makeup(%s, %s)', v.beto_lesson, v.duda)) = 'Aula não encontrada.',
+    'a teacher cannot undo another teacher''s make-up';
   assert pg_temp.denied(format(
     'insert into lessons (slot_id, date, teacher_id, room_id, start_time) values (null, ''2026-12-14'', %s, 1, ''10:00'')',
     v.ana)), 'a teacher cannot add lessons, even their own';

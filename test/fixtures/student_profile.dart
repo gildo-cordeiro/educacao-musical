@@ -16,12 +16,13 @@ Map<String, dynamic> enrollment(String instrument, String status, {String start 
   ],
 };
 
-Map<String, dynamic> attendance(String date, String? status, {String? report}) => {
+Map<String, dynamic> attendance(String date, String? status, {String? report, int? makeupFor}) => {
   'status': status,
   'note': null,
   'lesson': {
     'date': date,
     'report': report,
+    'makeup_for_id': makeupFor,
     'teacher': {'name': 'Ana'},
   },
 };
@@ -41,7 +42,8 @@ StudentProfile studentProfile({bool withInvoices = true}) => StudentProfile(
   enrollments: [enrollment('Violão', 'ended', start: '2025-02-01'), enrollment('Teclado', 'active')],
   attendance: [
     attendance('2026-11-02', 'present'),
-    attendance('2026-11-09', 'absent'),
+    attendance('2026-11-09', 'absent_makeup'),
+    attendance('2026-11-11', 'present', makeupFor: 2),
     attendance('2026-11-16', 'present', report: 'Escala de dó maior'),
   ],
   invoices: withInvoices

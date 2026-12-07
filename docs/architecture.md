@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database and network errors in Portuguese: our own `raise exception` messages pass through, known constraints and SQLSTATE codes are translated, anything else gets a generic message and is printed to the debug log), `LoadError` (load failure with a retry button), `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked, make-up labels and whether a make-up can still be moved; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -72,6 +72,8 @@ for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when
 or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
 (`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
 `save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
+Under a saved "Falta com reposição" the screen offers *Agendar reposição* (`makeup_form_screen.dart`: date, time, room), then
+shows the make-up with *Remarcar* and *Desmarcar* until something is recorded on it. The make-up is a lesson of its own on that day, labelled "Reposição da aula de …" ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md)).
 
 *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
@@ -136,10 +138,17 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     only the owner cancels lessons and marks `holidays`.
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
-    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled` and
-    `makeup` stay as they are. A student who isn't in the lesson is refused.
+    `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled`
+    stays as it is. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
+- **Make-up lessons** ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md), migration 0018):
+  - `schedule_makeup(lesson, student, date, start, room)` creates, or moves, the make-up of a saved `absent_makeup`: a lesson with no
+    slot, `makeup_for_id` = the missed lesson, the same teacher and length, and that one student. Only the missed lesson's teacher
+    or the owner; not in the past or before the missed lesson ends, not on a holiday, not when the teacher, student or room is
+    taken (`lesson_time_taken` checks the day's lessons and the weekly slots).
+  - `unschedule_makeup(lesson, student)` deletes it; both refuse once the make-up has a mark or a report. An absence with a live
+    make-up keeps its `absent_makeup` (`trg_check_makeup_absence`); a cancelled make-up doesn't count.
 - **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
   `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
   machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always

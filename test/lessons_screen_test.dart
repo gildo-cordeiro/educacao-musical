@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Map<String, dynamic> _lesson(String time, String teacher, String room, List<String> students,
-        {String status = 'scheduled'}) =>
+        {String status = 'scheduled', String? makeupFor}) =>
     {
+      'makeup_for': makeupFor == null ? null : {'date': makeupFor},
       'id': time.hashCode,
       'date': '2026-12-07',
       'start_time': time,
@@ -30,6 +31,7 @@ void main() {
             lessons: [
               _lesson('14:00:00', 'Ana', 'Sala 1', ['Bia']),
               _lesson('18:00:00', 'Beto', 'Sala 2', ['Caio', 'Duda'], status: 'cancelled'),
+              _lesson('19:00:00', 'Ana', 'Sala 3', ['Caio'], makeupFor: '2026-11-30'),
             ],
             holiday: holiday,
           );
@@ -49,13 +51,14 @@ void main() {
     expect(find.text('Beto\nCaio, Duda'), findsOneWidget);
     expect(find.text('Cancelada'), findsOneWidget);
     expect(find.text('Marcar feriado'), findsOneWidget);
-    expect(find.byTooltip('Opções da aula'), findsNWidgets(2));
+    expect(find.byTooltip('Opções da aula'), findsNWidgets(3));
   });
 
   testWidgets('teacher sees no teacher name nor owner actions', (tester) async {
     await pumpScreen(tester, isOwner: false);
     expect(find.text('Minhas aulas'), findsOneWidget);
     expect(find.text('Bia'), findsOneWidget);
+    expect(find.text('Reposição da aula de 30/11/2026\nCaio'), findsOneWidget);
     expect(find.text('Marcar feriado'), findsNothing);
     expect(find.byTooltip('Opções da aula'), findsNothing);
   });
@@ -78,7 +81,7 @@ void main() {
     await pumpScreen(tester, isOwner: true, holiday: {'date': '2026-12-07', 'name': 'Natal antecipado'});
     expect(find.text('Feriado: Natal antecipado'), findsOneWidget);
     expect(find.text('Desmarcar'), findsOneWidget);
-    expect(find.text('Feriado'), findsOneWidget);
+    expect(find.text('Feriado'), findsNWidgets(2));
     expect(find.text('Cancelada'), findsOneWidget);
   });
 

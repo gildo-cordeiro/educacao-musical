@@ -29,8 +29,10 @@ void main() {
     expect(find.text('Encerrada'), findsOneWidget);
     expect(find.textContaining('Segunda 14:30, Quarta 14:00'), findsNWidgets(2));
     expect(find.textContaining('${formatCurrency(120)} · vence dia 10'), findsNWidgets(2));
-    expect(find.text('2 presença(s) · 1 falta(s)'), findsOneWidget);
+    expect(find.text('3 presença(s) · 1 falta(s)'), findsOneWidget);
     expect(find.text('16/11/2026 · Presente'), findsOneWidget);
+    expect(find.text('Com Ana\nEscala de dó maior'), findsOneWidget);
+    expect(find.text('Reposição com Ana'), findsOneWidget);
     expect(find.textContaining('Escala de dó maior'), findsOneWidget);
     expect(find.text('Mensalidades'), findsOneWidget);
     expect(find.text('1 atrasada(s), total de ${formatCurrency(120)}'), findsOneWidget);
