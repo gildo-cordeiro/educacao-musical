@@ -13,3 +13,19 @@ String formatDecimalInput(num value) => value.toStringAsFixed(2).replaceAll('.',
 num? parseDecimal(String? text) => num.tryParse((text ?? '').trim().replaceAll(',', '.'));
 
 String formatDateTime(DateTime d) => '${shortDateFormat.format(d)} às ${timeFormat.format(d)}';
+
+const _monthNames = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+String monthName(DateTime month) => _monthNames[month.month - 1];
+
+String formatMonth(DateTime month) {
+  final name = monthName(month);
+  return '${name[0].toUpperCase()}${name.substring(1)} de ${month.year}';
+}
+
+DateTime monthStart(DateTime d) => DateTime(d.year, d.month);
+
+DateTime addMonths(DateTime month, int months) => DateTime(month.year, month.month + months);

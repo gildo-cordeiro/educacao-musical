@@ -64,6 +64,7 @@ void main() {
       expect(contrast(scheme.onSurface, card), greaterThanOrEqualTo(4.5));
       expect(contrast(scheme.onSurfaceVariant, card), greaterThanOrEqualTo(4.5));
       expect(contrast(scheme.primary, card), greaterThanOrEqualTo(4.5));
+      expect(contrast(scheme.error, card), greaterThanOrEqualTo(4.5));
     }
   });
 
