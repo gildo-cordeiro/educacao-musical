@@ -6,13 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'fixtures/invoices.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, List<Map<String, dynamic>> invoices) async {
+  Future<void> pump(WidgetTester tester, List<Map<String, dynamic>> invoices,
+      {VoidCallback? onChanged, Future<bool> Function(Map<String, dynamic>)? undoPayment}) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,
-      home: Scaffold(body: InvoicesView(invoices: invoices)),
+      home: Scaffold(
+        body: InvoicesView(invoices: invoices, onChanged: onChanged ?? () {}, undoPayment: undoPayment),
+      ),
     ));
   }
 
@@ -55,5 +58,33 @@ void main() {
   testWidgets('empty month', (tester) async {
     await pump(tester, []);
     expect(find.text('Nenhuma mensalidade neste mês.'), findsOneWidget);
+  });
+
+  testWidgets('paid invoices show how they were paid; open ones can be paid', (tester) async {
+    await pump(tester, invoices);
+    expect(find.textContaining('Paga em 05/03/2027 · Pix', findRichText: true), findsOneWidget);
+    expect(find.byTooltip('Dar baixa'), findsNWidgets(2));
+    expect(find.byTooltip('Desfazer pagamento'), findsOneWidget);
+
+    await tester.tap(find.text('Caio · Violão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dar baixa'), findsOneWidget);
+  });
+
+  testWidgets('undoing asks first and tells when the payout was kept', (tester) async {
+    var changed = 0;
+    await pump(tester, invoices, onChanged: () => changed++, undoPayment: (_) async => true);
+    await tester.tap(find.byTooltip('Desfazer pagamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(changed, 0);
+
+    await tester.tap(find.byTooltip('Desfazer pagamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desfazer'));
+    await tester.pumpAndSettle();
+    expect(changed, 1);
+    expect(find.textContaining('foi mantido'), findsOneWidget);
   });
 }

@@ -9,6 +9,13 @@ const invoiceStatusLabels = {
   'paid': 'Paga',
 };
 
+/// Values of the `payment_method` enum, in the order the payment dialog shows them.
+const paymentMethodLabels = {
+  'pix': 'Pix',
+  'cash': 'Dinheiro',
+  'card': 'Cartão',
+};
+
 class MonthTotals {
   const MonthTotals({required this.expected, required this.received});
   final num expected;
@@ -78,4 +85,22 @@ String reminderMessage(Map<String, dynamic> invoice) {
           'Se já pagou, por favor desconsidere.'
       : 'Passando para lembrar que $what, vence em $due.';
   return 'Olá, ${contact.name}! Aqui é da escola de música. $body';
+}
+
+/// "Paga em 05/03/2027 · Cartão (taxa R$ 3,50)" for a paid invoice.
+String paymentSummary(Map<String, dynamic> invoice) {
+  final paidOn = shortDateFormat.format(DateTime.parse(invoice['paid_on']));
+  final method = paymentMethodLabels[invoice['payment_method']] ?? '';
+  final fee = (invoice['card_fee'] as num?) ?? 0;
+  final feeText = fee > 0 ? ' (taxa ${formatCurrency(fee)})' : '';
+  return 'Paga em $paidOn · $method$feeText';
+}
+
+/// Validates the card machine fee typed in reais; empty means no fee.
+String? cardFeeError(String? text, num amount) {
+  if ((text ?? '').trim().isEmpty) return null;
+  final fee = parseDecimal(text);
+  if (fee == null || fee < 0) return 'Informe um valor válido';
+  if (fee >= amount) return 'A taxa precisa ser menor que a mensalidade';
+  return null;
 }

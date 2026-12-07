@@ -1,4 +1,5 @@
 import 'package:escola_musica/domain/invoices.dart';
+import 'package:escola_musica/formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/invoices.dart';
@@ -56,5 +57,19 @@ void main() {
     expect(message, startsWith('Olá, Rita!'));
     expect(message, contains('a mensalidade de Ana de Violão'));
     expect(message, contains('venceu em 10/03/2027 e ainda está em aberto'));
+  });
+
+  test('paymentSummary shows date, method and the card fee only when there is one', () {
+    expect(paymentSummary(invoice('Ana', 'paid')), 'Paga em 05/03/2027 · Pix');
+    expect(paymentSummary(invoice('Ana', 'paid', paymentMethod: 'card', cardFee: 3.5)),
+        'Paga em 05/03/2027 · Cartão (taxa ${formatCurrency(3.5)})');
+  });
+
+  test('cardFeeError accepts empty or a fee below the amount', () {
+    expect(cardFeeError('', 150), isNull);
+    expect(cardFeeError('4,99', 150), isNull);
+    expect(cardFeeError('abc', 150), 'Informe um valor válido');
+    expect(cardFeeError('-1', 150), 'Informe um valor válido');
+    expect(cardFeeError('150', 150), 'A taxa precisa ser menor que a mensalidade');
   });
 }
