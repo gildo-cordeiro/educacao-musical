@@ -70,6 +70,7 @@ void main() {
     expect(cardFeeError('4,99', 150), isNull);
     expect(cardFeeError('abc', 150), 'Informe um valor válido');
     expect(cardFeeError('-1', 150), 'Informe um valor válido');
+    expect(cardFeeError('4,999', 150), 'Informe um valor válido');
     expect(cardFeeError('150', 150), 'A taxa precisa ser menor que a mensalidade');
   });
 }

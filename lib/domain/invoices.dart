@@ -100,7 +100,7 @@ String paymentSummary(Map<String, dynamic> invoice) {
 String? cardFeeError(String? text, num amount) {
   if ((text ?? '').trim().isEmpty) return null;
   final fee = parseDecimal(text);
-  if (fee == null || fee < 0) return 'Informe um valor válido';
+  if (fee == null || fee < 0 || (fee * 100).round() != fee * 100) return 'Informe um valor válido';
   if (fee >= amount) return 'A taxa precisa ser menor que a mensalidade';
   return null;
 }

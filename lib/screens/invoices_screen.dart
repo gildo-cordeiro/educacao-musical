@@ -98,11 +98,20 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
 /// Totals, filters and the list for one month's invoices.
 class InvoicesView extends StatefulWidget {
-  const InvoicesView({super.key, required this.invoices, required this.onChanged, this.undoPayment});
+  const InvoicesView({
+    super.key,
+    required this.invoices,
+    required this.onChanged,
+    this.savePayment,
+    this.undoPayment,
+  });
   final List<Map<String, dynamic>> invoices;
 
   /// Called after a payment is recorded or undone, so the month is loaded again.
   final VoidCallback onChanged;
+
+  /// Passed to [RecordPaymentDialog]; replaced in tests.
+  final SavePayment? savePayment;
 
   /// Defaults to the `undo_payment` SQL function, which answers whether the payout was kept; replaced in tests.
   final Future<bool> Function(Map<String, dynamic> invoice)? undoPayment;
@@ -129,7 +138,7 @@ class _InvoicesViewState extends State<InvoicesView> {
   Future<void> _recordPayment(Map<String, dynamic> invoice) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => RecordPaymentDialog(invoice: invoice),
+      builder: (_) => RecordPaymentDialog(invoice: invoice, save: widget.savePayment),
     );
     if (saved == true) widget.onChanged();
   }

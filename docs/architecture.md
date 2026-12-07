@@ -106,10 +106,11 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
   `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
-  machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). `undo_payment(invoice)` reopens it.
+  machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always
+  has a date and method (`invoices_paid_details`). `undo_payment(invoice)` reopens it.
   Only open invoices can be paid and only paid ones undone; to fix a payment, undo it and record it again.
-- **Payouts**: marking an invoice as paid creates the teacher's payout (trigger `trg_create_payout`, 50% by default,
-  on the full amount before the card fee); undoing removes it if not yet paid to the teacher. A payout already paid is
+- **Payouts**: marking an invoice as paid creates the teacher's payout (trigger `trg_create_payout`, at the teacher's
+  `payout_percentage`, 50% by default, on the full amount before the card fee, still to be confirmed by the owner); undoing removes it if not yet paid to the teacher. A payout already paid is
   kept, `undo_payment` returns true, and the screen says so.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
