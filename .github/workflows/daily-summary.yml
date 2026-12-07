@@ -1,0 +1,39 @@
+name: Daily summary
+
+# Every morning, asks the push-notifications Edge Function to send the owner's money summary (ADR 0030).
+# GitHub may start scheduled runs some minutes late.
+on:
+  schedule:
+    - cron: '0 11 * * *'  # 08:00 in Brasília (UTC-3, no daylight saving)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
+    steps:
+      # The secret key is read from Supabase with the token the other workflows already use, so it needs no secret of its own.
+      - name: Send the summary
+        shell: bash
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Missing the SUPABASE_ACCESS_TOKEN secret. See docs/migrations.md." >&2
+            exit 1
+          fi
+          key=$(curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/api-keys?reveal=true" \
+            | jq -r '([.[] | select(.type == "secret")][0].api_key) // ([.[] | select(.name == "service_role")][0].api_key) // empty') || true
+          if [ -z "$key" ]; then
+            echo "::error::Could not read the secret key from Supabase. See docs/notifications.md." >&2
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          curl -sS --fail-with-body -X POST "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/push-notifications" \
+            -H "Authorization: Bearer $key" -H "apikey: $key" -H 'Content-Type: application/json' \
+            -d '{"action":"daily"}' | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,65 @@
+# Web app (iPhone)
+
+The school's owner uses an iPhone, and the Android APK doesn't install there. The same Flutter app is also built for the web
+and published as a site. On the iPhone, Safari's **Adicionar à Tela de Início** turns it into an icon that opens full screen,
+like an installed app, with the school's logo. The decision is in [ADR 0029](adr/0029-web-app-on-cloudflare-pages.md).
+
+## How it works
+
+The workflow [.github/workflows/web-app.yml](../.github/workflows/web-app.yml) runs when a change to the app
+(`lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL and
+publishable key as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes;
+a newer merge cancels an older run. It can also be started by hand: **Actions > Web app > Run workflow** (on `main`).
+
+The address is `https://educacao-musical.pages.dev`. If Cloudflare already had a site with that name, it adds a few letters to
+the end: the run's summary and Cloudflare (**Workers & Pages > educacao-musical**) show the real address.
+
+GitHub Pages wasn't used because the repository is private, and GitHub Pages for private repositories needs a paid plan.
+
+## One-time setup
+
+Until these two secrets exist, the workflow skips publishing and shows a yellow warning on the run's page in **Actions**; nothing fails.
+Steps 1 to 4 can be done before or after this change is merged: if the secrets exist when it is merged, the site is published by itself.
+
+1. Create a free account at https://dash.cloudflare.com/sign-up and confirm the e-mail. No domain or card is needed.
+2. **Account ID**: after logging in, the browser's address starts with `https://dash.cloudflare.com/` followed by a
+   32-character code of letters and numbers: that code is the account ID. It is also on **Account home**, in the **⋯** menu
+   next to the account name, **Copy account ID**.
+3. **API token**: click the person icon (top right) > **My Profile > API Tokens > Create Token**. Under
+   **Custom token**, **Get started**:
+   - **Token name**: `github-escola-musica`
+   - **Permissions**: `Account` · `Cloudflare Pages` · `Edit`
+   - **Account Resources**: `Include` · your account (often named "<your e-mail>'s Account")
+
+   Leave the other fields as they are. **Continue to summary > Create Token**, and copy the token (it is shown only once).
+4. On GitHub, open the repository > **Settings > Secrets and variables > Actions > New repository secret**, twice:
+   - `CLOUDFLARE_API_TOKEN`: the token from step 3.
+   - `CLOUDFLARE_ACCOUNT_ID`: the code from step 2.
+
+   The `SUPABASE_PUBLISHABLE_KEY` secret from the APK ([android-apk.md](android-apk.md)) is reused.
+5. If the secrets were added after the merge: **Actions > Web app > Run workflow**, branch `main`. When it is green,
+   the address is in the run's summary.
+
+Nothing changes in Supabase. Logins use password or a typed code, never a link, so no redirect URL is needed, and Supabase
+and the `invite-teacher` function accept calls from any site. Keep **Allow new users to sign up** turned off
+([edge-functions.md](edge-functions.md#2-turn-off-public-sign-up-important)): the login page is now public.
+
+## Installing on the iPhone
+
+1. Open the address in **Safari**.
+2. Tap the **Share** button (square with an arrow), scroll down, tap **Adicionar à Tela de Início**, then **Adicionar**.
+3. Open it from the new **Educação Musical** icon and log in. The icon keeps its own login, separate from Safari.
+
+It also works in a computer's browser, and on Android as a site (teachers keep using the APK).
+
+## Updating
+
+After a merge into `main`, the site changes when the run finishes. On the iPhone, close the app (swipe it away in the app switcher)
+and open it again to load the new version. If the old version still shows, open it once more; as a last resort,
+remove the icon and add it again from Safari.
+
+## Differences from the Android app
+
+- WhatsApp buttons open WhatsApp, sometimes through a Safari page first.
+- Being a site, it needs internet to open (the Android app needs it too, to reach Supabase).
+- Notifications work only here, not in the APK yet: the owner's daily money summary ([notifications.md](notifications.md)).

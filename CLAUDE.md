@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Music school management app: Flutter (Android first, also web) + Supabase (PostgreSQL, Auth, RLS).
+Music school management app: Flutter (Android APK, and a web app for the owner's iPhone) + Supabase (PostgreSQL, Auth, RLS).
 Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
 
 ## Commands
@@ -25,7 +25,8 @@ flutter run -d chrome --dart-define-from-file=config.json
 - Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
   in `docs/migrations.md` is fine).
 - Edge Functions (`supabase/functions/`) are deployed by another Action on merge into `main` (ADR 0015, `docs/edge-functions.md`).
-  They hold the secret key: keep authorization in SQL functions called with the caller's token.
+  They hold the secret key: keep authorization in SQL functions called with the caller's token
+  (`push-notifications` also accepts the secret key itself, from the daily-summary workflow; ADR 0030, `docs/notifications.md`).
 
 ## Conventions
 
@@ -36,6 +37,7 @@ flutter run -d chrome --dart-define-from-file=config.json
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers, input masks for phone, CPF and money fields). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
+- The app also runs on the web (the owner's iPhone, ADR 0029): no `dart:io` in `lib/`.
 - Theme (ADRs 0012, 0016): one dark theme in `lib/theme.dart` with the logo's palette (gold, black, white/silver).
   Only that file defines colors; screens use `Theme.of(context).colorScheme`, never `Color(...)`, `Colors.*`
   or `BrandColors`. `test/theme_test.dart` checks contrast (AA); add a pair when a screen uses a new combination.
@@ -55,5 +57,6 @@ flutter run -d chrome --dart-define-from-file=config.json
 - Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
   He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
 - The APK is built in GitHub Actions, only when started by hand (`docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
+- The web app (the owner's iPhone) is published to Cloudflare Pages by an Action on merge into `main` (`docs/web-app.md`, ADR 0029).
 - Manual testing is on Chrome or a real phone (APK from GitHub Actions, or over USB). Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.

@@ -1,12 +1,15 @@
 {
+    "id": "./",
     "name": "Educação Musical",
     "short_name": "Educação Musical",
-    "start_url": ".",
+    "description": "Gestão da escola Educação Musical",
+    "lang": "pt-BR",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
+    "orientation": "portrait-primary",
     "background_color": "#0A0A0A",
     "theme_color": "#0A0A0A",
-    "description": "Gestão da escola Educação Musical",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

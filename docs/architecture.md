@@ -4,13 +4,13 @@
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
                                           ├─ Auth (password; owner by e-mail, teachers by phone)
                                           ├─ PostgreSQL (tables, rules, functions)
-                                          └─ Edge Function invite-teacher
+                                          └─ Edge Functions invite-teacher, push-notifications
 ```
 
 There is no custom server. The app talks directly to Supabase, and the database itself enforces
 who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
-The one exception is inviting a teacher, which needs Supabase's secret key and so runs in an Edge Function
-([ADR 0015](adr/0015-teacher-logins-by-invite.md)).
+The exceptions need Supabase's secret key and so run in Edge Functions: inviting a teacher
+([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)).
 
 ## Folders
 
@@ -20,17 +20,19 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database and network errors in Portuguese: our own `raise exception` messages pass through, known constraints and SQLSTATE codes are translated, anything else gets a generic message and is printed to the debug log), `LoadError` (load failure with a retry button), `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats and input masks: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts "70,5", "70.5" and "1.500,00"), `formatDecimalInput` ("1.500,00"), `formatPercentInput` ("12,5"), `formatPhone` / `formatStoredPhone` ("(84) 99999-0000"), `formatCpf` ("123.456.789-09"), `formatMoneyDigits`; for `inputFormatters`: `phoneInputFormatters`, `cpfInputFormatters`, `moneyInputFormatters` (typed from the cents), `digitsOnlyFormatters`, `decimalInputFormatter()`, `LoginInputFormatter` (e-mail or phone), `DigitMaskFormatter`. Phones and CPFs are saved as shown (formatted); code that needs digits uses `normalizePhone`. Also `formatDateTime`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page, inside a `SafeArea`, with transparent system bars (`appSystemUiStyle`): dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md), [ADR 0028](adr/0028-pages-edge-to-edge-with-safe-area.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked, make-up labels and whether a make-up can still be moved; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked, make-up labels and whether a make-up can still be moved; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder; `push_prompt.dart`: which notifications card the owner's home shows). |
+| `lib/push/` | Web Push in the browser (ADR 0030): `web_push.dart` turns notifications on and off and saves the subscription; `browser_push_web.dart` calls the browser, and `browser_push_stub.dart` stands in for it on Android. |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
-| `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`. Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
+| `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
-| `supabase/config.toml` | Minimal Supabase CLI config, only for pushing migrations. |
-| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)). |
+| `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |
+| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([web-app.md](web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
 | `test/` | Flutter unit and widget tests. |
-| `android/`, `ios/`, `web/` | Platform wrappers generated by Flutter. Rarely edited. |
+| `android/`, `ios/` | Platform wrappers generated by Flutter. Rarely edited. |
+| `web/` | The web app's page: `index.html` and `manifest.json` (installable on the iPhone), `flutter_bootstrap.js` (registers `sw.js`, CanvasKit served by the site), `sw.js` (shows push notifications, ADR 0030) and icons (ADR 0029). |
 | `docs/` | This documentation and the ADRs. |
 
 ## Login and roles
@@ -99,6 +101,7 @@ Attendance not marked yet (null status) is left out of the history, and each les
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
+- **Notifications** (ADR 0030, migration 0019): `push_subscriptions` has one row per browser, read only by its own login and written through `save_push_subscription` / `delete_push_subscription`. `push_keys` and `daily_summary_runs` have no policies: only the secret key reads them. `daily_notifications()` runs only for the secret key, opens the month with `generate_invoices`, and hands out at most one summary a day, once an owner has a phone saved.
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
   blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes);
