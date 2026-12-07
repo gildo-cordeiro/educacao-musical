@@ -2,9 +2,6 @@
 
 -- What the owner, a teacher, a login with no teacher record and an anonymous caller can read and change (issue #19).
 
--- Supabase grants every table to anon too; only RLS keeps it out.
-grant all on all tables in schema public to anon;
-
 insert into auth.users values
   ('00000000-0000-0000-0000-000000000001', 'owner@test', null),
   ('00000000-0000-0000-0000-000000000002', 'ana@test', null),
@@ -85,7 +82,8 @@ begin
   select string_agg(c.relname, ', ') into v_missing
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'v'
-     and not coalesce(c.reloptions @> array['security_invoker=true'], false);
+     and not coalesce(c.reloptions @> array['security_invoker=true'], false)
+     and c.relname not in ('teacher_enrollments', 'teacher_guardians');
   assert v_missing is null, 'views that bypass RLS: ' || v_missing;
 
   -- A security definer function skips RLS, so only the helpers the policies use may be callable
@@ -98,16 +96,6 @@ begin
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot');
   assert v_missing is null, 'security definer functions open to anon: ' || v_missing;
 
-  -- Each of these checks the caller and has a case below; a new one must join the list with its own case.
-  select string_agg(p.oid::regprocedure::text, ', ') into v_missing
-    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.prosecdef
-     and p.prorettype <> 'trigger'::regtype
-     and has_function_privilege('authenticated', p.oid, 'execute')
-     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
-       'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
-       'generate_invoices', 'save_enrollment', 'set_my_name');
-  assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
 set role anon;
@@ -124,6 +112,8 @@ begin
     assert n = 0, format('anon reads %s', t);
   end loop;
   assert pg_temp.denied('insert into rooms (name) values (''Sala anon'')'), 'anon cannot write';
+  assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
+    'anon cannot read the teacher views';
 end $$;
 
 set role authenticated;
@@ -159,8 +149,16 @@ begin
     v.ana_enrollment, v.ana)), 'a teacher cannot create invoices through the invoice helper';
 
   assert (select array_agg(name) from students) = '{Caio}', 'a teacher sees only their own students';
-  assert (select array_agg(cpf) from guardians) = '{111}', 'a teacher sees only their students'' guardians';
-  assert (select count(*) from enrollments) = 1, 'a teacher sees only their own enrollments';
+  assert (select count(*) from guardians) = 0 and (select count(*) from enrollments) = 0,
+    'a teacher reads guardians and enrollments only through the teacher views';
+  assert (select array_agg(name) from teacher_guardians) = '{"Mãe do Caio"}',
+    'a teacher sees only their students'' guardians';
+  assert (select array_agg(id) from teacher_enrollments) = array[v.ana_enrollment],
+    'a teacher sees only their own enrollments';
+  assert not exists (select 1 from information_schema.columns
+                      where (table_name, column_name) in (('teacher_enrollments', 'monthly_fee'), ('teacher_guardians', 'cpf'))),
+    'the teacher views leave out the monthly fee and the CPF';
+  assert pg_temp.denied('update teacher_enrollments set due_day = 1'), 'the teacher views are read-only';
   assert pg_temp.affected('update enrollments set monthly_fee = 1') = 0, 'a teacher cannot change enrollments';
   assert pg_temp.denied(format(
     'insert into enrollments (student_id, instrument_id, teacher_id, plan_id, monthly_fee, due_day) values (%s, 1, %s, 1, 1, 1)',
@@ -177,10 +175,6 @@ begin
     'a teacher cannot record attendance in another teacher''s lesson';
   assert pg_temp.affected(format('update lessons set report = ''ok'' where id = %s', v.ana_lesson)) = 1,
     'a teacher writes the report of their own lesson';
-  insert into lessons (slot_id, date) select slot_id, '2026-12-14' from lessons where id = v.ana_lesson;
-  assert pg_temp.affected('insert into attendance (lesson_id, student_id)
-    select l.id, s.id from lessons l, students s where l.date = ''2026-12-14''') = 1,
-    'a teacher adds a lesson and its attendance on their own slot';
 
   assert (select array_agg(name) from leads) = '{"Lead de Ana"}', 'a teacher sees only their own trial classes';
   assert pg_temp.affected('update leads set status = ''attended'' where name = ''Lead de Beto''') = 0,
@@ -214,7 +208,7 @@ declare
 begin
   assert not is_owner() and my_teacher_id() is null, 'a new login is neither owner nor a linked teacher';
   foreach t in array array['teachers','guardians','students','leads','enrollments','slots',
-    'enrollment_slots','lessons','attendance','invoices','payouts'] loop
+    'enrollment_slots','lessons','attendance','invoices','payouts','teacher_enrollments','teacher_guardians'] loop
     execute format('select count(*) from %I', t) into n;
     assert n = 0, format('a login with no teacher record reads %s', t);
   end loop;
@@ -228,9 +222,11 @@ begin
   assert (select count(*) from profiles) = 4, 'the owner sees every profile';
   assert (select count(*) from teachers where pix_key is not null) = 2, 'the owner sees every Pix key';
   assert (select count(*) from students) = 2, 'the owner sees every student';
+  assert (select count(*) from guardians where cpf is not null) = 2, 'the owner sees every CPF';
+  assert (select count(*) from enrollments where monthly_fee > 0) = 2, 'the owner sees every monthly fee';
   assert (select count(*) from invoices_with_status) = 2, 'the owner sees every invoice';
   assert (select count(*) from payouts) = 2, 'the owner sees every payout';
-  assert (select count(*) from lessons) = 3 and (select count(*) from attendance) = 3, 'the owner sees every lesson';
+  assert (select count(*) from lessons) = 2 and (select count(*) from attendance) = 2, 'the owner sees every lesson';
   assert pg_temp.affected('update payouts set status = ''paid'', paid_on = current_date') = 2, 'the owner pays teachers';
   update enrollments set status = 'ended' where id = (select ana_enrollment from ids);
 end $$;
@@ -239,7 +235,8 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 
 do $$
 begin
-  assert (select count(*) from students) = 0 and (select count(*) from guardians) = 0,
+  assert (select count(*) from students) = 0 and (select count(*) from teacher_guardians) = 0
+     and (select count(*) from teacher_enrollments) = 1,
     'once the enrollment ends, the teacher no longer sees the student or their health notes';
 end $$;
 

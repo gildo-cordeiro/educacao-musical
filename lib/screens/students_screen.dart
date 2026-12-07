@@ -28,7 +28,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
     setState(() {
       _students = supabase
           .from('students')
-          .select('*, guardian:guardians(*)')
+          .select(widget.canEdit ? '*, guardian:guardians(*)' : '*, guardian:teacher_guardians(name, phone)')
           .order('name');
     });
   }
