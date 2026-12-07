@@ -22,7 +22,7 @@ const _enrollmentEmbeds =
 const _attendanceSelect = 'status, note, lesson:lessons!inner(date, report, slot:slots(teacher:teachers(name)))';
 const _invoiceSelect = '*, enrollment:enrollments!inner(student_id, instrument:instruments(name))';
 
-/// Everything about one student. RLS decides which rows a teacher sees; [isOwner] picks the columns and sections.
+/// Everything about one student. RLS and the teacher views decide which rows a teacher sees; [isOwner] picks the columns and sections.
 class StudentProfileScreen extends StatefulWidget {
   const StudentProfileScreen({super.key, required this.studentId, required this.isOwner});
   final int studentId;
@@ -117,7 +117,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
 class StudentProfile {
   const StudentProfile({required this.student, required this.enrollments, required this.attendance, this.invoices});
 
-  /// A `students` row with `guardian:guardians(*)`.
+  /// A `students` row with its guardian (`guardians` for the owner, `teacher_guardians` for teachers).
   final Map<String, dynamic> student;
   final List<Map<String, dynamic>> enrollments;
   final List<Map<String, dynamic>> attendance;
