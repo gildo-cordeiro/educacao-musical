@@ -66,7 +66,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
         ),
       ),
     );
-    if (saved != null) _reload();
+    if (saved != null && mounted) _reload();
   }
 
   void _showDetails(Map<String, dynamic> slot) {

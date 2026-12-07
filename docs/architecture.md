@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -65,6 +65,11 @@ The owner creates weekly slots under *Horários* (teacher, room, weekday, start 
 and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
 `save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
+
+*Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
+widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
+free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
+is the same grid with no filter and no editing: RLS already returns only their own slots.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
