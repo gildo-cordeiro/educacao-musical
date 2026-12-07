@@ -139,7 +139,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
             DeleteButton(
               what: 'o professor ${widget.teacher!['name']}',
               delete: deleteRow('teachers', widget.teacher!['id']),
-              inUseMessage: 'Este professor tem matrículas, horários, aulas ou repasses e não pode ser excluído. '
+              inUseMessage: 'Este professor tem matrículas, horários, aulas, repasses ou interessados e não pode ser excluído. '
                   'Marque como inativo.',
             ),
         ],

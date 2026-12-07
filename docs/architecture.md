@@ -22,11 +22,11 @@ The exceptions need Supabase's secret key and so run in Edge Functions: inviting
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page, inside a `SafeArea`, with transparent system bars (`appSystemUiStyle`): dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md), [ADR 0028](adr/0028-pages-edge-to-edge-with-safe-area.md)). |
 | `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text, payment summary and card fee check; `slots.dart`: slot order and free spots; `agenda.dart`: the agenda grid's hours and weekdays, and each slot's students, instruments and kind; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked, make-up labels and whether a make-up can still be moved; `payouts.dart`: payout totals and grouping by teacher; `student_profile.dart`: order and totals on the student profile; `age.dart`: age from the birth date; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder; `push_prompt.dart`: which notifications card the owner's home shows). |
 | `lib/push/` | Web Push in the browser (ADR 0030): `web_push.dart` turns notifications on and off and saves the subscription; `browser_push_web.dart` calls the browser, and `browser_push_stub.dart` stands in for it on Android. |
-| `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
+| `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). Shared screen widgets live here too (e.g. `delete_button.dart`, the edit screens' *Excluir* action, and `invite_code_dialog.dart`). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
-| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. |
+| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |
 | `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([web-app.md](web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
@@ -102,13 +102,21 @@ Attendance not marked yet (null status) is left out of the history, and each les
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 
+- **Deleting** ([ADR 0032](adr/0032-delete-only-without-history.md), migration 0021): only the owner deletes (RLS).
+  `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a
+  student with a paid invoice, a payout, a marked attendance, or a lead pointing to them; `block_teacher_delete` refuses
+  a teacher with a login. A deleted student's guardian goes too when no other student has them (`delete_orphan_guardian`).
+  Deleting a slot first removes its untouched lessons (`clear_untouched_lessons_of_slot`); a slot with students is still
+  refused by `trg_check_slot_change`. Anything else in use is refused by its foreign key, and the app shows the screen's
+  own message (`lib/screens/delete_button.dart`). A new table that references `students` or `enrollments` with
+  `on delete cascade` must be checked against these triggers.
 - **Notifications** (ADR 0030, migration 0019): `push_subscriptions` has one row per browser, read only by its own login and written through `save_push_subscription` / `delete_push_subscription`. `push_keys` and `daily_summary_runs` have no policies: only the secret key reads them. `daily_notifications()` runs only for the secret key, opens the month with `generate_invoices`, and hands out at most one summary a day, once an owner has a phone saved.
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
   blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes);
   plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
   `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
-  There is no delete in the app, because enrollments, slots and leads point to these rows.
+  The owner can delete one from its edit screen; one still in use is refused by its foreign keys (ADR 0032).
 - **No double booking**: the same room or teacher cannot have overlapping active weekly slots
   (`slots_room_conflict`, `slots_teacher_conflict`).
 - **Slots and enrollments** ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), migration 0009):
