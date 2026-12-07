@@ -32,8 +32,8 @@ class AttendanceSummary {
 }
 
 AttendanceSummary attendanceSummary(List<Map<String, dynamic>> attendance) {
-  int count(bool Function(String) test) => attendance.where((a) => test(a['status'])).length;
-  return AttendanceSummary(present: count((s) => s == 'present'), absent: count((s) => s.startsWith('absent')));
+  int count(bool Function(String?) test) => attendance.where((a) => test(a['status'])).length;
+  return AttendanceSummary(present: count((s) => s == 'present'), absent: count((s) => s?.startsWith('absent') ?? false));
 }
 
 /// What the student owes now: invoices of `invoices_with_status` whose `computed_status` is overdue.
