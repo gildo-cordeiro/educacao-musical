@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/age.dart';
+import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
-import 'students_screen.dart';
 
 /// Pops the saved student's id.
 class StudentFormScreen extends StatefulWidget {
@@ -138,7 +139,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               leading: const Icon(Icons.cake),
               title: Text(_birthDate == null
                   ? 'Data de nascimento'
-                  : '${dateFormat.format(_birthDate!)} (${ageFrom(_birthDate!)} anos)'),
+                  : '${shortDateFormat.format(_birthDate!)} (${ageFrom(_birthDate!)} anos)'),
               trailing: const Icon(Icons.edit_calendar),
               onTap: _pickBirthDate,
             ),

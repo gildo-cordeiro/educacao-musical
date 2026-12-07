@@ -1,6 +1,6 @@
 # 0004. Authorization with Row Level Security
 
-- Status: Accepted; teacher access to `teachers` amended by 0009
+- Status: Accepted; teacher access to `teachers` amended by 0009; enrollments and guardians by 0024
 - Date: 2026-12-06
 
 ## Context

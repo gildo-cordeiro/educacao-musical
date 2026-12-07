@@ -43,3 +43,10 @@ String formatMonth(DateTime month) {
 DateTime monthStart(DateTime d) => DateTime(d.year, d.month);
 
 DateTime addMonths(DateTime month, int months) => DateTime(month.year, month.month + months);
+
+DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Dart counts Monday as 1 and Sunday as 7; `slots.weekday` counts Sunday as 0.
+String weekdayOf(DateTime d) => weekdayName(d.weekday % 7);
+
+String formatLongDate(DateTime d) => '${d.day} de ${monthName(d)} de ${d.year}';
