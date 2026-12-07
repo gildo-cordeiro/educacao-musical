@@ -9,11 +9,11 @@ import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
 
-// Teachers get only the columns the layout shows them, leaving out fees and the guardian's CPF.
+// Teachers read the views without fees and the guardian's CPF (ADR 0024).
 const _ownerStudentSelect = '*, guardian:guardians(*)';
 const _teacherStudentSelect =
     'id, name, birth_date, phone, instagram, special_needs, active, '
-    'guardian:guardians(name, phone)';
+    'guardian:teacher_guardians(name, phone)';
 const _ownerEnrollmentFields = '*';
 const _teacherEnrollmentFields = 'status, start_date';
 const _enrollmentEmbeds =
@@ -58,7 +58,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     final (student, enrollments, attendance, invoiceRows) = await (
       supabase.from('students').select(owner ? _ownerStudentSelect : _teacherStudentSelect).eq('id', id).single(),
       supabase
-          .from('enrollments')
+          .from(owner ? 'enrollments' : 'teacher_enrollments')
           .select((owner ? _ownerEnrollmentFields : _teacherEnrollmentFields) + _enrollmentEmbeds)
           .eq('student_id', id),
       supabase.from('attendance').select(_attendanceSelect).eq('student_id', id),
