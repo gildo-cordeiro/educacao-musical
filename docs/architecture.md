@@ -18,9 +18,9 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 |------|------------|
 | `lib/main.dart` | Starts the app, connects to Supabase, shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
-| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
+| `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `lessons.dart`: day labels, lesson times, students and status; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -50,7 +50,8 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
-→ `lessons` (one class on a date, with the teacher's report) → `attendance` (per student).
+→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report)
+→ `attendance` (the lesson's students, with their attendance once marked). `holidays` lists the dates the owner marked as holidays.
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
 
@@ -65,6 +66,10 @@ The owner creates weekly slots under *Horários* (teacher, room, weekday, start 
 and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
 `save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
+
+Lessons are created from the slots when a day is opened (*Aulas do dia* for the owner, *Minhas aulas* and the home screen
+for teachers), by `generate_lessons` ([ADR 0018](adr/0018-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
+or mark the day as a holiday, when its lessons count as given.
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
@@ -104,6 +109,14 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   - Editing an enrollment (trigger `trg_sync_open_invoices`) updates its open invoices from the current month on:
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
+- **Lessons** ([ADR 0018](adr/0018-lessons-generated-when-a-day-is-opened.md), migration 0011):
+  - `generate_lessons('2026-12-07')` creates the day's lessons for active slots with students on that date, with those students as
+    unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
+    removes unmarked ones who left and drops lessons left empty. Past days keep their students.
+  - Moving a slot (day, time, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),
+    which the next opening recreates.
+  - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
+    only the owner cancels lessons and marks `holidays`.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
