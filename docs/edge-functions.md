@@ -1,24 +1,32 @@
 # Edge Functions and teacher invites
 
 An Edge Function is a small piece of server code that runs on Supabase. The app has one,
-[`invite-teacher`](../supabase/functions/invite-teacher/index.ts), which creates a teacher's login and e-mails
-them an invite ([ADR 0015](adr/0015-teacher-logins-by-invite.md)). It needs Supabase's secret key, which must never be in the app.
+[`invite-teacher`](../supabase/functions/invite-teacher/index.ts), which creates a teacher's login and returns an invite code
+that the owner sends by WhatsApp ([ADR 0015](adr/0015-teacher-logins-by-invite.md)). It needs Supabase's secret key,
+which must never be in the app. No e-mail is sent, so Supabase needs no e-mail (SMTP) setup.
 
 ## How an invite works
 
-1. The owner opens **Professores**, taps the teacher (or **Novo professor**), fills **E-mail para entrar no app** and saves.
-2. The function checks in the database that the caller is the owner and the e-mail isn't another teacher's,
-   creates the login and links it to the teacher. The list shows "(convite pendente)" next to the e-mail.
-3. The teacher gets an e-mail. **They need the app installed on their Android phone first**
-   ([android-apk.md](android-apk.md)). Tapping the link on that phone opens the app, which asks them to create a password.
-   The link does nothing on a computer.
-4. From then on the teacher logs in with e-mail and password, and the list shows only the e-mail.
+1. The owner opens **Professores**, taps the teacher (or **Novo professor**), fills **Celular / WhatsApp** and saves.
+   Teachers log in with that phone. Supabase logins need an e-mail, so the app turns the phone into one that is never mailed
+   (`5584999990000@tel.invalid`, `lib/domain/phone.dart`). The owner keeps logging in with a real e-mail.
+2. The function checks in the database that the caller is the owner and the phone isn't another teacher's,
+   creates the login, links it to the teacher and returns a one-time code. The list shows "Convite pendente".
+3. The app shows **Convite pronto**: **Enviar pelo WhatsApp** opens a chat with the phone on the teacher's form and a ready
+   message with the steps and the code; **Copiar mensagem** copies it to paste anywhere
+   (the only option when the form has no phone).
+4. The teacher installs the app ([android-apk.md](android-apk.md)), taps **Recebi um convite** on the login screen,
+   types the phone and the code, and creates a password.
+5. From then on the teacher logs in with phone and password (field **E-mail ou celular**), and the list shows "Com login no app".
 
-If the link expired or got lost, open the teacher and tap **Reenviar convite**. If the teacher opened the link but
-never created the password, resending sends a login link instead (the *Reset password* e-mail), which leads to the
-same password screen. If the e-mail was mistyped,
-correct it and save: the new address gets the invite and the old, unaccepted one is deleted.
-If the e-mail already has a login (for example the owner, who also teaches), it is linked without sending an e-mail.
+It is a code and not a link because WhatsApp opens links to show a preview, which would use up a one-time link
+before the teacher taps it.
+
+The code logs the teacher in once, like a temporary password, so send it only to them. It is not saved anywhere;
+if it expired or got lost, open the teacher and tap **Gerar novo convite** (this also works if the teacher used the code
+but never created the password). If the phone was mistyped, correct it and save: the new phone gets a code and the old, unaccepted login is deleted.
+Changing the phone of a teacher who already logs in keeps their login and password, now with the new number.
+A teacher who already logs in with a real e-mail (made in the dashboard before this change) keeps it.
 
 ## How it reaches Supabase
 
@@ -47,69 +55,27 @@ and replace the secret's value on GitHub.
 The app has no sign-up screen, but Supabase would still accept a sign-up from anyone who knows the project's address,
 and someone could create a login with a teacher's e-mail before the invite. Invites keep working with this off.
 
-### 3. Allow the app's link
+### 3. Code lifetime and length
 
-**Authentication > URL Configuration > Redirect URLs > Add URL**, add `educacaomusical://convite`, save.
-Without it, the invite link opens Supabase's default site instead of the app.
+**Authentication > Sign In / Providers > Email** (menu names vary a little):
+- **Email OTP Expiration**: `86400` (24 hours, the maximum). It is how long an invite code works; the default 1 hour is
+  too short for a teacher who reads messages later.
+- **Email OTP Length** (optional, recommended): `8`, so a code is much harder to guess than the default 6 digits.
+  The app accepts either.
 
-### 4. Give the link more time
+Save. The redirect URL `educacaomusical://convite` added earlier is no longer used; it can stay or be removed.
 
-**Authentication > Providers > Email > Email OTP Expiration** (or **Authentication > Sign In / Providers**):
-set `86400` (24 hours, the maximum) and save. The default is 1 hour, too short for a teacher who reads e-mail later.
-
-### 5. Send e-mails from your own account (SMTP)
-
-Supabase's built-in e-mail only delivers to members of your Supabase team, at most 2 per hour,
-so teachers would never get the invite. Use a Gmail account instead (preferably the school's), or Brevo (below):
-
-1. In that Google account, turn on **2-Step Verification**, then create an app password at
-   https://myaccount.google.com/apppasswords (name it `supabase`). Copy the 16 letters.
-2. In Supabase: **Authentication > Emails > SMTP Settings**, turn on **Enable custom SMTP** and fill in:
-   - Sender email: the Gmail address. Sender name: `Educação Musical`.
-   - Host `smtp.gmail.com`, port `465`, username: the Gmail address, password: the app password.
-3. Save. Then **Authentication > Rate Limits**: raise **emails per hour** to `30`, which is enough.
-
-Brevo (free plan, what the school uses) works too: in Brevo, **SMTP & API > SMTP**, generate an SMTP key; in Supabase use
-host `smtp-relay.brevo.com`, port `587`, the SMTP login Brevo shows as username and the key as password.
-The sender e-mail must be one verified in Brevo.
-
-### 6. Write the e-mails in Portuguese
-
-**Authentication > Emails > Templates > Invite user**:
-
-- Subject: `Seu acesso ao app da Educação Musical`
-- Body:
-
-  ```html
-  <h2>Olá!</h2>
-  <p>Você foi convidado para usar o app da escola Educação Musical.</p>
-  <p>Com o app já instalado no seu celular Android, abra este e-mail no celular e toque no link abaixo para criar sua senha:</p>
-  <p><a href="{{ .ConfirmationURL }}">Criar minha senha</a></p>
-  <p>O link vale por 24 horas. Se ele expirar, peça um novo convite à escola.</p>
-  ```
-
-Also **Templates > Reset password** (sent when a teacher opened the invite but didn't create the password):
-
-- Subject: `Crie sua senha do app da Educação Musical`
-- Body:
-
-  ```html
-  <p>Abra este e-mail no celular onde o app está instalado e toque no link para criar sua senha:</p>
-  <p><a href="{{ .ConfirmationURL }}">Criar minha senha</a></p>
-  ```
-
-### 7. Merge and install the new APK
+### 4. Merge and install the new APK
 
 After this branch is merged, check **Actions > Supabase Edge Functions**: both jobs should be green.
-Then build a new APK and install it ([android-apk.md](android-apk.md)): only an app built from this change opens the
-invite link. Uninstall the old app first ([android-apk.md](android-apk.md#updating)). Teachers need this new APK too.
+Then build a new APK and install it ([android-apk.md](android-apk.md)): only an app built from this change has
+**Recebi um convite**. Uninstall the old app first ([android-apk.md](android-apk.md#updating)). Teachers need this new APK too.
 The migration that comes with it (`0007_teacher_invites.sql`) is applied by the migrations workflow at the same time.
-Then invite yourself with another e-mail address to try the whole flow on your phone.
+Then invite yourself as a test teacher, with your own phone number (your owner login is your e-mail, so they don't clash), to try the whole flow.
 
 ## If something fails
 
-- The app says "Não foi possível enviar o convite": open Supabase > **Edge Functions > invite-teacher > Logs**
-  and copy the latest error into the chat. A common cause is the SMTP settings in step 5.
-- The app opens on the login screen saying the link expired or was already used: tap **Reenviar convite**.
-  Some e-mail apps open links by themselves to check them, which uses up the link; if it keeps happening, ask in the chat.
-- The link opens the browser and nothing happens: the app isn't installed (or is an older APK), or step 3 was skipped.
+- The app says "Não foi possível criar o convite": open Supabase > **Edge Functions > invite-teacher > Logs**
+  and copy the latest error into the chat.
+- The teacher sees "Código inválido ou vencido": check that they typed the same phone as on their form; otherwise
+  tap **Gerar novo convite** and send the new code (each new code replaces the old one).

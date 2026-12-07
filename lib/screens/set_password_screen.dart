@@ -4,10 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 import '../utils.dart';
 
-// Shown to a teacher who opened the invite link and has no password yet.
+// Shown to a teacher who signed in with an invite code and has no password yet.
 class SetPasswordScreen extends StatefulWidget {
-  const SetPasswordScreen({super.key, required this.email});
-  final String email;
+  const SetPasswordScreen({super.key});
 
   @override
   State<SetPasswordScreen> createState() => _SetPasswordScreenState();
@@ -57,7 +56,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       body: Form(
         key: _form,
         child: AutofillGroup(child: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Bem-vindo! Crie a senha que você vai usar para entrar no app com o e-mail ${widget.email}.'),
+          const Text('Bem-vindo! Crie a senha que você vai usar para entrar no app com o seu celular.'),
           const SizedBox(height: 16),
           TextFormField(
             controller: _password,

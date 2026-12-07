@@ -1,20 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/phone.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'invite_code_dialog.dart';
 
 class TeacherFormScreen extends StatefulWidget {
   const TeacherFormScreen({
     super.key,
     this.teacher,
     required this.instruments,
-    this.email,
+    this.loginEmail,
     this.invitePending = false,
   });
   final Map<String, dynamic>? teacher;
   final List instruments;
-  final String? email;
+  // The teacher's login (auth e-mail), made from their phone by teacherLoginEmail.
+  final String? loginEmail;
   final bool invitePending;
 
   @override
@@ -28,7 +31,6 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   late final _pixKey = TextEditingController(text: widget.teacher?['pix_key']);
   late final _payoutPercentage =
       TextEditingController(text: (widget.teacher?['payout_percentage'] ?? 50).toString());
-  late final _email = TextEditingController(text: widget.email);
   late bool _active = widget.teacher?['active'] ?? true;
   late final Set<int> _instrumentIds = {
     for (final ti in (widget.teacher?['teacher_instruments'] as List? ?? []))
@@ -40,22 +42,44 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
   bool get _isEditing => widget.teacher != null;
 
-  bool get _emailChanged =>
-      _email.text.trim().toLowerCase() != (widget.email ?? '').toLowerCase();
+  // A login made in the dashboard with a real e-mail, before phone logins, is left as it is.
+  bool get _hasEmailLogin => widget.loginEmail != null && !isTeacherLoginEmail(widget.loginEmail);
 
-  // The Edge Function creates the login (or reuses an existing one) and links it to the teacher.
-  Future<String> _invite(int teacherId, String email) async {
+  String? get _newLogin {
+    if (_hasEmailLogin) return null;
+    final login = teacherLoginEmail(_phone.text);
+    return login == widget.loginEmail ? null : login;
+  }
+
+  // The Edge Function creates the login (or reuses an existing one), links it to the teacher and
+  // returns a one-time code for the owner to send; no code when the login already has a password.
+  Future<void> _invite(int teacherId, String email) async {
     final response = await supabase.functions
         .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
-    return (response.data as Map)['invited'] == true
-        ? 'Convite enviado para $email.'
-        : '$email já tinha login no app e foi ligado ao professor.';
+    final data = response.data as Map;
+    final code = data['code'] as String?;
+    if (!mounted) return;
+    if (code == null) {
+      final message = data['phone_changed'] == true
+          ? 'Celular atualizado. O professor entra com o novo número e a mesma senha.'
+          : 'Esse celular já tinha login no app e foi ligado ao professor.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => InviteCodeDialog(
+        name: _name.text.trim(),
+        phone: emptyToNull(_phone.text),
+        code: code,
+      ),
+    );
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
       _teacherId = await supabase.rpc<int>('save_teacher', params: {
         'p_id': _teacherId,
@@ -67,11 +91,8 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
         'p_instrument_ids': _instrumentIds.toList(),
         'p_email': null,
       });
-      final email = emptyToNull(_email.text);
-      if (email != null && _emailChanged) {
-        final message = await _invite(_teacherId!, email);
-        messenger.showSnackBar(SnackBar(content: Text(message)));
-      }
+      final login = _newLogin;
+      if (login != null) await _invite(_teacherId!, login);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -83,8 +104,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   Future<void> _resendInvite() async {
     setState(() => _saving = true);
     try {
-      final message = await _invite(_teacherId!, widget.email!);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _invite(_teacherId!, widget.loginEmail!);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -92,16 +112,17 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     }
   }
 
-  String? get _emailHelp {
-    if (widget.email == null || _emailChanged) {
-      return 'O professor recebe um convite por e-mail para criar a senha';
+  String get _phoneHelp {
+    if (_hasEmailLogin) return 'Entra no app com o e-mail ${widget.loginEmail}';
+    if (widget.loginEmail == null || _newLogin != null) {
+      return 'É o login do professor. Ao salvar, você recebe um código de convite para mandar pelo WhatsApp';
     }
-    return widget.invitePending ? 'Convite enviado, ainda não aceito' : 'Já entra no app com este e-mail';
+    return widget.invitePending ? 'Convite ainda não aceito' : 'Já entra no app com este celular';
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _pixKey, _payoutPercentage, _email]) {
+    for (final c in [_name, _phone, _pixKey, _payoutPercentage]) {
       c.dispose();
     }
     super.dispose();
@@ -123,9 +144,27 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _phone,
-            decoration: const InputDecoration(labelText: 'Telefone / WhatsApp'),
+            decoration: InputDecoration(labelText: 'Celular / WhatsApp', helperText: _phoneHelp, helperMaxLines: 2),
             keyboardType: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+            validator: (v) {
+              if ((v ?? '').trim().isEmpty) {
+                return widget.loginEmail == null || _hasEmailLogin
+                    ? null
+                    : 'O professor entra no app com o celular; não deixe vazio';
+              }
+              return normalizePhone(v) == null ? 'Informe o celular com DDD' : null;
+            },
           ),
+          if (widget.invitePending && _newLogin == null && !_hasEmailLogin)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _saving ? null : _resendInvite,
+                icon: const Icon(Icons.forward_to_inbox),
+                label: const Text('Gerar novo convite'),
+              ),
+            ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _pixKey,
@@ -141,27 +180,6 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
               return (n == null || n < 0 || n > 100) ? 'Informe um valor entre 0 e 100' : null;
             },
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _email,
-            decoration: InputDecoration(labelText: 'E-mail para entrar no app', helperText: _emailHelp),
-            keyboardType: TextInputType.emailAddress,
-            onChanged: (_) => setState(() {}),
-            validator: (v) {
-              final text = v?.trim() ?? '';
-              if (text.isEmpty) return widget.email == null ? null : 'O professor já tem login; informe o e-mail';
-              return isValidEmail(text) ? null : 'Informe um e-mail válido';
-            },
-          ),
-          if (widget.invitePending && !_emailChanged)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _saving ? null : _resendInvite,
-                icon: const Icon(Icons.forward_to_inbox),
-                label: const Text('Reenviar convite'),
-              ),
-            ),
           const SizedBox(height: 24),
           Text('Instrumentos', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),

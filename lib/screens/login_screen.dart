@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/phone.dart';
 import '../main.dart';
+import 'accept_invite_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.notice});
-  final String? notice;
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -15,13 +16,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
-  late String? _error = widget.notice;
-
-  @override
-  void didUpdateWidget(LoginScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.notice != null && widget.notice != oldWidget.notice) _error = widget.notice;
-  }
+  String? _error;
 
   Future<void> _signIn() async {
     setState(() {
@@ -30,11 +25,11 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await supabase.auth.signInWithPassword(
-        email: _email.text.trim(),
+        email: loginEmail(_email.text) ?? _email.text.trim(),
         password: _password.text,
       );
     } on AuthException {
-      setState(() => _error = 'E-mail ou senha incorretos.');
+      setState(() => _error = 'Login ou senha incorretos.');
     } catch (_) {
       setState(() => _error = 'Não foi possível entrar. Verifique a internet.');
     } finally {
@@ -68,8 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 32),
                 TextField(
                   controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'E-mail'),
+                  keyboardType: TextInputType.text,
+                  decoration: const InputDecoration(labelText: 'E-mail ou celular'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -91,6 +86,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 20, width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : const Text('Entrar'),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AcceptInviteScreen()),
+                  ),
+                  child: const Text('Recebi um convite'),
                 ),
               ],
             ),

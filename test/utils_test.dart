@@ -67,16 +67,5 @@ void main() {
     expect(friendlyError(error), startsWith('Senha fraca'));
   });
 
-  test('isValidEmail', () {
-    expect(isValidEmail(' ana@escola.com '), isTrue);
-    expect(isValidEmail('ana@escola'), isFalse);
-    expect(isValidEmail('ana escola@x.com'), isFalse);
-    expect(isValidEmail(''), isFalse);
-  });
 
-  test('isExpiredLinkError recognizes an expired invite link', () {
-    expect(isExpiredLinkError(AuthException('Email link is invalid or has expired', statusCode: 'otp_expired')), isTrue);
-    expect(isExpiredLinkError(AuthException('Invalid login credentials', statusCode: '400')), isFalse);
-    expect(isExpiredLinkError(null), isFalse);
-  });
 }

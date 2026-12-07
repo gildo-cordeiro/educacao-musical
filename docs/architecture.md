@@ -2,7 +2,7 @@
 
 ```
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
-                                          ├─ Auth (e-mail + password)
+                                          ├─ Auth (password; owner by e-mail, teachers by phone)
                                           ├─ PostgreSQL (tables, rules, functions)
                                           └─ Edge Function invite-teacher
 ```
@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`. |
 | `lib/theme.dart` | The app theme (`appTheme`) and logo colors (`BrandColors`): dark background, gold, white/silver text ([ADR 0012](adr/0012-dark-theme-from-the-logo.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -38,9 +38,9 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`.
-4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)).
-   The invite link opens the app (`educacaomusical://convite`, declared in `AndroidManifest.xml`) with a session;
-   while the user's metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
+4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
+   a one-time code by WhatsApp (`InviteCodeDialog`), the teacher types it in `AcceptInviteScreen`, and while the user's
+   metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
 
 ## Data model (main tables)
 
