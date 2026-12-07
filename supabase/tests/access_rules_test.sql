@@ -26,7 +26,8 @@ insert into slots (teacher_id, room_id, weekday, start_time)
 select id, id, 1, '10:00' from teachers;
 insert into enrollment_slots
 select e.id, s.id from enrollments e join slots s on s.teacher_id = e.teacher_id;
-insert into lessons (slot_id, date) select id, '2026-12-07' from slots;
+insert into lessons (slot_id, date, teacher_id, room_id, start_time)
+select id, '2026-12-07', teacher_id, room_id, start_time from slots;
 insert into attendance (lesson_id, student_id)
 select l.id, e.student_id from lessons l join enrollment_slots es on es.slot_id = l.slot_id
   join enrollments e on e.id = es.enrollment_id;
@@ -106,7 +107,7 @@ begin
      and has_function_privilege('authenticated', p.oid, 'execute')
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
-       'generate_invoices', 'save_enrollment', 'set_my_name');
+       'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
@@ -119,11 +120,12 @@ declare
 begin
   foreach t in array array['profiles','instruments','rooms','plans','teachers','teacher_instruments',
     'guardians','students','leads','enrollments','slots','enrollment_slots','lessons','attendance',
-    'invoices','invoices_with_status','payouts'] loop
+    'invoices','invoices_with_status','payouts','holidays'] loop
     execute format('select count(*) from %I', t) into n;
     assert n = 0, format('anon reads %s', t);
   end loop;
   assert pg_temp.denied('insert into rooms (name) values (''Sala anon'')'), 'anon cannot write';
+  assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
 end $$;
 
 set role authenticated;
@@ -171,16 +173,26 @@ begin
   assert (select count(*) from enrollment_slots) = 1, 'a teacher sees only their own slots'' students';
   assert (select array_agg(id) from lessons) = array[v.ana_lesson], 'a teacher sees only their own lessons';
   assert (select count(*) from attendance) = 1, 'a teacher sees only their own lessons'' attendance';
-  assert pg_temp.denied(format('insert into lessons (slot_id, date) values (%s, ''2026-12-14'')', v.beto_slot)),
-    'a teacher cannot add lessons to another teacher''s slot';
+  assert pg_temp.denied(format(
+    'insert into lessons (slot_id, date, teacher_id, room_id, start_time) values (%s, ''2026-12-14'', %s, 1, ''10:00'')',
+    v.beto_slot, v.beto)), 'a teacher cannot add lessons to another teacher''s slot';
   assert pg_temp.denied(format('insert into attendance (lesson_id, student_id) values (%s, %s)', v.beto_lesson, v.duda)),
     'a teacher cannot record attendance in another teacher''s lesson';
   assert pg_temp.affected(format('update lessons set report = ''ok'' where id = %s', v.ana_lesson)) = 1,
     'a teacher writes the report of their own lesson';
-  insert into lessons (slot_id, date) select slot_id, '2026-12-14' from lessons where id = v.ana_lesson;
-  assert pg_temp.affected('insert into attendance (lesson_id, student_id)
-    select l.id, s.id from lessons l, students s where l.date = ''2026-12-14''') = 1,
-    'a teacher adds a lesson and its attendance on their own slot';
+  assert pg_temp.affected(format('update attendance set status = ''present'' where lesson_id = %s', v.ana_lesson)) = 1,
+    'a teacher marks attendance in their own lesson';
+  assert pg_temp.affected(format('update attendance set status = ''present'' where lesson_id = %s', v.beto_lesson)) = 0,
+    'a teacher cannot mark attendance in another teacher''s lesson';
+  -- Lessons and their students come from generate_lessons (ADR 0021); make-ups arrive in #15.
+  assert pg_temp.denied(format(
+    'insert into lessons (slot_id, date, teacher_id, room_id, start_time) values (null, ''2026-12-14'', %s, 1, ''10:00'')',
+    v.ana)), 'a teacher cannot add lessons, even their own';
+  assert pg_temp.denied(format('insert into attendance (lesson_id, student_id) select %s, id from students', v.ana_lesson)),
+    'a teacher cannot add students to their own lesson';
+  -- Any login may open a day: it creates every teacher's lessons, and RLS still shows only their own.
+  perform generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
+  assert (select count(*) from lessons where date > school_today()) = 1, 'generate_lessons shows a teacher only their own';
 
   assert (select array_agg(name) from leads) = '{"Lead de Ana"}', 'a teacher sees only their own trial classes';
   assert pg_temp.affected('update leads set status = ''attended'' where name = ''Lead de Beto''') = 0,
@@ -230,7 +242,7 @@ begin
   assert (select count(*) from students) = 2, 'the owner sees every student';
   assert (select count(*) from invoices_with_status) = 2, 'the owner sees every invoice';
   assert (select count(*) from payouts) = 2, 'the owner sees every payout';
-  assert (select count(*) from lessons) = 3 and (select count(*) from attendance) = 3, 'the owner sees every lesson';
+  assert (select count(*) from lessons) = 4 and (select count(*) from attendance) = 4, 'the owner sees every lesson';
   assert pg_temp.affected('update payouts set status = ''paid'', paid_on = current_date') = 2, 'the owner pays teachers';
   update enrollments set status = 'ended' where id = (select ana_enrollment from ids);
 end $$;

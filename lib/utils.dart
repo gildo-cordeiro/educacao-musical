@@ -13,6 +13,7 @@ const _constraintMessages = {
   'plans_prices_positive': 'Os preços do plano precisam ser maiores que zero.',
   'slots_room_conflict': 'Essa sala já está ocupada nesse dia e horário.',
   'slots_teacher_conflict': 'Esse professor já tem outro horário nesse dia e hora.',
+  'holidays_pkey': 'Esse dia já está marcado como feriado.',
   'invoices_card_fee_valid': 'A taxa da maquininha precisa ser menor que a mensalidade.',
   'slots_capacity_matches_kind': 'Horário individual tem 1 vaga; em grupo, pelo menos 2.',
 };
