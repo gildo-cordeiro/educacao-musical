@@ -82,4 +82,22 @@ begin
     'anonymous callers cannot generate invoices';
 end $$;
 
+-- Finances are owner-only: a teacher sees no invoices, not even their own students'.
+insert into auth.users values ('00000000-0000-0000-0000-000000000002', 'prof@test', null);
+update teachers set profile_id = '00000000-0000-0000-0000-000000000002';
+
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
+do $$
+begin
+  assert not exists (select 1 from invoices_with_status), 'teachers never see invoices';
+  begin
+    perform generate_invoices(current_date);
+    raise exception 'expected teacher to be blocked';
+  exception when raise_exception then
+    if sqlerrm not like 'Só o dono%' then raise; end if;
+  end;
+end $$;
+reset role;
+
 \echo 'invoices_test: OK'

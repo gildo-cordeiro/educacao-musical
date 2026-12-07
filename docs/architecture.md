@@ -75,7 +75,8 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 - **No double booking**: the same room or teacher cannot have overlapping weekly slots.
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
   - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
-    and the monthly fees screen (not built yet) will call it when the owner opens a month. Only logged-in users can call it.
+    and the monthly fees screen (`lib/screens/invoices_screen.dart`) calls it each time the owner opens a month.
+    Only the owner can call it.
   - Billing never starts before the month the enrollment was registered (`enrollments.created_at`), so
     back-dated enrollments (students already at the school) start in the current month.
   - A new active enrollment gets its first invoice right away, at the full monthly fee (no proration)
