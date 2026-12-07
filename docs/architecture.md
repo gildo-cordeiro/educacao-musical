@@ -131,7 +131,10 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 - **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
-- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)). Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
-  Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them.
+- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
+  Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
+  which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
+  Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
   `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
   (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).

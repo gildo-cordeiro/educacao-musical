@@ -42,6 +42,7 @@ The app's screens are in Brazilian Portuguese.
   - [0016 "Palco" look: gold glow, glass surfaces and the Outfit font](docs/adr/0016-palco-look.md)
   - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
   - [0021 Lessons are generated when a day is opened](docs/adr/0021-lessons-generated-when-a-day-is-opened.md)
+  - [0024 Teachers read enrollments and guardians through views without the fee and the CPF](docs/adr/0024-teacher-views-without-fee-and-cpf.md)
 
 ## Glossary
 
