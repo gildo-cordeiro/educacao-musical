@@ -6,6 +6,7 @@ Map<String, dynamic> _lesson(String time, String teacher, String room, List<Stri
         {String status = 'scheduled'}) =>
     {
       'id': time.hashCode,
+      'date': '2026-12-07',
       'start_time': time,
       'duration_min': 60,
       'status': status,
@@ -79,5 +80,13 @@ void main() {
     expect(find.text('Desmarcar'), findsOneWidget);
     expect(find.text('Feriado'), findsOneWidget);
     expect(find.text('Cancelada'), findsOneWidget);
+  });
+
+  testWidgets('tapping a lesson opens its attendance and report', (tester) async {
+    await pumpScreen(tester, isOwner: false);
+    await tester.tap(find.text('14:00 às 15:00 · Sala 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Registro da aula'), findsOneWidget);
+    expect(find.text('Relatório da aula'), findsOneWidget);
   });
 }

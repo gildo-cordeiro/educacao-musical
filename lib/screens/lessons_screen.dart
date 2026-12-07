@@ -5,12 +5,13 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'holiday_dialog.dart';
+import 'lesson_record_screen.dart';
 
 typedef LessonDay = ({List<Map<String, dynamic>> lessons, Map<String, dynamic>? holiday});
 
 const lessonSelect =
-    'id, date, start_time, duration_min, status, teacher:teachers(name), room:rooms(name), '
-    'attendance(status, student:students(name))';
+    'id, date, start_time, duration_min, status, report, teacher:teachers(name), room:rooms(name), '
+    'attendance(student_id, status, note, student:students(name))';
 
 // ADR 0021: opening a day is what creates its lessons. RLS shows a teacher only their own.
 Future<LessonDay> loadLessonDay(DateTime day) async {
@@ -78,6 +79,10 @@ class _LessonsScreenState extends State<LessonsScreen> {
       .from('lessons')
       .update({'status': cancelled ? 'cancelled' : 'scheduled'})
       .eq('id', lesson['id']));
+
+  Future<void> _open(Map<String, dynamic> lesson, bool holiday) async {
+    if (await openLessonRecord(context, lesson, holiday: holiday, showTeacher: widget.isOwner) && mounted) _reload();
+  }
 
   Future<void> _removeHoliday() => _run(() => supabase.from('holidays').delete().eq('date', toDbDate(_day)));
 
@@ -165,6 +170,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
                       holiday: day.holiday != null,
                       showTeacher: widget.isOwner,
                       onSetCancelled: widget.isOwner ? _setCancelled : null,
+                      onOpen: (lesson) => _open(lesson, day.holiday != null),
                       emptyText: 'Nenhuma aula neste dia.',
                     ),
                   ],
@@ -176,6 +182,15 @@ class _LessonsScreenState extends State<LessonsScreen> {
       ]),
     );
   }
+}
+
+/// Opens the lesson's attendance and report; true when something was saved.
+Future<bool> openLessonRecord(BuildContext context, Map<String, dynamic> lesson,
+    {required bool holiday, bool showTeacher = false}) async {
+  final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+    builder: (_) => LessonRecordScreen(lesson: lesson, holiday: holiday, showTeacher: showTeacher),
+  ));
+  return saved == true;
 }
 
 /// Today's lessons on the teacher's home screen.
@@ -222,7 +237,14 @@ class _TodayLessonsState extends State<TodayLessons> {
               HolidayCard(holiday: day.holiday!),
               const SizedBox(height: 8),
             ],
-            LessonList(lessons: day.lessons, holiday: day.holiday != null, emptyText: 'Nenhuma aula hoje.'),
+            LessonList(
+              lessons: day.lessons,
+              holiday: day.holiday != null,
+              emptyText: 'Nenhuma aula hoje.',
+              onOpen: (lesson) async {
+                if (await openLessonRecord(context, lesson, holiday: day.holiday != null) && mounted) _reload();
+              },
+            ),
           ]);
         },
       ),
@@ -259,6 +281,7 @@ class LessonList extends StatelessWidget {
     required this.emptyText,
     this.showTeacher = false,
     this.onSetCancelled,
+    this.onOpen,
   });
   final List<Map<String, dynamic>> lessons;
   final bool holiday;
@@ -267,6 +290,7 @@ class LessonList extends StatelessWidget {
 
   /// Only the owner can cancel; null hides the menu.
   final void Function(Map<String, dynamic> lesson, bool cancelled)? onSetCancelled;
+  final void Function(Map<String, dynamic> lesson)? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +303,13 @@ class LessonList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, lesson) in lessons.indexed) ...[
         if (i > 0) const SizedBox(height: 8),
-        _LessonTile(lesson: lesson, holiday: holiday, showTeacher: showTeacher, onSetCancelled: onSetCancelled),
+        _LessonTile(
+          lesson: lesson,
+          holiday: holiday,
+          showTeacher: showTeacher,
+          onSetCancelled: onSetCancelled,
+          onOpen: onOpen,
+        ),
       ],
     ]);
   }
@@ -291,11 +321,13 @@ class _LessonTile extends StatelessWidget {
     required this.holiday,
     required this.showTeacher,
     required this.onSetCancelled,
+    required this.onOpen,
   });
   final Map<String, dynamic> lesson;
   final bool holiday;
   final bool showTeacher;
   final void Function(Map<String, dynamic> lesson, bool cancelled)? onSetCancelled;
+  final void Function(Map<String, dynamic> lesson)? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +338,7 @@ class _LessonTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
+        onTap: onOpen == null ? null : () => onOpen!(lesson),
         title: Text('${lessonTimeRange(lesson)} · ${lesson['room']['name']}'),
         subtitle: Text([
           if (showTeacher) lesson['teacher']['name'],

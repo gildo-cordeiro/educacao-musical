@@ -24,7 +24,7 @@ select id, id, 1, '10:00' from teachers;
 insert into enrollment_slots
 select e.id, s.id from enrollments e join slots s on s.teacher_id = e.teacher_id;
 insert into lessons (slot_id, date, teacher_id, room_id, start_time)
-select id, '2026-12-07', teacher_id, room_id, start_time from slots;
+select id, school_today() - 7, teacher_id, room_id, start_time from slots;
 insert into attendance (lesson_id, student_id)
 select l.id, e.student_id from lessons l join enrollment_slots es on es.slot_id = l.slot_id
   join enrollments e on e.id = es.enrollment_id;

@@ -97,7 +97,12 @@ begin
   assert v_lesson is not null, 'the lesson comes back at the new time';
 
   -- Marked attendance is history: the lesson stays even after the student leaves.
+  -- Attendance is only marked from the lesson's day on (0015), so mark this upcoming one as the system.
+  perform set_config('request.jwt.claim.sub', '', false);
+  reset role;
   update attendance set status = 'present' where lesson_id = v_lesson;
+  set role authenticated;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
   update enrollments set status = 'ended' where id = v_bia;
   perform generate_lessons(v_next);
   assert pg_temp.roster(v_lesson) = '{Bia}', 'marked attendance is kept';

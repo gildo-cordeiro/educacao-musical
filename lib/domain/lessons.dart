@@ -36,3 +36,40 @@ String? lessonStatusLabel(Map<String, dynamic> lesson, {required bool holiday}) 
   'held' => 'Dada',
   _ => null,
 };
+
+const attendanceLabels = {
+  'present': 'Presente',
+  'absent': 'Falta',
+  'absent_makeup': 'Falta com reposição',
+};
+
+/// Why attendance can't be marked on this lesson yet, or null. The database enforces the same rules (migration 0015).
+String? attendanceBlockedReason(Map<String, dynamic> lesson, {required bool holiday, required DateTime today}) {
+  if (lesson['status'] == 'cancelled') return 'Aula cancelada: não há presença para marcar.';
+  if (holiday) return 'Feriado: não há presença para marcar.';
+  if (DateTime.parse(lesson['date'] as String).isAfter(dateOnly(today))) {
+    return 'A presença pode ser marcada a partir do dia da aula.';
+  }
+  return null;
+}
+
+/// The lesson's students, by name, as the record screen edits them.
+List<Map<String, dynamic>> attendanceRows(Map<String, dynamic> lesson) => [
+  for (final a in (lesson['attendance'] as List?) ?? const [])
+    {
+      'student_id': a['student_id'],
+      'name': (a['student']?['name'] as String?) ?? 'Aluno',
+      'status': a['status'],
+      'note': a['note'] ?? '',
+    },
+]..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+
+/// "Falta marcar a presença de 2 alunos." when some students are still unmarked.
+String? unmarkedWarning(List<Map<String, dynamic>> rows) {
+  final count = rows.where((r) => r['status'] == null).length;
+  return switch (count) {
+    0 => null,
+    1 => 'Falta marcar a presença de 1 aluno.',
+    _ => 'Falta marcar a presença de $count alunos.',
+  };
+}
