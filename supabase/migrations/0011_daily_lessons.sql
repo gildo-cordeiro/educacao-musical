@@ -86,8 +86,9 @@ begin
 
   insert into attendance (lesson_id, student_id)
   select l.id, st.student_id
-    from lessons l cross join lateral slot_students_on(l.slot_id, p_date) st
-   where l.date = p_date and l.slot_id is not null and l.status = 'scheduled'
+    from lessons l join slots s on s.id = l.slot_id
+         cross join lateral slot_students_on(l.slot_id, p_date) st
+   where l.date = p_date and s.active and l.status = 'scheduled'
   on conflict (lesson_id, student_id) do nothing;
 
   return v_count;

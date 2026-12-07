@@ -20,7 +20,7 @@ of its own and no slot. The owner also needs to cancel a lesson, and a holiday c
   `school_today()`), opening a day again adds students who joined, removes unmarked students who left, and drops lessons left with
   no students. Past days keep the students they had.
 - A lesson stores its own teacher, room, start time and length, copied from the slot; `slot_id` is null for make-up lessons.
-  Changing a slot's day, time, room, teacher or active flag deletes its upcoming lessons that nobody touched (no attendance marked,
+  Changing a slot's day, time, length, room, teacher or active flag deletes its upcoming lessons that nobody touched (no attendance marked,
   no report, not cancelled, not a make-up's original); they are recreated from the slot when the day is opened again.
 - Holidays are a table of dates (`holidays`) that the owner marks on the day screen. They don't change lesson status: a lesson on a
   holiday that wasn't cancelled counts as given, and reports and payouts must treat it that way.
@@ -32,6 +32,10 @@ of its own and no slot. The owner also needs to cancel a lesson, and a holiday c
 
 - Nothing to schedule or monitor; a day that nobody opened has no lessons yet, so reports over a period must call
   `generate_lessons` for each day first.
+- Enrollments have no end date, so a past day opened for the first time after an enrollment ended misses that student.
+  If reports or payouts come to depend on lessons, enrollments need an end date first.
+- Editing a slot during the day also resets today's lessons that already happened but have no attendance marked yet;
+  the owner usually means the change from today on, and attendance marked earlier protects a lesson.
 - A slot can move without rewriting the past, and make-ups fit the same table and screens.
 - Lessons already given show the students they had, even after an enrollment ends (although RLS hides an ended student's name
   from the teacher).

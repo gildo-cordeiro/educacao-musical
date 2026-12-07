@@ -58,3 +58,4 @@ The app's screens are in Brazilian Portuguese.
 | Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
+| Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada), `cancelled` (Cancelada) or `makeup`; on a holiday it shows "Feriado" and counts as given. |

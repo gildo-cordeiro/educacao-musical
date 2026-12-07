@@ -113,7 +113,7 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   - `generate_lessons('2026-12-07')` creates the day's lessons for active slots with students on that date, with those students as
     unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
     removes unmarked ones who left and drops lessons left empty. Past days keep their students.
-  - Moving a slot (day, time, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),
+  - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),
     which the next opening recreates.
   - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
     only the owner cancels lessons and marks `holidays`.

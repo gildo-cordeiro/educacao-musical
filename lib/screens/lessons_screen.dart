@@ -68,7 +68,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
   Future<void> _run(Future<void> Function() action) async {
     try {
       await action();
-      _reload();
+      if (mounted) _reload();
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -141,7 +141,10 @@ class _LessonsScreenState extends State<LessonsScreen> {
               }
               final day = snap.data!;
               return RefreshIndicator(
-                onRefresh: () async => _reload(),
+                onRefresh: () {
+                  _reload();
+                  return _lessons.then((_) {}, onError: (_) {});
+                },
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                   children: [
@@ -187,7 +190,13 @@ class TodayLessons extends StatefulWidget {
 }
 
 class _TodayLessonsState extends State<TodayLessons> {
-  late final Future<LessonDay> _lessons = widget.loadDay(dateOnly(DateTime.now()));
+  late Future<LessonDay> _lessons = widget.loadDay(dateOnly(DateTime.now()));
+
+  void _reload() {
+    setState(() {
+      _lessons = widget.loadDay(dateOnly(DateTime.now()));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,8 +207,15 @@ class _TodayLessonsState extends State<TodayLessons> {
       FutureBuilder<LessonDay>(
         future: _lessons,
         builder: (context, snap) {
-          if (snap.hasError) return const Text(loadErrorMessage);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            return Column(children: [
+              const Text(loadErrorMessage, textAlign: TextAlign.center),
+              TextButton(onPressed: _reload, child: const Text('Tentar de novo')),
+            ]);
+          }
           final day = snap.data!;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (day.holiday != null) ...[
