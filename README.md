@@ -55,6 +55,7 @@ The app's screens are in Brazilian Portuguese.
   - [0028 Edge to edge with transparent system bars; pages in a SafeArea](docs/adr/0028-pages-edge-to-edge-with-safe-area.md)
   - [0029 A web version for iPhones, published to Cloudflare Pages](docs/adr/0029-web-app-on-cloudflare-pages.md)
   - [0030 Web Push for the owner's daily money summary](docs/adr/0030-web-push-daily-summary.md)
+  - [0031 Two owners: the school owner and the developer](docs/adr/0031-two-owners.md)
 
 ## Glossary
 

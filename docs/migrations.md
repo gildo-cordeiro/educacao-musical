@@ -67,6 +67,8 @@ before changing anything; ask in the chat.
 
 If the run is red, open the failed step, copy the error and ask in the chat. The failing migration was
 undone; the ones before it stay applied.
+If `0020_school_owner_login.sql` fails with "Login of the school owner ... not found", create his login first
+([production.md](production.md#before-the-school-starts-using-it)), then run the workflow again by hand.
 
 ## Adding a migration
 

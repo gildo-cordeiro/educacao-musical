@@ -1,4 +1,4 @@
--- The school's owner (Gildo's brother-in-law) becomes an owner too; Gildo stays one to look into problems.
+-- The school's owner becomes an owner too; Gildo stays one to look into problems (ADR 0031).
 -- His login is created in the Supabase dashboard with his phone, so the trigger makes him a teacher.
 -- The phone has 8 digits after the area code; the login may have been created with a leading 9.
 do $$
