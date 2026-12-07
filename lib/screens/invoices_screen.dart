@@ -71,6 +71,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           child: FutureBuilder<List<Map<String, dynamic>>>(
             future: _invoices,
             builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
               if (snap.hasError) {
                 return Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -79,9 +82,6 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     OutlinedButton(onPressed: _reload, child: const Text('Tentar de novo')),
                   ]),
                 );
-              }
-              if (snap.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
               }
               return RefreshIndicator(
                 onRefresh: () async => _reload(),

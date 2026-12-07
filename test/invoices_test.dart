@@ -1,33 +1,9 @@
 import 'package:escola_musica/domain/invoices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, dynamic> invoice(
-  String student,
-  String status, {
-  String due = '2027-03-10',
-  num amount = 150,
-  String? phone = '84 99999-0000',
-  Map<String, dynamic>? guardian,
-}) =>
-    {
-      'reference_month': '2027-03-01',
-      'due_date': due,
-      'amount': amount,
-      'computed_status': status,
-      'enrollment': {
-        'instrument': {'name': 'Violão'},
-        'student': {'name': student, 'phone': phone, 'guardian': guardian},
-      },
-    };
+import 'fixtures/invoices.dart';
 
 void main() {
-  test('formatMonth and addMonths cross the year', () {
-    expect(formatMonth(DateTime(2027, 3)), 'Março de 2027');
-    expect(addMonths(DateTime(2026, 12), 1), DateTime(2027, 1));
-    expect(addMonths(DateTime(2027, 1), -1), DateTime(2026, 12));
-    expect(monthStart(DateTime(2027, 3, 31, 22)), DateTime(2027, 3));
-  });
-
   test('monthTotals: expected is everything, received only paid', () {
     final totals = monthTotals([
       invoice('Ana', 'paid', amount: 150),

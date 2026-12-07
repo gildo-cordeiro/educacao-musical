@@ -1,4 +1,5 @@
 import '../formatters.dart';
+import 'text.dart';
 
 /// Labels for `invoices_with_status.computed_status`, in the order the filters show them.
 const invoiceStatusLabels = {
@@ -7,22 +8,6 @@ const invoiceStatusLabels = {
   'open': 'Aberta',
   'paid': 'Paga',
 };
-
-const _monthNames = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-];
-
-String monthName(DateTime month) => _monthNames[month.month - 1];
-
-String formatMonth(DateTime month) {
-  final name = monthName(month);
-  return '${name[0].toUpperCase()}${name.substring(1)} de ${month.year}';
-}
-
-DateTime monthStart(DateTime d) => DateTime(d.year, d.month);
-
-DateTime addMonths(DateTime month, int months) => DateTime(month.year, month.month + months);
 
 class MonthTotals {
   const MonthTotals({required this.expected, required this.received});
@@ -41,18 +26,6 @@ MonthTotals monthTotals(List<Map<String, dynamic>> invoices) {
   return MonthTotals(expected: expected, received: received);
 }
 
-String foldAccents(String text) {
-  const from = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
-  const to = 'aaaaaeeeeiiiiooooouuuucn';
-  final lower = text.toLowerCase();
-  final buffer = StringBuffer();
-  for (final char in lower.split('')) {
-    final i = from.indexOf(char);
-    buffer.write(i < 0 ? char : to[i]);
-  }
-  return buffer.toString();
-}
-
 /// Unpaid first (so overdue lead), then by due date and student name.
 List<Map<String, dynamic>> filterInvoices(
   List<Map<String, dynamic>> invoices, {
@@ -69,7 +42,7 @@ List<Map<String, dynamic>> filterInvoices(
     final byRank = rank(a).compareTo(rank(b));
     if (byRank != 0) return byRank;
     final byDue = (a['due_date'] as String).compareTo(b['due_date'] as String);
-    return byDue != 0 ? byDue : studentName(a).compareTo(studentName(b));
+    return byDue != 0 ? byDue : foldAccents(studentName(a)).compareTo(foldAccents(studentName(b)));
   });
   return list;
 }

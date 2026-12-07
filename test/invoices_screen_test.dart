@@ -3,7 +3,7 @@ import 'package:escola_musica/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'invoices_test.dart' show invoice;
+import 'fixtures/invoices.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, List<Map<String, dynamic>> invoices) async {
