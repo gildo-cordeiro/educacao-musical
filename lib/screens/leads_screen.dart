@@ -97,16 +97,20 @@ class _LeadsScreenState extends State<LeadsScreen> {
   Future<void> _recordResult(Map<String, dynamic> lead) async {
     final status = await showModalBottomSheet<String>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text('Como foi a aula de ${lead['name']}?')),
-          for (final s in ['attended', 'dropped', 'scheduled'])
-            ListTile(
-              title: Text(leadStatusLabels[s]!),
-              selected: lead['status'] == s,
-              onTap: () => Navigator.of(context).pop(s),
-            ),
-        ]),
+      builder: (context) => ListTileTheme.merge(
+        tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        shape: const RoundedRectangleBorder(),
+        child: SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(title: Text('Como foi a aula de ${lead['name']}?')),
+            for (final s in ['attended', 'dropped', 'scheduled'])
+              ListTile(
+                title: Text(leadStatusLabels[s]!),
+                selected: lead['status'] == s,
+                onTap: () => Navigator.of(context).pop(s),
+              ),
+          ]),
+        ),
       ),
     );
     if (status == null || status == lead['status']) return;
@@ -143,7 +147,8 @@ class _LeadsScreenState extends State<LeadsScreen> {
             onRefresh: () async => _reload(),
             child: ListView.separated(
               itemCount: leads.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
                 final lead = leads[i];
                 final enrolled = lead['status'] == 'enrolled';

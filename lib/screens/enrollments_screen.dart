@@ -98,7 +98,8 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
                   ? const Center(child: Text('Nenhuma matrícula.'))
                   : ListView.separated(
                       itemCount: list.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final e = list[i];
                         return ListTile(

@@ -67,7 +67,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
         } else {
           body = ListView.separated(
             itemCount: teachers.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final t = teachers[i];
               final taught = (t['teacher_instruments'] as List)
