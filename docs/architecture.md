@@ -20,12 +20,12 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering, the WhatsApp reminder text and the payment summary and card fee check; `slots.dart`: slot order and free spots; `lessons.dart`: day labels, lesson times, students and status, when attendance can be marked; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`. Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
-| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. |
+| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config, only for pushing migrations. |
 | `.github/workflows/` | GitHub Actions: `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `android-apk.yml` runs analyze and tests and builds the APK when started by hand ([android-apk.md](android-apk.md)). |
@@ -125,7 +125,14 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     `makeup` stay as they are. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
-- **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
+- **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
+  `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
+  machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always
+  has a date and method (`invoices_paid_details`). `undo_payment(invoice)` reopens it.
+  Only open invoices can be paid and only paid ones undone; to fix a payment, undo it and record it again.
+- **Payouts**: marking an invoice as paid creates the teacher's payout (trigger `trg_create_payout`, at the teacher's
+  `payout_percentage`, 50% by default, on the full amount before the card fee, still to be confirmed by the owner); undoing removes it if not yet paid to the teacher. A payout already paid is
+  kept, `undo_payment` returns true, and the screen says so.
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
   reminder for `overdue` and `due_soon`, sent to the student's phone, or the guardian's when the student has none.
@@ -133,3 +140,6 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
 - **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)). Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them.
+  `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
+  (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).
