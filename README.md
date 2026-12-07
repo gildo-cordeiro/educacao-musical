@@ -21,7 +21,8 @@ The app's screens are in Brazilian Portuguese.
 - [Architecture](docs/architecture.md): folders, how login works, database rules.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
-- [Android APK](docs/android-apk.md): the APK built by GitHub Actions, downloading and installing it on a phone.
+- [Android APK](docs/android-apk.md): the APK built by GitHub Actions, the signing key, downloading and installing it on a phone.
+- [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
@@ -41,6 +42,9 @@ The app's screens are in Brazilian Portuguese.
   - [0015 Teacher logins are created by an invite code from an Edge Function](docs/adr/0015-teacher-logins-by-invite.md)
   - [0016 "Palco" look: gold glow, glass surfaces and the Outfit font](docs/adr/0016-palco-look.md)
   - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
+  - [0018 Checks run on pull requests](docs/adr/0018-checks-on-pull-requests.md)
+  - [0019 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0019-one-supabase-project-with-weekly-backups.md)
+  - [0020 The release APK is signed with a key kept in GitHub secrets](docs/adr/0020-release-apk-signed-with-a-kept-key.md)
 
 ## Glossary
 

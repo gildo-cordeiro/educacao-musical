@@ -10,7 +10,8 @@ The workflow runs only when started by hand, to save GitHub Actions minutes:
 **Actions > Android APK > Run workflow**, pick the branch under **Use workflow from**, **Run workflow**. Each run:
 
 1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
-2. `flutter build apk --release`, with the Supabase URL and the publishable key written to `config.json` and passed with
+2. `flutter build apk --release`, signed with the school's key if its secrets exist
+   ([below](#one-time-setup-the-signing-key)), with the Supabase URL and the publishable key written to `config.json` and passed with
    `--dart-define-from-file`, as when running locally.
 3. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
    (e.g. `escola-musica-main-1a2b3c4.apk`).
@@ -60,7 +61,67 @@ To turn the permission off again: **Settings > Apps > (the browser) > Install un
 
 ### Updating
 
-For now every build is signed with a different temporary key (the build machine's debug key),
-so Android refuses to install a new APK over the old one ("App not installed" / "conflicts with an existing package").
-Uninstall the app first (press and hold the icon > **Uninstall**), then install the new APK.
-Data is in Supabase, so only the login is lost. A fixed signing key comes with issue #22.
+Once the signing key below is set up, every APK is signed with the same key, so a new APK installs
+over the old one and keeps the login: open it and tap **Update** (Atualizar).
+
+Without the key (before the setup, or if the secrets are deleted) each APK is signed with a different temporary key
+and Android refuses to install it over the old one ("App not installed" / "conflicts with an existing package").
+Then uninstall the app first (press and hold the icon > **Uninstall**) and install the new APK.
+Data is in Supabase, so only the login is lost. The same happens once when switching from a temporary key
+to the real one.
+
+## One-time setup: the signing key
+
+Android only installs an update if it is signed with the same key as the installed app
+([ADR 0020](adr/0020-release-apk-signed-with-a-kept-key.md)). The key is a file (a *keystore*) plus a password.
+It lives in two places: in GitHub secrets, where the workflow uses it, and in a backup that you keep.
+It is never committed (`*.jks` is in `.gitignore`).
+
+If the key is lost, the next APK can't update the installed app: everyone has to uninstall and install again,
+once. Nothing in the database is lost.
+
+### 1. Create the key on your laptop
+
+This uses `keytool`, which comes with Java. It doesn't run Gradle or anything heavy.
+
+1. Check if it is installed: `keytool -help`. If the command is not found, install Java:
+   `sudo apt install openjdk-17-jre-headless`.
+2. Create the key (it asks for a password twice: pick a long one and save it in your password manager):
+
+   ```
+   keytool -genkeypair -keystore escola-musica-release.jks -storetype PKCS12 \
+     -alias escola-musica -keyalg RSA -keysize 2048 -validity 10000 \
+     -dname "CN=Educacao Musical, O=Educacao Musical, C=BR"
+   ```
+
+   The alias must be `escola-musica`: the workflow looks for that name.
+3. Turn the file into text, to paste on GitHub:
+
+   ```
+   base64 -w0 escola-musica-release.jks > keystore-base64.txt
+   ```
+
+### 2. Create the two secrets on GitHub
+
+Repository > **Settings > Secrets and variables > Actions > New repository secret**:
+
+| Name | Value |
+|------|-------|
+| `ANDROID_KEYSTORE_BASE64` | The whole content of `keystore-base64.txt` (one long line). |
+| `ANDROID_KEYSTORE_PASSWORD` | The password you typed in step 1. |
+
+Then delete `keystore-base64.txt`: `rm keystore-base64.txt`.
+
+### 3. Back up the key
+
+Keep `escola-musica-release.jks` and its password somewhere safe outside the laptop, for example
+the file in your Google Drive and the password in your password manager (not in the same place).
+Never put them in the repository or in a chat.
+
+### 4. Check
+
+Start a run on `main` (**Actions > Android APK > Run workflow**). The run's summary page says
+**Signed with the release key.** Without the secrets it shows a warning and says **Signed with a temporary debug key**;
+if the secrets don't match (wrong password, or text cut when pasting) the run fails at **Write the signing keystore**.
+
+Install this APK once after uninstalling the old one (see [Updating](#updating)); from then on, updates install on top.

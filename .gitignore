@@ -37,3 +37,7 @@ app.*.map.json
 
 config.json
 supabase/.temp/
+
+# Release signing key (docs/android-apk.md): never commit it.
+*.jks
+*.keystore

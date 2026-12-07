@@ -1,6 +1,6 @@
 # 0014. The Android APK is built by GitHub Actions
 
-- Status: Proposed
+- Status: Proposed (checks on pull requests: ADR 0018; signing key: ADR 0020)
 - Date: 2026-12-06
 
 ## Context

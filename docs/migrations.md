@@ -78,6 +78,5 @@ never reach the database. Write a new migration instead.
 
 ## Backups
 
-Before a risky migration, check **Database > Backups** in the Supabase dashboard to see which
-backups your plan keeps. If there is none recent, copy the important tables out first
-(Table Editor > the table > **Export to CSV**).
+A GitHub Actions workflow backs up the database every week; before a risky migration, start one by hand
+([production.md](production.md#backups)).
