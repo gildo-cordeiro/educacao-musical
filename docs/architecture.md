@@ -20,7 +20,7 @@ The one exception is inviting a teacher, which needs Supabase's secret key and s
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database errors in Portuguese), `loadErrorMessage`, `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts comma), `formatDecimalInput`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"). |
 | `lib/theme.dart` | The app theme (`appTheme`), logo colors (`BrandColors`) and `GlowBackground`, which the theme puts behind every page: dark background with a gold glow, glass cards and fields, gold, white/silver text, Outfit font ([ADR 0012](adr/0012-dark-theme-from-the-logo.md), [ADR 0016](adr/0016-palco-look.md)). |
-| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
+| `lib/domain/` | Pure business logic with no UI or database, unit-tested (e.g. `pricing.dart`; `phone.dart`: phone normalization and the teacher login `<digits>@tel.invalid`; `text.dart`: `foldAccents` for accent-insensitive search; `invoices.dart`: monthly fees totals, filtering and the WhatsApp reminder text; `slots.dart`: slot order and free spots; `payouts.dart`: payout totals and grouping by teacher; `profile_name.dart`: whether the profile has a real name or only the e-mail placeholder). |
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
@@ -105,6 +105,11 @@ See [ADR 0005](adr/0005-business-rules-in-the-database.md).
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Payouts**: marking an invoice as paid creates the teacher's payout (50% by default); un-marking removes it if not yet paid.
+  The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
+  grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
+  (`mark_payouts_paid`, never in the future) and can undo it (`undo_payout_payment`; the payout goes away if its
+  invoice is no longer paid). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
+  The amount is a share of the full fee, before any card fee (open question in issue #24).
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
   reminder for `overdue` and `due_soon`, sent to the student's phone, or the guardian's when the student has none.
