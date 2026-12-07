@@ -32,4 +32,11 @@ void main() {
   test('formatDateTime shows date and time', () {
     expect(formatDateTime(DateTime(2027, 2, 5, 14, 30)), '05/02/2027 às 14:30');
   });
+
+  test('formatMonth and addMonths cross the year', () {
+    expect(formatMonth(DateTime(2027, 3)), 'Março de 2027');
+    expect(addMonths(DateTime(2026, 12), 1), DateTime(2027, 1));
+    expect(addMonths(DateTime(2027, 1), -1), DateTime(2026, 12));
+    expect(monthStart(DateTime(2027, 3, 31, 22)), DateTime(2027, 3));
+  });
 }

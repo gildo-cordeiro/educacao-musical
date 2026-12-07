@@ -5,6 +5,7 @@ import '../main.dart';
 import 'catalog_screen.dart';
 import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
+import 'invoices_screen.dart';
 import 'leads_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
@@ -203,6 +204,7 @@ Widget _openStudentsAsTeacher(BuildContext _) => const StudentsScreen(canEdit: f
 Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
+Widget _openInvoices(BuildContext _) => const InvoicesScreen();
 Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
 Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
 
@@ -211,7 +213,7 @@ const _ownerMenu = [
   MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
   MenuItem(Icons.calendar_month, 'Agenda'),
-  MenuItem(Icons.attach_money, 'Mensalidades'),
+  MenuItem(Icons.attach_money, 'Mensalidades', _openInvoices),
   MenuItem(Icons.payments, 'Repasses aos professores'),
   MenuItem(Icons.school, 'Professores', _openTeachers),
   MenuItem(Icons.settings, 'Instrumentos, salas e planos', _openCatalog),
