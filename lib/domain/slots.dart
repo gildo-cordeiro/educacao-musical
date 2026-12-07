@@ -18,9 +18,3 @@ int takenSpots(Map<String, dynamic> slot, {int? exceptEnrollmentId}) =>
 
 bool hasFreeSpot(Map<String, dynamic> slot, {int? exceptEnrollmentId}) =>
     takenSpots(slot, exceptEnrollmentId: exceptEnrollmentId) < (slot['capacity'] as int);
-
-/// Start times offered for a new slot, every half hour from 06:00 to 21:30 ("HH:mm").
-List<String> startTimeOptions() => [
-  for (var minutes = 6 * 60; minutes <= 21 * 60 + 30; minutes += 30)
-    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}',
-];

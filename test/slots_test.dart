@@ -44,11 +44,4 @@ void main() {
   test('a slot created a moment ago has no enrollments yet', () {
     expect(hasFreeSpot({'capacity': 1}), isTrue);
   });
-
-  test('startTimeOptions goes every half hour from 06:00 to 21:30', () {
-    final times = startTimeOptions();
-    expect(times.first, '06:00');
-    expect(times[1], '06:30');
-    expect(times.last, '21:30');
-  });
 }

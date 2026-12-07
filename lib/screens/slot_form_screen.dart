@@ -90,6 +90,18 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
     }
   }
 
+  Future<void> _pickStartTime() async {
+    final current = _startTime?.split(':').map(int.parse).toList();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current == null ? const TimeOfDay(hour: 14, minute: 0) : TimeOfDay(hour: current[0], minute: current[1]),
+      builder: (context, child) =>
+          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _startTime = formatHourMinute(picked.hour, picked.minute));
+  }
+
   String? _required(Object? value) => value == null ? 'Obrigatório' : null;
 
   @override
@@ -102,8 +114,6 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
           if (snap.hasError) return const Center(child: Text(loadErrorMessage));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final [teachers, rooms] = snap.data!;
-          final times = startTimeOptions();
-          if (_startTime != null && !times.contains(_startTime)) times.add(_startTime!);
 
           return Form(
             key: _form,
@@ -134,12 +144,21 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
                   validator: _required,
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _startTime,
-                  decoration: const InputDecoration(labelText: 'Início *', helperText: 'A aula dura 1 hora'),
-                  items: [for (final t in times) DropdownMenuItem(value: t, child: Text(t))],
-                  onChanged: (v) => setState(() => _startTime = v),
-                  validator: _required,
+                FormField<String>(
+                  validator: (_) => _required(_startTime),
+                  builder: (field) => InkWell(
+                    onTap: _pickStartTime,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Início *',
+                        helperText: 'A aula dura 1 hora',
+                        errorText: field.errorText,
+                        suffixIcon: const Icon(Icons.access_time),
+                      ),
+                      isEmpty: _startTime == null,
+                      child: Text(_startTime ?? ''),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 SegmentedButton<String>(

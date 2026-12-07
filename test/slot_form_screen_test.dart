@@ -50,7 +50,7 @@ void main() {
     expect(tester.widget<DropdownButtonFormField<int>>(teacher).onChanged, isNull);
   });
 
-  testWidgets('edits an existing group slot, keeping an off-grid start time', (tester) async {
+  testWidgets('edits an existing group slot, with a start time at any minute', (tester) async {
     await _pump(
       tester,
       SlotFormScreen(

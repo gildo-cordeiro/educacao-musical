@@ -22,6 +22,9 @@ String weekdayName(int weekday) => _weekdayNames[weekday];
 /// PostgreSQL `time` comes as "14:00:00".
 String formatDbTime(String time) => time.substring(0, 5);
 
+String formatHourMinute(int hour, int minute) =>
+    '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
 String formatSlotTime(Map<String, dynamic> slot) =>
     '${weekdayName(slot['weekday'])} ${formatDbTime(slot['start_time'])}';
 
