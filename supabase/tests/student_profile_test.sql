@@ -33,7 +33,7 @@ declare v_bia bigint := (select id from students where name = 'Bia');
 begin
   assert (select special_needs from students where id = v_bia) = 'TDAH', 'a teacher of the student sees special needs';
   assert (select count(*) from students) = 1, 'a teacher sees only their own students';
-  assert (select cpf from guardians) = '123', 'a teacher sees the guardian';
+  assert (select name from guardians) = 'Carla', 'a teacher sees the guardian';
   assert (select count(*) from enrollments where student_id = v_bia) = 1, 'only the teacher''s own enrollment';
   assert (select count(*) from attendance where student_id = v_bia) = 1, 'only lessons in the teacher''s slots';
   assert (select count(*) from invoices_with_status) = 0, 'no monthly fees for teachers';

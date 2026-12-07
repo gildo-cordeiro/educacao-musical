@@ -1,20 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../domain/age.dart';
 import '../domain/invoices.dart';
 import '../domain/student_profile.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
-import 'students_screen.dart';
 
-const _enrollmentSelect = '*, instrument:instruments(name), teacher:teachers(name), plan:plans(name), '
+// Teachers get only the columns the layout shows them, leaving out fees and the guardian's CPF.
+const _ownerStudentSelect = '*, guardian:guardians(*)';
+const _teacherStudentSelect =
+    'id, name, birth_date, phone, instagram, special_needs, active, '
+    'guardian:guardians(name, phone)';
+const _ownerEnrollmentFields = '*';
+const _teacherEnrollmentFields = 'status, start_date';
+const _enrollmentEmbeds =
+    ', instrument:instruments(name), teacher:teachers(name), plan:plans(name), '
     'enrollment_slots(slot:slots(weekday, start_time))';
 const _attendanceSelect = 'status, note, lesson:lessons!inner(date, report, slot:slots(teacher:teachers(name)))';
 const _invoiceSelect = '*, enrollment:enrollments!inner(student_id, instrument:instruments(name))';
 
-/// Everything about one student. RLS decides what a teacher sees; [isOwner] only hides money from the layout.
+/// Everything about one student. RLS decides which rows a teacher sees; [isOwner] picks the columns and sections.
 class StudentProfileScreen extends StatefulWidget {
   const StudentProfileScreen({super.key, required this.studentId, required this.isOwner});
   final int studentId;
@@ -39,32 +47,30 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
 
   Future<StudentProfile> _load() async {
     final id = widget.studentId;
-    final Future<List<Map<String, dynamic>>?> invoices = widget.isOwner
+    final owner = widget.isOwner;
+    final Future<List<Map<String, dynamic>>?> invoices = owner
         ? supabase
-            .from('invoices_with_status')
-            .select(_invoiceSelect)
-            .eq('enrollment.student_id', id)
-            .order('reference_month', ascending: false)
+              .from('invoices_with_status')
+              .select(_invoiceSelect)
+              .eq('enrollment.student_id', id)
+              .order('reference_month', ascending: false)
         : Future.value(null);
     final (student, enrollments, attendance, invoiceRows) = await (
-      supabase.from('students').select('*, guardian:guardians(*)').eq('id', id).single(),
-      supabase.from('enrollments').select(_enrollmentSelect).eq('student_id', id),
+      supabase.from('students').select(owner ? _ownerStudentSelect : _teacherStudentSelect).eq('id', id).single(),
+      supabase
+          .from('enrollments')
+          .select((owner ? _ownerEnrollmentFields : _teacherEnrollmentFields) + _enrollmentEmbeds)
+          .eq('student_id', id),
       supabase.from('attendance').select(_attendanceSelect).eq('student_id', id),
       invoices,
     ).wait;
-    return StudentProfile(
-      student: student,
-      enrollments: enrollments,
-      attendance: attendance,
-      invoices: invoiceRows,
-    );
+    return StudentProfile(student: student, enrollments: enrollments, attendance: attendance, invoices: invoiceRows);
   }
 
   Future<void> _edit(Map<String, dynamic> student) async {
-    final saved = await Navigator.of(context).push<int>(
-      MaterialPageRoute(builder: (_) => StudentFormScreen(student: student)),
-    );
-    if (saved != null) _reload();
+    final saved = await Navigator.of(context)
+        .push<int>(MaterialPageRoute(builder: (_) => StudentFormScreen(student: student)));
+    if (saved != null && mounted) _reload();
   }
 
   @override
@@ -86,19 +92,21 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
             ],
           ),
           body: switch (snap) {
-            _ when snap.connectionState != ConnectionState.done =>
-              const Center(child: CircularProgressIndicator()),
+            _ when snap.connectionState != ConnectionState.done => const Center(child: CircularProgressIndicator()),
             _ when snap.hasError => Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const Text(loadErrorMessage, textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   OutlinedButton(onPressed: _reload, child: const Text('Tentar de novo')),
-                ]),
+                ],
               ),
+            ),
             _ => RefreshIndicator(
-                onRefresh: () async => _reload(),
-                child: StudentProfileView(profile: profile!, isOwner: widget.isOwner),
-              ),
+              onRefresh: () async => _reload(),
+              child: StudentProfileView(profile: profile!, isOwner: widget.isOwner),
+            ),
           },
         );
       },
@@ -107,12 +115,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
 }
 
 class StudentProfile {
-  const StudentProfile({
-    required this.student,
-    required this.enrollments,
-    required this.attendance,
-    this.invoices,
-  });
+  const StudentProfile({required this.student, required this.enrollments, required this.attendance, this.invoices});
 
   /// A `students` row with `guardian:guardians(*)`.
   final Map<String, dynamic> student;
@@ -180,9 +183,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+  );
 }
 
 /// Cards of list rows, 8 apart, or one card with [empty] when there are none.
@@ -194,12 +197,14 @@ class _Rows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = children.isEmpty ? [ListTile(title: Text(empty))] : children;
-    return Column(children: [
-      for (final (i, row) in rows.indexed) ...[
-        if (i > 0) const SizedBox(height: 8),
-        Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: row),
+    return Column(
+      children: [
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: row),
+        ],
       ],
-    ]);
+    );
   }
 }
 
@@ -216,19 +221,26 @@ class _Header extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          CircleAvatar(radius: 28, child: Text(name[0].toUpperCase(), style: theme.textTheme.titleLarge)),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-              if (birth != null)
-                Text('${ageFrom(DateTime.parse(birth))} anos · nasceu em ${shortDateFormat.format(DateTime.parse(birth))}',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ]),
-          ),
-          if (student['active'] != true) const Chip(label: Text('Inativo')),
-        ]),
+        child: Row(
+          children: [
+            CircleAvatar(radius: 28, child: Text(name[0].toUpperCase(), style: theme.textTheme.titleLarge)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  if (birth != null)
+                    Text(
+                      '${ageFrom(DateTime.parse(birth))} anos · nasceu em ${shortDateFormat.format(DateTime.parse(birth))}',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                ],
+              ),
+            ),
+            if (student['active'] != true) const Chip(label: Text('Inativo')),
+          ],
+        ),
       ),
     );
   }
@@ -238,25 +250,24 @@ Future<void> _openWhatsApp(BuildContext context, String? phone) async {
   final uri = whatsAppUri(phone, '');
   if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível abrir o WhatsApp. Confira o telefone.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o WhatsApp. Confira o telefone.')));
     }
   }
 }
 
 Widget _phoneTile(BuildContext context, String label, String? phone) => ListTile(
-      leading: const Icon(Icons.phone),
-      title: Text(phone ?? 'Sem telefone'),
-      subtitle: Text(label),
-      trailing: phone == null
-          ? null
-          : IconButton(
-              tooltip: 'Abrir no WhatsApp',
-              icon: const Icon(Icons.chat),
-              onPressed: () => _openWhatsApp(context, phone),
-            ),
-    );
+  leading: const Icon(Icons.phone),
+  title: Text(phone ?? 'Sem telefone'),
+  subtitle: Text(label),
+  trailing: phone == null
+      ? null
+      : IconButton(
+          tooltip: 'Abrir no WhatsApp',
+          icon: const Icon(Icons.chat),
+          onPressed: () => _openWhatsApp(context, phone),
+        ),
+);
 
 class _ContactCard extends StatelessWidget {
   const _ContactCard({required this.student});
@@ -265,11 +276,18 @@ class _ContactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final instagram = student['instagram'] as String?;
-    return _Rows(empty: '', children: [
-      _phoneTile(context, 'Telefone do aluno', student['phone']),
-      if (instagram != null)
-        ListTile(leading: const Icon(Icons.alternate_email), title: Text('@$instagram'), subtitle: const Text('Instagram')),
-    ]);
+    return _Rows(
+      empty: '',
+      children: [
+        _phoneTile(context, 'Telefone do aluno', student['phone']),
+        if (instagram != null)
+          ListTile(
+            leading: const Icon(Icons.alternate_email),
+            title: Text('@$instagram'),
+            subtitle: const Text('Instagram'),
+          ),
+      ],
+    );
   }
 }
 
@@ -281,12 +299,15 @@ class _GuardianCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cpf = guardian['cpf'] as String?;
-    return _Rows(empty: '', children: [
-      ListTile(leading: const Icon(Icons.person), title: Text(guardian['name']), subtitle: const Text('Nome')),
-      _phoneTile(context, 'Telefone do responsável', guardian['phone']),
-      if (showCpf && cpf != null)
-        ListTile(leading: const Icon(Icons.badge), title: Text(cpf), subtitle: const Text('CPF')),
-    ]);
+    return _Rows(
+      empty: '',
+      children: [
+        ListTile(leading: const Icon(Icons.person), title: Text(guardian['name']), subtitle: const Text('Nome')),
+        _phoneTile(context, 'Telefone do responsável', guardian['phone']),
+        if (showCpf && cpf != null)
+          ListTile(leading: const Icon(Icons.badge), title: Text(cpf), subtitle: const Text('CPF')),
+      ],
+    );
   }
 }
 
@@ -297,24 +318,29 @@ class _EnrollmentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Rows(empty: 'Nenhuma matrícula.', children: [
-      for (final e in enrollments)
-        ListTile(
-          leading: const Icon(Icons.music_note),
-          title: Text('${e['instrument']['name']} · ${e['plan']['name']}'),
-          subtitle: Text([
-            'Com ${e['teacher']?['name'] ?? 'outro professor'} desde '
-                '${shortDateFormat.format(DateTime.parse(e['start_date']))}',
-            if (showFee) '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}',
-            switch (enrollmentSlots(e)) {
-              [] => 'Sem horário',
-              final slots => slots.map(formatSlotTime).join(', '),
-            },
-          ].join('\n')),
-          isThreeLine: true,
-          trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
-        ),
-    ]);
+    return _Rows(
+      empty: 'Nenhuma matrícula.',
+      children: [
+        for (final e in enrollments)
+          ListTile(
+            leading: const Icon(Icons.music_note),
+            title: Text('${e['instrument']['name']} · ${e['plan']['name']}'),
+            subtitle: Text(
+              [
+                'Com ${e['teacher']?['name'] ?? 'outro professor'} desde '
+                    '${shortDateFormat.format(DateTime.parse(e['start_date']))}',
+                if (showFee) '${formatCurrency(e['monthly_fee'])} · vence dia ${e['due_day']}',
+                switch (enrollmentSlots(e)) {
+                  [] => 'Sem horário',
+                  final slots => slots.map(formatSlotTime).join(', '),
+                },
+              ].join('\n'),
+            ),
+            isThreeLine: true,
+            trailing: e['status'] == 'active' ? null : const Chip(label: Text('Encerrada')),
+          ),
+      ],
+    );
   }
 }
 
@@ -326,24 +352,36 @@ class _AttendanceList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final summary = attendanceSummary(attendance);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (attendance.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text('${summary.present} presença(s) · ${summary.absent} falta(s)',
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ),
-      _Rows(empty: 'Nenhuma aula registrada.', children: [
-        for (final a in attendance)
-          ListTile(
-            leading: Icon(a['status'] == 'present' ? Icons.check_circle : Icons.cancel,
-                color: a['status'] == 'present' ? theme.colorScheme.primary : theme.colorScheme.error),
-            title: Text('${shortDateFormat.format(DateTime.parse(a['lesson']['date']))} · '
-                '${attendanceLabels[a['status']]}'),
-            subtitle: _lessonText(a) == null ? null : Text(_lessonText(a)!),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (attendance.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              '${summary.present} presença(s) · ${summary.absent} falta(s)',
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ),
-      ]),
-    ]);
+        _Rows(
+          empty: 'Nenhuma aula registrada.',
+          children: [
+            for (final a in attendance)
+              ListTile(
+                leading: Icon(
+                  a['status'] == 'present' ? Icons.check_circle : Icons.cancel,
+                  color: a['status'] == 'present' ? theme.colorScheme.primary : theme.colorScheme.error,
+                ),
+                title: Text(
+                  '${shortDateFormat.format(DateTime.parse(a['lesson']['date']))} · '
+                  '${attendanceLabels[a['status']]}',
+                ),
+                subtitle: _lessonText(a) == null ? null : Text(_lessonText(a)!),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   String? _lessonText(Map<String, dynamic> a) {
@@ -365,42 +403,54 @@ class _InvoiceList extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final overdue = overdueInvoices(invoices);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(
-          overdue.count == 0
-              ? 'Nenhuma mensalidade atrasada.'
-              : '${overdue.count} atrasada(s), total de ${formatCurrency(overdue.total)}',
-          style: TextStyle(
-            color: overdue.count == 0 ? scheme.onSurfaceVariant : scheme.error,
-            fontWeight: FontWeight.w600,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            overdue.count == 0
+                ? 'Nenhuma mensalidade atrasada.'
+                : '${overdue.count} atrasada(s), total de ${formatCurrency(overdue.total)}',
+            style: TextStyle(
+              color: overdue.count == 0 ? scheme.onSurfaceVariant : scheme.error,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-      ),
-      _Rows(empty: 'Nenhuma mensalidade.', children: [
-        for (final i in invoices)
-          ListTile(
-            title: Text('${formatMonth(DateTime.parse(i['reference_month']))} · ${instrumentName(i)}'),
-            subtitle: Text.rich(TextSpan(children: [
-              TextSpan(
-                  text: 'Vence ${shortDateFormat.format(DateTime.parse(i['due_date']))} · '
-                      '${formatCurrency(i['amount'])}\n'),
-              TextSpan(
-                text: invoiceStatusLabels[i['computed_status']],
-                style: TextStyle(
-                  color: switch (i['computed_status']) {
-                    'overdue' => scheme.error,
-                    'due_soon' => scheme.primary,
-                    _ => scheme.onSurfaceVariant,
-                  },
-                  fontWeight: FontWeight.w600,
+        _Rows(
+          empty: 'Nenhuma mensalidade.',
+          children: [
+            for (final i in invoices)
+              ListTile(
+                title: Text('${formatMonth(DateTime.parse(i['reference_month']))} · ${instrumentName(i)}'),
+                subtitle: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text:
+                            'Vence ${shortDateFormat.format(DateTime.parse(i['due_date']))} · '
+                            '${formatCurrency(i['amount'])}\n',
+                      ),
+                      TextSpan(
+                        text: invoiceStatusLabels[i['computed_status']],
+                        style: TextStyle(
+                          color: switch (i['computed_status']) {
+                            'overdue' => scheme.error,
+                            'due_soon' => scheme.primary,
+                            _ => scheme.onSurfaceVariant,
+                          },
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                isThreeLine: true,
               ),
-            ])),
-            isThreeLine: true,
-          ),
-      ]),
-    ]);
+          ],
+        ),
+      ],
+    );
   }
 }

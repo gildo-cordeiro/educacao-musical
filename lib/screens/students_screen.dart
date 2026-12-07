@@ -1,6 +1,6 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/age.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
@@ -142,15 +142,3 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return parts.join(' · ');
   }
 }
-
-int ageFrom(DateTime birthDate) {
-  final today = DateTime.now();
-  var years = today.year - birthDate.year;
-  if (today.month < birthDate.month ||
-      (today.month == birthDate.month && today.day < birthDate.day)) {
-    years--;
-  }
-  return years;
-}
-
-final dateFormat = DateFormat('dd/MM/yyyy');
