@@ -23,9 +23,10 @@ The school owner hasn't yet confirmed that a student's time is always the same e
   slots in one transaction. It runs with the caller's rights, so RLS still applies, and it checks the slot count against
   the plan for active enrollments. Ended enrollments keep their slots for history, but don't take a spot.
 - Row rules live in triggers, so they hold for any write: a slot must be the enrollment's teacher's, active, not full
-  (counting only active enrollments) and not overlap another class of the same student (`check_enrollment_slot`);
+  (counting only active enrollments) and not overlap another class of the same student (`trg_check_enrollment_slot`);
   a slot with students can't change teacher, be deactivated, lose spots below its students, or be deleted
-  (`check_slot_change`); an enrollment can't change teacher while it keeps the old teacher's slots.
+  (`trg_check_slot_change`); changing an enrollment's teacher, student or status re-checks the slots it keeps
+  (`trg_check_enrollment_change`).
 - Double booking of a room or teacher is the existing exclusion constraints, renamed to `slots_room_conflict` and
   `slots_teacher_conflict` so the app can show a message in Portuguese.
 - Slots are never deleted in the app, only deactivated, because lessons will point to them.

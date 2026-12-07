@@ -87,12 +87,15 @@ begin
     '%trocar o professor%');
   perform pg_temp.expect_error(format('delete from slots where id = %s', v_mon), '%tire-os nas matrículas%');
   perform pg_temp.expect_error(format('update enrollments set teacher_id = %s where id = %s', v_beto, v_e1),
-    '%professor anterior%');
+    '%de outro professor%');
 
   -- Ending an enrollment frees its spot without asking for slots.
-  perform save_enrollment(v_e2, v_caio, 1, v_ana, v_start, 60, current_date, 10, 'ended', '{}');
+  update enrollments set status = 'ended' where id = v_e2;
   perform save_enrollment(null, v_duda, 1, v_ana, v_start, 60, current_date, 10, 'active', array[v_group]);
+  -- Reactivating outside save_enrollment still re-checks the kept slots.
+  perform pg_temp.expect_error(format('update enrollments set status = ''active'' where id = %s', v_e2), '%já está cheio%');
   update slots set capacity = 3 where id = v_group;
+  update enrollments set status = 'active' where id = v_e2;
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
@@ -101,7 +104,7 @@ do $$
 declare v_rows int;
 begin
   assert (select count(*) from slots) = 3, 'a teacher sees only their own slots';
-  assert (select count(*) from enrollment_slots) = 3, 'a teacher sees the links of their own slots';
+  assert (select count(*) from enrollment_slots) = 4, 'a teacher sees the links of their own slots';
   update slots set capacity = 5;
   get diagnostics v_rows = row_count;
   assert v_rows = 0, 'a teacher cannot change slots';

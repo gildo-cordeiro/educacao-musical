@@ -161,7 +161,8 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
                     keyboardType: TextInputType.number,
                     validator: (v) {
                       final n = int.tryParse((v ?? '').trim());
-                      return (n == null || n < 2) ? 'Uma turma tem pelo menos 2 vagas' : null;
+                      if (n == null || n < 2) return 'Uma turma tem pelo menos 2 vagas';
+                      return n > 50 ? 'No máximo 50 vagas' : null;
                     },
                   ),
                 ],

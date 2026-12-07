@@ -143,19 +143,19 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                 ),
             ]),
     );
-    if (picked != null) setState(() => _slotIds.add(picked));
+    if (picked == null || !mounted) return;
+    setState(() => _slotIds.add(picked));
   }
 
   Future<void> _createSlot() async {
     final created = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(builder: (_) => SlotFormScreen(teacherId: _teacherId)),
     );
-    if (created != null) {
-      setState(() {
-        _createdSlots.add(created);
-        _slotIds.add(created['id']);
-      });
-    }
+    if (created == null || !mounted) return;
+    setState(() {
+      _createdSlots.add(created);
+      _slotIds.add(created['id']);
+    });
   }
 
   String _slotDetails(Map<String, dynamic> slot, int? enrollmentId) {

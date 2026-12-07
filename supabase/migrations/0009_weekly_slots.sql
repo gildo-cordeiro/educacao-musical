@@ -20,20 +20,19 @@ language sql stable security definer set search_path = public as $$
      and e.id is distinct from p_except_enrollment;
 $$;
 
-create or replace function check_enrollment_slot() returns trigger
+-- Checks one slot of an enrollment; used when a link is added and when the enrollment changes.
+create or replace function check_slot_for_enrollment(p_slot bigint, e enrollments) returns void
 language plpgsql security definer set search_path = public as $$
 declare
   s slots;
-  e enrollments;
 begin
   -- Locking the slot serializes concurrent enrollments competing for its last spot.
-  select * into s from slots where id = new.slot_id for update;
-  select * into e from enrollments where id = new.enrollment_id;
+  select * into s from slots where id = p_slot for update;
   if s.teacher_id <> e.teacher_id then
     raise exception 'O horário de % é de outro professor.', slot_label(s);
   end if;
   if e.status <> 'active' then
-    return new;
+    return;
   end if;
   if not s.active then
     raise exception 'O horário de % está desativado.', slot_label(s);
@@ -51,6 +50,12 @@ begin
   ) then
     raise exception 'O aluno já tem outra aula nesse horário (%).', slot_label(s);
   end if;
+end $$;
+
+create or replace function check_enrollment_slot() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform check_slot_for_enrollment(new.slot_id, (select e from enrollments e where e.id = new.enrollment_id));
   return new;
 end $$;
 
@@ -86,19 +91,21 @@ create trigger trg_check_slot_change
 before update or delete on slots
 for each row execute function check_slot_change();
 
-create or replace function check_enrollment_teacher() returns trigger
+-- Reactivating an ended enrollment, or moving it to another student or teacher, re-checks the slots it kept.
+create or replace function check_enrollment_change() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  v_slot bigint;
 begin
-  if exists (select 1 from enrollment_slots es join slots s on s.id = es.slot_id
-              where es.enrollment_id = new.id and s.teacher_id <> new.teacher_id) then
-    raise exception 'Os horários escolhidos são do professor anterior: troque os horários também.';
-  end if;
+  for v_slot in select slot_id from enrollment_slots where enrollment_id = new.id order by slot_id loop
+    perform check_slot_for_enrollment(v_slot, new);
+  end loop;
   return new;
 end $$;
 
-create trigger trg_check_enrollment_teacher
-before update of teacher_id on enrollments
-for each row execute function check_enrollment_teacher();
+create trigger trg_check_enrollment_change
+before update of teacher_id, student_id, status on enrollments
+for each row execute function check_enrollment_change();
 
 -- Saves an enrollment and its slots in one transaction, so an enrollment never ends up half saved.
 -- Runs with the caller's rights: RLS still decides who may write.
@@ -139,6 +146,9 @@ begin
   insert into enrollment_slots (enrollment_id, slot_id) select v_id, unnest(v_slots);
   return v_id;
 end $$;
+
+revoke execute on function slot_taken(bigint, bigint) from public, anon, authenticated;
+revoke execute on function check_slot_for_enrollment(bigint, enrollments) from public, anon, authenticated;
 
 revoke execute on function save_enrollment(bigint, bigint, bigint, bigint, bigint, numeric, date, int, enrollment_status, bigint[])
   from public, anon;
