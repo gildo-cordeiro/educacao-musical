@@ -19,7 +19,7 @@
    (**Actions > Android APK > Run workflow** on that branch, then that run's **Artifacts**; see [android-apk.md](android-apk.md)).
 4. Ask for changes in the chat, or approve.
 5. After approval, a **pull request** is opened, and you merge it on GitHub. When it changes code or migrations,
-   the **Checks** workflow runs analysis and tests on it ([ADR 0018](adr/0018-checks-on-pull-requests.md)): merge when it is green.
+   the **Checks** workflow runs analysis and tests on it ([ADR 0025](adr/0025-checks-on-pull-requests.md)): merge when it is green.
    If it has a new migration, merging applies it to Supabase ([migrations.md](migrations.md)).
 6. Decisions that shape the project get an **ADR** in `docs/adr/`.
 

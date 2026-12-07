@@ -1,6 +1,6 @@
 name: Checks
 
-# Pull requests only, and only when app or database code changes, to save GitHub Actions minutes (ADR 0018).
+# Pull requests only, and only when app or database code changes, to save GitHub Actions minutes (ADR 0025).
 on:
   pull_request:
     branches: [main]

@@ -1,5 +1,6 @@
 import 'package:escola_musica/screens/accept_invite_screen.dart';
 import 'package:escola_musica/screens/login_screen.dart';
+import 'package:escola_musica/utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,14 +23,14 @@ void main() {
     expect(password.obscureText, isTrue);
   });
 
-  testWidgets('shows a connection error when signing in fails unexpectedly', (tester) async {
+  testWidgets('shows a generic error when signing in fails unexpectedly', (tester) async {
     await pumpScreen(tester);
     await tester.enterText(find.widgetWithText(TextField, 'E-mail ou celular'), 'dono@escola.com');
     await tester.enterText(find.widgetWithText(TextField, 'Senha'), '123456');
-    // Supabase isn't initialized in tests, so the sign-in call throws a non-auth error.
+    // Supabase isn't initialized in tests, so the sign-in call throws an error that is neither auth nor network.
     await tester.tap(find.text('Entrar'));
     await tester.pump();
-    expect(find.text('Não foi possível entrar. Verifique a internet.'), findsOneWidget);
+    expect(find.text(unknownErrorMessage), findsOneWidget);
   });
 
   testWidgets('opens the invite screen', (tester) async {

@@ -42,13 +42,13 @@ The app's screens are in Brazilian Portuguese.
   - [0015 Teacher logins are created by an invite code from an Edge Function](docs/adr/0015-teacher-logins-by-invite.md)
   - [0016 "Palco" look: gold glow, glass surfaces and the Outfit font](docs/adr/0016-palco-look.md)
   - [0017 Weekly slots are saved together with the enrollment](docs/adr/0017-weekly-slots-saved-with-the-enrollment.md)
-  - [0018 Checks run on pull requests](docs/adr/0018-checks-on-pull-requests.md)
-  - [0019 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0019-one-supabase-project-with-weekly-backups.md)
-  - [0020 The release APK is signed with a key kept in GitHub secrets](docs/adr/0020-release-apk-signed-with-a-kept-key.md)
   - [0018 Errors are translated to Portuguese in one app helper](docs/adr/0018-error-messages-in-portuguese.md)
   - [0021 Lessons are generated when a day is opened](docs/adr/0021-lessons-generated-when-a-day-is-opened.md)
   - [0022 Attendance and the lesson report are saved together, by the lesson's teacher](docs/adr/0022-attendance-and-report-saved-together.md)
   - [0024 Teachers read enrollments and guardians through views without the fee and the CPF](docs/adr/0024-teacher-views-without-fee-and-cpf.md)
+  - [0025 Checks run on pull requests](docs/adr/0025-checks-on-pull-requests.md)
+  - [0026 One Supabase project, with weekly backups by GitHub Actions](docs/adr/0026-one-supabase-project-with-weekly-backups.md)
+  - [0027 The release APK is signed with a key kept in GitHub secrets](docs/adr/0027-release-apk-signed-with-a-kept-key.md)
 
 ## Glossary
 

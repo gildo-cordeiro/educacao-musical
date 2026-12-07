@@ -1,6 +1,6 @@
 # 0014. The Android APK is built by GitHub Actions
 
-- Status: Proposed; the debug-key signing is superseded by ADR 0020, and checks on pull requests are in ADR 0018
+- Status: Proposed; the debug-key signing is superseded by ADR 0027, and checks on pull requests are in ADR 0025
 - Date: 2026-12-06
 
 ## Context

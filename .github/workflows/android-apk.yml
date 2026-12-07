@@ -49,7 +49,7 @@ jobs:
           jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" \
             '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key}' > config.json
 
-      # Without the secrets the APK is signed with the runner's debug key, which changes every run (ADR 0020).
+      # Without the secrets the APK is signed with the runner's debug key, which changes every run (ADR 0027).
       - name: Write the signing keystore
         id: keystore
         env:

@@ -1,6 +1,6 @@
 name: Supabase backup
 
-# The free plan has no backups of its own (ADR 0019, docs/production.md).
+# The free plan has no backups of its own (ADR 0026, docs/production.md).
 on:
   schedule:
     - cron: '0 6 * * 1'  # Mondays 06:00 UTC (03:00 in Brasília)

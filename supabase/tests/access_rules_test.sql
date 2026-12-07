@@ -105,7 +105,8 @@ begin
      and has_function_privilege('authenticated', p.oid, 'execute')
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
-       'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons');
+       'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
+       'mark_payouts_paid', 'undo_payout_payment');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
@@ -215,6 +216,10 @@ begin
 
   assert (select count(*) from teacher_emails()) = 0, 'teacher_emails is owner-only';
   assert pg_temp.error_of('select generate_invoices(current_date)') like 'Só o dono%', 'generate_invoices is owner-only';
+  assert pg_temp.error_of('select mark_payouts_paid(array[1]::bigint[], current_date)') like 'Só o dono%',
+    'mark_payouts_paid is owner-only';
+  assert pg_temp.error_of('select undo_payout_payment(1)') like 'Só o dono%',
+    'undo_payout_payment is owner-only';
   assert pg_temp.error_of(format('select save_enrollment(null, %s, 1, %s, 1, 60, current_date, 10, ''active'', array[%s])',
     v.duda, v.ana, v.beto_slot)) like 'Só o dono%', 'save_enrollment is owner-only';
   assert pg_temp.error_of(format('select link_teacher_login(%s, ''new@test'')', v.beto)) like 'Só o dono%',

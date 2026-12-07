@@ -1,7 +1,7 @@
 # Production
 
 The app has one Supabase project, and it is production: the one in the workflows
-(project ref `kmizehceqtuzggcfmyfv`). Why only one: [ADR 0019](adr/0019-one-supabase-project-with-weekly-backups.md).
+(project ref `kmizehceqtuzggcfmyfv`). Why only one: [ADR 0026](adr/0026-one-supabase-project-with-weekly-backups.md).
 
 | What | How | Doc |
 |------|-----|-----|

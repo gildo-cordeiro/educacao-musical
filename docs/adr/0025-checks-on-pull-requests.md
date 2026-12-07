@@ -1,4 +1,4 @@
-# 0018. Checks run on pull requests
+# 0025. Checks run on pull requests
 
 - Status: Proposed
 - Date: 2026-12-07

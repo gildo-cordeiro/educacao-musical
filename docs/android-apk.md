@@ -73,7 +73,7 @@ to the real one.
 ## One-time setup: the signing key
 
 Android only installs an update if it is signed with the same key as the installed app
-([ADR 0020](adr/0020-release-apk-signed-with-a-kept-key.md)). The key is a file (a *keystore*) plus a password.
+([ADR 0027](adr/0027-release-apk-signed-with-a-kept-key.md)). The key is a file (a *keystore*) plus a password.
 It lives in two places: in GitHub secrets, where the workflow uses it, and in a backup that you keep.
 It is never committed (`*.jks` is in `.gitignore`).
 

@@ -1,4 +1,4 @@
-# 0020. The release APK is signed with a key kept in GitHub secrets
+# 0027. The release APK is signed with a key kept in GitHub secrets
 
 - Status: Proposed
 - Date: 2026-12-07

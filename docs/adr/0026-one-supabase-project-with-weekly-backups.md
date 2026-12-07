@@ -1,4 +1,4 @@
-# 0019. One Supabase project, with weekly backups by GitHub Actions
+# 0026. One Supabase project, with weekly backups by GitHub Actions
 
 - Status: Proposed
 - Date: 2026-12-07
@@ -7,7 +7,7 @@
 
 Issue #21 asks for separate test and production Supabase projects, or a documented decision to use one.
 The free plan allows two projects, pauses one after 7 days without activity, and has no backups.
-The database rules are already tested on a throwaway PostgreSQL (`supabase/tests/`, ADR 0018).
+The database rules are already tested on a throwaway PostgreSQL (`supabase/tests/`, ADR 0025).
 
 ## Decision
 
