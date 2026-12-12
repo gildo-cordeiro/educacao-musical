@@ -25,6 +25,7 @@ The app's screens are in Brazilian Portuguese.
 - [Web app (iPhone)](docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
 - [Notifications](docs/notifications.md): the owner's daily money summary on the phone, trying it, what to do if it stops.
 - [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
+- [API deploy](docs/api-deploy.md): the API on Google Cloud Run, one-time Google Cloud setup, deploys and rollback.
 - [API](api/README.md): our own server in `api/` (Kotlin, Spring Boot), its endpoints, running its tests and running it against Supabase.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
@@ -61,6 +62,7 @@ The app's screens are in Brazilian Portuguese.
   - [0033 Our own API in Kotlin/Spring; Supabase only for the database and login](docs/adr/0033-own-api-with-supabase-for-database-and-login.md)
   - [0034 The API is organized by business area, with plain SQL and no hexagonal layers](docs/adr/0034-api-organized-by-business-area.md)
   - [0035 Authorization moves to the API; RLS policies are dropped at the end of the migration](docs/adr/0035-authorization-in-the-api.md)
+  - [0036 The API runs on Google Cloud Run in São Paulo, as a native image](docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)
 
 ## Glossary
 
@@ -72,6 +74,7 @@ The app's screens are in Brazilian Portuguese.
 | APK | The Android app file, installed directly on a phone without the Play Store. |
 | GitHub Actions | Scripts GitHub runs on its servers (APK build, web app, migrations). |
 | Cloudflare Pages | Free host where the web app is published (ADR 0029). |
+| Cloud Run | Google's service that runs the API and charges per request; it stops when nobody calls it (ADR 0036). |
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |

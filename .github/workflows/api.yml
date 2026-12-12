@@ -32,3 +32,31 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
+
+  native-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t music-school-api:check api
+      - name: Start the image
+        run: |
+          docker run -d --name api -p 8080:8080 \
+            -e SUPABASE_URL=https://example.supabase.co \
+            -e DATABASE_URL=jdbc:postgresql://127.0.0.1:1/postgres \
+            -e DATABASE_USER=unused \
+            -e DATABASE_PASSWORD=unused \
+            music-school-api:check
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/actuator/health && exit 0
+            sleep 1
+          done
+          docker logs api
+          exit 1
+      - name: Health is open and everything else needs a token
+        run: |
+          health="$(curl -s http://localhost:8080/actuator/health)"
+          me="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/me)"
+          echo "health: $health, /me without token: $me"
+          test "$health" = '{"status":"UP"}'
+          test "$me" = 401
