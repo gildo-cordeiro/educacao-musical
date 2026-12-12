@@ -5,8 +5,8 @@
 
 ## Context
 
-The app talks to Supabase directly. Business rules live in the database (ADR 0005): about 40 SQL functions,
-13 triggers, 3 views and 24 RLS policies. That worked for one school and one app, but the plan now is a platform
+The app talks to Supabase directly. Business rules live in the database (ADR 0005): about 50 SQL functions,
+17 triggers, 3 views and about 35 RLS policies. That worked for one school and one app, but the plan now is a platform
 for several schools, a student app and a website, plus Pix payments with a webhook from the payment provider.
 All of them need the same rules, validations and security, and SQL functions are hard to grow, test and reuse
 from a webhook or a scheduled job.
@@ -32,6 +32,8 @@ Options considered for the API: Kotlin with Spring Boot (the developer's main la
 - **The API connects to PostgreSQL through Supabase's connection pooler**, with the credentials in environment variables.
 - **Migrations stay in `supabase/migrations/`**, applied by the existing workflow (ADR 0013). The API runs no migrations
   of its own, and its tests apply the same files.
+- **The API checks workflow** (`.github/workflows/api.yml`) builds and tests the API on pull requests that change
+  `api/` or `supabase/migrations/`, like the Checks workflow of ADR 0025.
 - **Moving logic out of the database is gradual**, one module at a time, with the app working throughout:
   1. Each request runs in a transaction as the `authenticated` role with the token's claims
      (`set local role authenticated` and `request.jwt.claims`), so `auth.uid()`, RLS and today's functions behave
@@ -46,8 +48,8 @@ Options considered for the API: Kotlin with Spring Boot (the developer's main la
   same teacher at the same time, and RLS.
 
 This supersedes, from ADR 0003, "no server to build or maintain" and the app talking to Supabase directly; and,
-from ADR 0005, keeping business rules (invoice generation, payouts on payment, generated lessons) in SQL functions
-and triggers, which move to the API module by module. ADR 0005's constraints stay in the database. ADR 0004 still holds:
+from ADR 0005, keeping business rules (payouts on payment, invoice generation) in SQL functions and triggers,
+together with the SQL functions of ADRs 0010 (`generate_invoices`) and 0021 (`generate_lessons`); they move to the API module by module. ADR 0005's constraints stay in the database. ADR 0004 still holds:
 RLS stays, as the second barrier.
 
 Hosting is decided separately (Google Cloud Run in São Paulo, issue #97).

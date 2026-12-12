@@ -1,7 +1,12 @@
 package br.com.escolamusica.api
 
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.MACSigner
 import com.nimbusds.jose.jwk.Curve
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator
+import com.nimbusds.jwt.PlainJWT
+import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.get
 import java.time.Instant
@@ -55,6 +60,20 @@ class TokenValidationTest : ApiTestBase() {
     @Test
     fun `a token without a subject is refused`() {
         getMe(token(sub = null)).andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `a token signed with a shared secret (HS256) is refused`() {
+        val claims = SignedJWT.parse(token()).jwtClaimsSet
+        val jwt = SignedJWT(JWSHeader(JWSAlgorithm.HS256), claims)
+        jwt.sign(MACSigner(ByteArray(32) { 7 }))
+        getMe(jwt.serialize()).andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `an unsigned token is refused`() {
+        val claims = SignedJWT.parse(token()).jwtClaimsSet
+        getMe(PlainJWT(claims).serialize()).andExpect { status { isUnauthorized() } }
     }
 
     private fun getMe(token: String) = mockMvc.get("/me") { header("Authorization", "Bearer $token") }

@@ -18,7 +18,7 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 | File | What it is |
 |------|------------|
 | `SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and `sub`. |
-| `UserDatabase.kt` | `asUser(jwt) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work. Use it for every query made for a user. |
+| `UserDatabase.kt` | `asUser(jwt) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Use it for every query made for a user, and don't call it inside another transaction (it refuses). |
 | `MeController.kt` | `GET /me`, the smallest example of the two above together. |
 | `SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 

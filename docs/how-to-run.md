@@ -74,6 +74,14 @@ Database tests need a local PostgreSQL (`sudo apt install postgresql`); each tes
 PGHOST=localhost PGUSER=postgres supabase/tests/run.sh
 ```
 
+API tests need Java 21 and Docker; they build their own PostgreSQL from `supabase/migrations/`:
+
+```
+cd api && ./gradlew build
+```
+
+Running the API against Supabase: [api/README.md](../api/README.md#running-it-against-supabase).
+
 ## Common problems
 
 | Problem | Fix |

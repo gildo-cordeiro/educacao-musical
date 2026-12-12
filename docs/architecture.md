@@ -5,7 +5,7 @@ Phone / browser (Flutter app)  ──HTTPS──>  Supabase
           │                                ├─ Auth (password; owners by e-mail or phone, teachers by phone)
           │                                ├─ PostgreSQL (tables, rules, functions)
           │                                └─ Edge Functions invite-teacher, push-notifications
-          └──HTTPS──>  API (api/, Kotlin)  ──pooler──>  PostgreSQL
+          └──HTTPS──>  API (api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
                         checks the Supabase token
 ```
 
@@ -109,6 +109,8 @@ Attendance not marked yet (null status) is left out of the history, and each les
 ## Rules enforced by the database
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
+Rules in SQL functions and triggers move to the API one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md));
+foreign keys, unique indexes, check and exclusion constraints, and RLS stay here for good.
 
 - **Deleting** ([ADR 0032](adr/0032-delete-only-without-history.md), migration 0021): only the owner deletes (RLS).
   `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a

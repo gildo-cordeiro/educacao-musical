@@ -17,7 +17,7 @@ The app's screens are in Brazilian Portuguese.
 
 ## Documentation
 
-- [How to run](docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, common problems.
+- [How to run](docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, tests (app, database, API), common problems.
 - [Architecture](docs/architecture.md): folders, how login works, database rules.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
