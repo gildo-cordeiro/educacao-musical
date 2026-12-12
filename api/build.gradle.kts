@@ -53,7 +53,7 @@ graalvmNative {
     binaries {
         named("main") {
             imageName = "music-school-api"
-            buildArgs.addAll("--static-nolibc", "--enable-https", "-march=compatibility")
+            buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:+StaticExecutableWithDynamicLibC", "--enable-https", "-march=compatibility")
         }
     }
 }

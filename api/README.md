@@ -58,7 +58,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Native image (`Dockerfile`, `build.gradle.kts`)**
 - The build stage installs `findutils` because `gradlew` needs `xargs`, which the slim GraalVM image may not have.
 - It resolves the dependencies before copying the source, so a local rebuild after a code change reuses that layer. In CI every run starts fresh.
-- `--static-nolibc` links everything except glibc into the binary, so the small distroless base image, which has glibc and little else, is enough. The `nonroot` variant runs it without root.
+- `-H:+StaticExecutableWithDynamicLibC` (GraalVM for JDK 21 names it this way, behind `-H:+UnlockExperimentalVMOptions`) links everything except glibc into the binary, so the small distroless base image, which has glibc and little else, is enough. The `nonroot` variant runs it without root.
 - `--enable-https` is needed for the API to fetch Supabase's public keys (JWKS) over HTTPS; a native image leaves it off by default.
 - `-march=compatibility` builds for any x86-64 machine, so the same image runs on Fly.io (plan B in ADR 0036) or older hardware.
 - `processTestAot` is off: the tests run on the JVM, and preparing them for a native build would start their PostgreSQL during the build.
