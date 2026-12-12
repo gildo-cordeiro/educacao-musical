@@ -53,7 +53,7 @@ from ADR 0005, keeping business rules (payouts on payment, invoice generation) i
 together with the SQL functions of ADRs 0010 (`generate_invoices`) and 0021 (`generate_lessons`); they move to the API module by module. ADR 0005's exclusion constraints stay in the database. ADR 0004 holds until
 this plan's last step, when ADR 0035 replaces it.
 
-Hosting is decided separately (Google Cloud Run in São Paulo, issue #97).
+Hosting is decided separately, in ADR 0036 (Google Cloud Run in São Paulo).
 
 ## Consequences
 

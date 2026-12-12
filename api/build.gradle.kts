@@ -3,6 +3,7 @@ plugins {
     kotlin("plugin.spring") version "2.2.21"
     id("org.springframework.boot") version "3.5.16"
     id("io.spring.dependency-management") version "1.1.7"
+    id("org.graalvm.buildtools.native") version "0.10.6"
 }
 
 group = "br.com.escolamusica"
@@ -46,4 +47,17 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty("supabaseDir", rootDir.resolve("../supabase").absolutePath)
+}
+
+graalvmNative {
+    binaries {
+        named("main") {
+            imageName = "music-school-api"
+            buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:+StaticExecutableWithDynamicLibC", "--enable-https", "-march=compatibility")
+        }
+    }
+}
+
+tasks.named("processTestAot") {
+    enabled = false
 }

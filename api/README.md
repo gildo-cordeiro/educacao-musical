@@ -53,6 +53,25 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 
 **Checks (`.github/workflows/api.yml`)**
 - They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.
+- The `native-image` job builds the Docker image and starts it with placeholder settings: the JVM tests can't show that the native image starts, and health doesn't touch the database, so no database is needed. It checks health answers `UP` and `/me` without a token answers 401.
+
+**Native image (`Dockerfile`, `build.gradle.kts`)**
+- The build stage installs `findutils` because `gradlew` needs `xargs`, which the slim GraalVM image may not have.
+- It resolves the dependencies before copying the source, so a local rebuild after a code change reuses that layer. In CI every run starts fresh.
+- `-H:+StaticExecutableWithDynamicLibC` (GraalVM for JDK 21 names it this way, behind `-H:+UnlockExperimentalVMOptions`) links everything except glibc into the binary, so the small distroless base image, which has glibc and little else, is enough. The `nonroot` variant runs it without root.
+- `--enable-https` is needed for the API to fetch Supabase's public keys (JWKS) over HTTPS; a native image leaves it off by default.
+- `-march=compatibility` builds for any x86-64 machine, so the same image runs on Fly.io (plan B in ADR 0036) or older hardware.
+- `processTestAot` is off: the tests run on the JVM, and preparing them for a native build would start their PostgreSQL during the build.
+- The native image is only started, never sent a real token, in the checks: a problem on the token path shows on the first request with one.
+- `server.port` reads `PORT` because Cloud Run says which port to listen on through it.
+
+**Deploy (`.github/workflows/api-deploy.yml`)**
+- The `secrets` job only decides whether to deploy, like `web-app.yml`: without the Google Cloud secrets, or off `main`, the deploy is skipped with a warning instead of failing.
+- Deploys don't cancel each other (`cancel-in-progress: false`), so a deploy is never stopped halfway.
+- The new revision gets no traffic until its checks pass at its `candidate` tag address; `--to-latest` then also undoes an earlier rollback. The first deploy creates the service, where `--no-traffic` isn't allowed.
+- A change only to `api/README.md` doesn't deploy.
+- The Supabase URL is written in the workflow like in `web-app.yml` and `android-apk.yml`; it isn't a secret. The database settings are, and Cloud Run reads them from Secret Manager.
+- Images are tagged with the commit's SHA, so each revision shows exactly which code it runs.
 
 ## Tests
 
@@ -95,4 +114,18 @@ curl -H "Authorization: Bearer <access token>" http://localhost:8080/me
 tokens with an asymmetric key (ES256 or RS256). With only the legacy shared secret, the JWKS has no key the API can
 use and every request gets 401.
 
-Deploying (Cloud Run, São Paulo) is issue #97.
+The port is 8080 unless `PORT` is set (Cloud Run sets it).
+
+## Native image and deploy
+
+In production the API is a GraalVM native image, built by `api/Dockerfile` and deployed to Google Cloud Run in
+São Paulo ([ADR 0036](../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)). Setup, deploys and rollback:
+[docs/api-deploy.md](../docs/api-deploy.md).
+
+Optional, since CI builds and starts it on every pull request: to build and start the image locally (Docker, several minutes and about 6 GB of memory for the build):
+
+```
+cd api
+docker build -t music-school-api .
+docker run -p 8080:8080 -e SUPABASE_URL=... -e DATABASE_URL=... -e DATABASE_USER=... -e DATABASE_PASSWORD=... music-school-api
+```
