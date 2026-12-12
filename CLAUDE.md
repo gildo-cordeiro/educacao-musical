@@ -39,6 +39,8 @@ cd api && ./gradlew build                                 # API build and tests 
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
   Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
   `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
+  API code goes in one package per business area with controller, service and repository; rules only in services,
+  plain SQL with `JdbcClient` only in repositories, no JPA (ADR 0034). New validations go in the service, not in new check constraints.
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers, input masks for phone, CPF and money fields). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.

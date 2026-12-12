@@ -32,7 +32,7 @@ request's database work as that user, so RLS and the current SQL functions still
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). Shared screen widgets live here too (e.g. `delete_button.dart`, the edit screens' *Excluir* action, and `invite_code_dialog.dart`). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
-| `api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../api/README.md). |
+| `api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../api/README.md). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
@@ -110,7 +110,7 @@ Attendance not marked yet (null status) is left out of the history, and each les
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 Rules in SQL functions and triggers move to the API one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md));
-foreign keys, unique indexes, check and exclusion constraints, and RLS stay here for good.
+check constraints move with them (ADR 0034); foreign keys, unique indexes, exclusion constraints and RLS stay here for good.
 
 - **Deleting** ([ADR 0032](adr/0032-delete-only-without-history.md), migration 0021): only the owner deletes (RLS).
   `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a

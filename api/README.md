@@ -15,6 +15,9 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 
 ## Code
 
+How new code is organized (one package per business area, controller, service and repository, plain SQL):
+[ADR 0034](../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
+
 | File | What it is |
 |------|------------|
 | `SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and `sub`. |
