@@ -1,0 +1,98 @@
+# Music school API
+
+Our own server (Kotlin, Spring Boot 3), why it exists and how logic moves into it: [ADR 0033](../docs/adr/0033-own-api-with-supabase-for-database-and-login.md).
+Supabase stays the database and the login: the API checks the Supabase access token the app already has,
+and runs each request's database work as that user, so RLS and the SQL functions still apply.
+
+## Endpoints
+
+| Method and path | Login | What it does |
+|-----------------|-------|--------------|
+| `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
+| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS; 404 if the login has no profile. |
+
+Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
+
+## Code
+
+How new code is organized (one package per business area, controller, service and repository, plain SQL):
+[ADR 0034](../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
+
+| File | What it is |
+|------|------------|
+| `SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and `sub`. |
+| `UserDatabase.kt` | `asUser(jwt) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Use it for every query made for a user, and don't call it inside another transaction (it refuses). |
+| `MeController.kt` | `GET /me`, the smallest example of the two above together. |
+| `SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
+
+## Why the code is the way it is
+
+The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious choices are here.
+
+**Tokens (`SecurityConfig.kt`)**
+- Supabase signs access tokens with ES256 by default; RS256 is the other asymmetric choice in its dashboard. No other algorithm is accepted, so an HS256 or unsigned token gets 401.
+- CSRF protection is off because the API takes bearer tokens only, never cookies, so there is no session for a forged request to ride on.
+
+**Database as the user (`UserDatabase.kt`)**
+- It works the way Supabase's REST API does, so RLS and the SQL functions apply exactly as they do for the app (step 1 of the migration in ADR 0033).
+- `set local` and `set_config(..., true)` end with the transaction, so nothing is left on the connection for the next request.
+- `asUser` refuses to run inside an outer transaction because the role and claims would then last until that outer transaction ends.
+- `SET ROLE` doesn't apply the role's own settings, so the 8-second `statement_timeout` Supabase gives `authenticated` is set by hand.
+- Both `request.jwt.claims` and `request.jwt.claim.sub` are set: Supabase's `auth.uid()` reads the first, the local test stub (`supabase/tests/auth_stub.sql`) the second.
+- The `@Suppress("UNCHECKED_CAST")` is there because `TransactionTemplate.execute` is typed as nullable for Java callers; it returns whatever the work returns.
+
+**Configuration (`application.yml`, `build.gradle.kts`)**
+- The database health check is off: health says whether the API is up, and a paused Supabase project shouldn't make the host restart the API.
+- Spring Boot 3.5 manages Kotlin 1.9, so `kotlin.version` is set to keep Kotlin's libraries on the plugin's version.
+- The tests read `supabase/` (the `supabaseDir` property) so they build the database from the same files as production.
+
+**Tests (`ApiTestBase.kt`)**
+- The database and the stand-in JWKS start once for all tests.
+- The pool has one connection, so a test can see whether a request left a role or claims behind on it.
+- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher.
+
+**Checks (`.github/workflows/api.yml`)**
+- They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.
+
+## Tests
+
+```
+cd api
+./gradlew build
+```
+
+Needs Java 21 and Docker. The tests start PostgreSQL 17 in Docker (Testcontainers) and build it like
+`supabase/tests/run.sh`: the roles, `supabase/tests/auth_stub.sql`, then every file in `supabase/migrations/`.
+The API has no migrations of its own. A small local server stands in for Supabase's JWKS with a test key, so no
+Supabase project is needed.
+
+On pull requests that touch `api/` or the migrations, the **API checks** workflow
+(`.github/workflows/api.yml`) runs the same build.
+
+## Running it against Supabase
+
+Set these environment variables, then `./gradlew bootRun` (port 8080):
+
+| Variable | Value |
+|----------|-------|
+| `SUPABASE_URL` | The project URL, `https://<project-ref>.supabase.co`, no trailing slash. |
+| `DATABASE_URL` | The pooler in transaction mode: `jdbc:postgresql://<pooler-host>:6543/postgres?prepareThreshold=0` (host from **Connect** in the dashboard). |
+| `DATABASE_USER` | `postgres.<project-ref>` |
+| `DATABASE_PASSWORD` | The database password. Never commit it. |
+| `DATABASE_POOL_SIZE` | Optional, default 5. |
+
+`prepareThreshold=0` is needed because the transaction-mode pooler can hand each transaction a different server
+connection, so prepared statements can't be kept.
+
+Try it with a token from a signed-in session (e.g. the app's `Supabase.instance.client.auth.currentSession?.accessToken`):
+
+```
+curl http://localhost:8080/actuator/health
+curl -H "Authorization: Bearer <access token>" http://localhost:8080/me
+```
+
+**Before the first real use**, check in the Supabase dashboard, **Settings > JWT Keys**, that the project signs
+tokens with an asymmetric key (ES256 or RS256). With only the legacy shared secret, the JWKS has no key the API can
+use and every request gets 401.
+
+Deploying (Cloud Run, São Paulo) is issue #97.

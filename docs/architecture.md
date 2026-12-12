@@ -2,15 +2,22 @@
 
 ```
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
-                                          ├─ Auth (password; owners by e-mail or phone, teachers by phone)
-                                          ├─ PostgreSQL (tables, rules, functions)
-                                          └─ Edge Functions invite-teacher, push-notifications
+          │                                ├─ Auth (password; owners by e-mail or phone, teachers by phone)
+          │                                ├─ PostgreSQL (tables, rules, functions)
+          │                                └─ Edge Functions invite-teacher, push-notifications
+          └──HTTPS──>  API (api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
+                        checks the Supabase token
 ```
 
-There is no custom server. The app talks directly to Supabase, and the database itself enforces
+Today the app talks directly to Supabase, and the database itself enforces
 who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
 The exceptions need Supabase's secret key and so run in Edge Functions: inviting a teacher
 ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)).
+
+Our own API, in `api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
+Supabase stays the database and the login, the app will send its Supabase token to the API, and the API runs each
+request's database work as that user, so RLS and the current SQL functions still apply. So far it has only
+`GET /me` and health, is not deployed yet (issue #97), and the app doesn't call it yet. How to run and test it: [api/README.md](../api/README.md).
 
 ## Folders
 
@@ -25,11 +32,12 @@ The exceptions need Supabase's secret key and so run in Edge Functions: inviting
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). Shared screen widgets live here too (e.g. `delete_button.dart`, the edit screens' *Excluir* action, and `invite_code_dialog.dart`). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
+| `api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../api/README.md). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |
-| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([web-app.md](web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
+| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `api.yml` builds and tests the API on pull requests that change `api/` or the migrations (ADR 0033); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([web-app.md](web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
 | `test/` | Flutter unit and widget tests. |
 | `android/`, `ios/` | Platform wrappers generated by Flutter. Rarely edited. |
 | `web/` | The web app's page: `index.html` and `manifest.json` (installable on the iPhone), `flutter_bootstrap.js` (registers `sw.js`, CanvasKit served by the site), `sw.js` (shows push notifications, ADR 0030) and icons (ADR 0029). |
@@ -101,6 +109,9 @@ Attendance not marked yet (null status) is left out of the history, and each les
 ## Rules enforced by the database
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
+Rules in SQL functions and triggers move to the API one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md));
+check constraints move with them (ADR 0034); foreign keys, unique indexes and exclusion constraints stay here for good.
+RLS stays until the last step of ADR 0033, when authorization moves to the API ([ADR 0035](adr/0035-authorization-in-the-api.md)).
 
 - **Deleting** ([ADR 0032](adr/0032-delete-only-without-history.md), migration 0021): only the owner deletes (RLS).
   `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a

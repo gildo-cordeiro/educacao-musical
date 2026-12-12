@@ -1,6 +1,6 @@
 # 0024. Teachers read enrollments and guardians through views without the fee and the CPF
 
-- Status: Accepted
+- Status: Accepted; the views are to be dropped by 0035 (Proposed) at the last step of ADR 0033, when the rule moves to the API
 - Date: 2026-12-07
 
 ## Context

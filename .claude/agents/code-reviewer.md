@@ -51,10 +51,12 @@ unhandled nulls, missing `await`, navigation that loses results, forms that save
 - Every new table has RLS enabled and policies; teachers never see finances or other teachers' private data.
 - No secrets in code; only the publishable key, via `config.json`.
 - Sensitive fields (e.g. `special_needs`) not exposed beyond what ADR 0004 allows.
+- API endpoints (ADR 0035): the service checks the caller's role, every query filters by the caller, responses carry
+  only fields the caller may see, and there are access tests for owner, teacher and another teacher.
 
 **Project conventions**
 - Code and database names in English; user-facing text in Brazilian Portuguese.
-- Comments only for a non-obvious *why*.
+- No comments in code; the *why* of a non-obvious choice belongs in the docs (`docs/`, an ADR or the folder's README).
 - Screens in `lib/screens/`, one per file.
 
 ## Report

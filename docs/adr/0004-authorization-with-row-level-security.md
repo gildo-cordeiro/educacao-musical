@@ -1,6 +1,6 @@
 # 0004. Authorization with Row Level Security
 
-- Status: Accepted; teacher access to `teachers` amended by 0009; enrollments and guardians by 0024
+- Status: Accepted; teacher access to `teachers` amended by 0009; enrollments and guardians by 0024; to be superseded by 0035 (Proposed) at the last step of ADR 0033 (authorization moves to the API)
 - Date: 2026-12-06
 
 ## Context

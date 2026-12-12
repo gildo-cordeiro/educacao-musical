@@ -1,6 +1,6 @@
 # 0005. Business rules in the database
 
-- Status: Accepted
+- Status: Accepted; rules in SQL functions and triggers move to the API by 0033, check constraints by 0034 (exclusion constraints stay)
 - Date: 2026-12-06
 
 ## Context
