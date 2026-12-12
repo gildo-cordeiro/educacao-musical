@@ -54,7 +54,7 @@ unhandled nulls, missing `await`, navigation that loses results, forms that save
 
 **Project conventions**
 - Code and database names in English; user-facing text in Brazilian Portuguese.
-- Comments only for a non-obvious *why*.
+- No comments in code; the *why* of a non-obvious choice belongs in the docs (`docs/`, an ADR or the folder's README).
 - Screens in `lib/screens/`, one per file.
 
 ## Report

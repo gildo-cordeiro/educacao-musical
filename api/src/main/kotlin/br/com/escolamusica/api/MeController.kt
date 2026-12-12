@@ -9,7 +9,6 @@ import java.util.UUID
 
 data class Profile(val id: UUID, val name: String, val role: String)
 
-/** The signed-in user's profile, read through RLS: the smallest end-to-end check of token, connection and role. */
 @RestController
 class MeController(private val db: UserDatabase) {
 

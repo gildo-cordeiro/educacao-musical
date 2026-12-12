@@ -22,6 +22,35 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 | `MeController.kt` | `GET /me`, the smallest example of the two above together. |
 | `SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 
+## Why the code is the way it is
+
+The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious choices are here.
+
+**Tokens (`SecurityConfig.kt`)**
+- Supabase signs access tokens with ES256 by default; RS256 is the other asymmetric choice in its dashboard. No other algorithm is accepted, so an HS256 or unsigned token gets 401.
+- CSRF protection is off because the API takes bearer tokens only, never cookies, so there is no session for a forged request to ride on.
+
+**Database as the user (`UserDatabase.kt`)**
+- It works the way Supabase's REST API does, so RLS and the SQL functions apply exactly as they do for the app (step 1 of the migration in ADR 0033).
+- `set local` and `set_config(..., true)` end with the transaction, so nothing is left on the connection for the next request.
+- `asUser` refuses to run inside an outer transaction because the role and claims would then last until that outer transaction ends.
+- `SET ROLE` doesn't apply the role's own settings, so the 8-second `statement_timeout` Supabase gives `authenticated` is set by hand.
+- Both `request.jwt.claims` and `request.jwt.claim.sub` are set: Supabase's `auth.uid()` reads the first, the local test stub (`supabase/tests/auth_stub.sql`) the second.
+- The `@Suppress("UNCHECKED_CAST")` is there because `TransactionTemplate.execute` is typed as nullable for Java callers; it returns whatever the work returns.
+
+**Configuration (`application.yml`, `build.gradle.kts`)**
+- The database health check is off: health says whether the API is up, and a paused Supabase project shouldn't make the host restart the API.
+- Spring Boot 3.5 manages Kotlin 1.9, so `kotlin.version` is set to keep Kotlin's libraries on the plugin's version.
+- The tests read `supabase/` (the `supabaseDir` property) so they build the database from the same files as production.
+
+**Tests (`ApiTestBase.kt`)**
+- The database and the stand-in JWKS start once for all tests.
+- The pool has one connection, so a test can see whether a request left a role or claims behind on it.
+- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher.
+
+**Checks (`.github/workflows/api.yml`)**
+- They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.
+
 ## Tests
 
 ```

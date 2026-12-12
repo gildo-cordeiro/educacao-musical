@@ -2,7 +2,6 @@ spring:
   application:
     name: music-school-api
   datasource:
-    # Supabase's connection pooler (Dashboard > Connect). See api/README.md.
     url: ${DATABASE_URL}
     username: ${DATABASE_USER}
     password: ${DATABASE_PASSWORD}
@@ -21,6 +20,5 @@ management:
     health:
       show-details: never
   health:
-    # Health says whether the API is up; a paused Supabase project shouldn't make the host restart it.
     db:
       enabled: false

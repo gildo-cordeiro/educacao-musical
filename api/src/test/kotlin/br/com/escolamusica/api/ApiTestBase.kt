@@ -25,10 +25,6 @@ import java.time.Instant
 import java.util.Date
 import java.util.UUID
 
-/**
- * Starts, once for all tests, a PostgreSQL built from `supabase/migrations` the same way as `supabase/tests/run.sh`,
- * and a stand-in for Supabase's JWKS endpoint that publishes a test signing key.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 abstract class ApiTestBase {
@@ -61,11 +57,9 @@ abstract class ApiTestBase {
             registry.add("spring.datasource.username", postgres::getUsername)
             registry.add("spring.datasource.password", postgres::getPassword)
             registry.add("supabase.url") { supabaseUrl }
-            // One connection, so a test can see whether a request left anything behind on it.
             registry.add("spring.datasource.hikari.maximum-pool-size") { 1 }
         }
 
-        /** A token shaped like Supabase's access tokens, signed with [key]. */
         fun token(
             sub: UUID? = OWNER,
             issuer: String = this.issuer,
@@ -107,7 +101,6 @@ abstract class ApiTestBase {
             psql("-f", "/supabase/tests/auth_stub.sql")
             val migrations = File(System.getProperty("supabaseDir"), "migrations").listFiles { f -> f.name.endsWith(".sql") }!!
             migrations.sortedBy { it.name }.forEach { psql("-f", "/supabase/migrations/${it.name}") }
-            // The trigger on auth.users creates the profiles: the first login is the owner, the next a teacher.
             psql("-c", "insert into auth.users (id, email) values ('$OWNER', 'dono@example.com')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$TEACHER', 'prof@example.com', '{\"name\": \"Ana\"}')")
         }

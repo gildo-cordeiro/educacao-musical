@@ -26,16 +26,11 @@ class SecurityConfig {
             }
             oauth2ResourceServer { jwt { } }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
-            // Bearer tokens only, no cookies, so there is no session for CSRF to ride on.
             csrf { disable() }
         }
         return http.build()
     }
 
-    /**
-     * Checks Supabase access tokens with the project's public keys (ADR 0033).
-     * Supabase signs with ES256 by default; RS256 is the other asymmetric choice in its dashboard.
-     */
     @Bean
     fun jwtDecoder(supabase: SupabaseProperties): JwtDecoder {
         val decoder = NimbusJwtDecoder.withJwkSetUri(supabase.jwksUri)

@@ -32,9 +32,10 @@ cd api && ./gradlew build                                 # API build and tests 
 
 ## Conventions
 
-- Code, database names, comments, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
+- Code, database names, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
   (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
-- Few comments: only the *why* of something non-obvious. No comments that restate the code.
+- No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
+  `docs/`, an ADR or the folder's README (e.g. `api/README.md`).
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
   Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
   `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).

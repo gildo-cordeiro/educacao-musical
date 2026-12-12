@@ -18,7 +18,6 @@ repositories {
     mavenCentral()
 }
 
-// Spring Boot 3.5 manages Kotlin 1.9; keep its libraries on the plugin's version.
 extra["kotlin.version"] = "2.2.21"
 
 dependencies {
@@ -46,6 +45,5 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // The tests build the database from the same files as production (ADR 0033).
     systemProperty("supabaseDir", rootDir.resolve("../supabase").absolutePath)
 }

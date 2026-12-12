@@ -1,6 +1,5 @@
 name: API checks
 
-# Pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033).
 on:
   pull_request:
     branches: [main]
@@ -32,5 +31,4 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      # Compiles and runs the tests; Testcontainers uses the runner's Docker for PostgreSQL.
       - run: ./gradlew build
