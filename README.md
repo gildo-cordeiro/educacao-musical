@@ -60,6 +60,7 @@ The app's screens are in Brazilian Portuguese.
   - [0032 Delete only records without history](docs/adr/0032-delete-only-without-history.md)
   - [0033 Our own API in Kotlin/Spring; Supabase only for the database and login](docs/adr/0033-own-api-with-supabase-for-database-and-login.md)
   - [0034 The API is organized by business area, with plain SQL and no hexagonal layers](docs/adr/0034-api-organized-by-business-area.md)
+  - [0035 Authorization moves to the API; RLS policies are dropped at the end of the migration](docs/adr/0035-authorization-in-the-api.md)
 
 ## Glossary
 

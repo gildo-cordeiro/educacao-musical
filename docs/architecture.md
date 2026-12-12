@@ -110,7 +110,8 @@ Attendance not marked yet (null status) is left out of the history, and each les
 
 See [ADR 0005](adr/0005-business-rules-in-the-database.md).
 Rules in SQL functions and triggers move to the API one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md));
-check constraints move with them (ADR 0034); foreign keys, unique indexes, exclusion constraints and RLS stay here for good.
+check constraints move with them (ADR 0034); foreign keys, unique indexes and exclusion constraints stay here for good.
+RLS stays until the last step of ADR 0033, when authorization moves to the API ([ADR 0035](adr/0035-authorization-in-the-api.md)).
 
 - **Deleting** ([ADR 0032](adr/0032-delete-only-without-history.md), migration 0021): only the owner deletes (RLS).
   `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a

@@ -46,11 +46,12 @@ already written as SQL.
   already do. Repositories are not mocked: the query and the rule are tested together.
 - **What stays in the database** for good, as the barrier that holds even when two requests arrive at the same time
   or the API has a bug: foreign keys, unique indexes, the exclusion constraints that stop two classes in the same
-  room or with the same teacher at the same time, and RLS. Check constraints move to the services with the other
+  room or with the same teacher at the same time. Check constraints move to the services with the other
   validations, and the migration that drops each one goes in the same pull request as the code that replaces it, and only once the app writes that table through the API
   (ADR 0033, step 2).
 
-This changes ADR 0033 in one point: check constraints no longer stay in the database.
+This changes ADR 0033 in one point: check constraints no longer stay in the database (and ADR 0035 later removes
+RLS too).
 
 ## Consequences
 

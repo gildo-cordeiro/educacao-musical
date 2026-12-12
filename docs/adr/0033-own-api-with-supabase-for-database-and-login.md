@@ -45,12 +45,13 @@ Options considered for the API: Kotlin with Spring Boot (the developer's main la
      so only our API reaches the tables.
 - **What stays in the database for good**, as a second barrier that holds even if the API has a bug: foreign keys,
   unique indexes, the exclusion constraints that stop two classes in the same room or with the
-  same teacher at the same time, and RLS. Check constraints were on this list until ADR 0034 moved them to the API.
+  same teacher at the same time. Check constraints were on this list until ADR 0034 moved them to the API, and RLS until
+  ADR 0035 moved authorization there too.
 
 This supersedes, from ADR 0003, "no server to build or maintain" and the app talking to Supabase directly; and,
 from ADR 0005, keeping business rules (payouts on payment, invoice generation) in SQL functions and triggers,
-together with the SQL functions of ADRs 0010 (`generate_invoices`) and 0021 (`generate_lessons`); they move to the API module by module. ADR 0005's exclusion constraints stay in the database. ADR 0004 still holds:
-RLS stays, as the second barrier.
+together with the SQL functions of ADRs 0010 (`generate_invoices`) and 0021 (`generate_lessons`); they move to the API module by module. ADR 0005's exclusion constraints stay in the database. ADR 0004 holds until
+this plan's last step, when ADR 0035 replaces it.
 
 Hosting is decided separately (Google Cloud Run in São Paulo, issue #97).
 
