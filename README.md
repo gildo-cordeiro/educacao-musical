@@ -25,6 +25,7 @@ The app's screens are in Brazilian Portuguese.
 - [Web app (iPhone)](docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
 - [Notifications](docs/notifications.md): the owner's daily money summary on the phone, trying it, what to do if it stops.
 - [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
+- [API](api/README.md): our own server in `api/` (Kotlin, Spring Boot), its endpoints, running its tests and running it against Supabase.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
@@ -57,6 +58,7 @@ The app's screens are in Brazilian Portuguese.
   - [0030 Web Push for the owner's daily money summary](docs/adr/0030-web-push-daily-summary.md)
   - [0031 Two owners: the school owner and the developer](docs/adr/0031-two-owners.md)
   - [0032 Delete only records without history](docs/adr/0032-delete-only-without-history.md)
+  - [0033 Our own API in Kotlin/Spring; Supabase only for the database and login](docs/adr/0033-own-api-with-supabase-for-database-and-login.md)
 
 ## Glossary
 

@@ -1,0 +1,36 @@
+name: API checks
+
+# Pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/auth_stub.sql'
+      - '.github/workflows/api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      # Compiles and runs the tests; Testcontainers uses the runner's Docker for PostgreSQL.
+      - run: ./gradlew build

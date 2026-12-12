@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-Music school management app: Flutter (Android APK, and a web app for the owner's iPhone) + Supabase (PostgreSQL, Auth, RLS).
+Music school management app: Flutter (Android APK, and a web app for the owner's iPhone) + Supabase (PostgreSQL, Auth, RLS),
+and our own API in `api/` (Kotlin, Spring Boot 3), which is taking over the business rules (ADR 0033).
 Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
 
 ## Commands
@@ -11,6 +12,7 @@ flutter analyze
 flutter test
 PGHOST=localhost PGUSER=postgres supabase/tests/run.sh   # database tests, local PostgreSQL
 flutter run -d chrome --dart-define-from-file=config.json
+cd api && ./gradlew build                                 # API build and tests (needs Docker)
 ```
 
 `config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
@@ -34,6 +36,8 @@ flutter run -d chrome --dart-define-from-file=config.json
   (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - Few comments: only the *why* of something non-obvious. No comments that restate the code.
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
+  Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
+  `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers, input masks for phone, CPF and money fields). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
@@ -51,7 +55,8 @@ flutter run -d chrome --dart-define-from-file=config.json
 
 - Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
 - One branch per issue, from an up-to-date `main`. Reference the issue in commits.
-- Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible.
+- Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible;
+  `./gradlew build` in `api/` when the API or the migrations change.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
   and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not).
 - Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
