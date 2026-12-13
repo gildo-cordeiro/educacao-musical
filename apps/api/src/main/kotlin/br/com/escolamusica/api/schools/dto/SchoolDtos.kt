@@ -9,9 +9,9 @@ data class CreateSchoolRequest(
     @field:Size(max = 120, message = "O nome da escola pode ter até 120 letras.")
     val name: String = "",
     @field:NotBlank(message = "Informe o CNPJ da escola.")
-    val taxId: String = "",
+    val cnpj: String = "",
 )
 
-data class SchoolResponse(val id: Long, val name: String, val taxId: String)
+data class SchoolResponse(val id: Long, val name: String, val cnpj: String)
 
-fun NewSchool.toResponse() = SchoolResponse(id, name, taxId)
+fun NewSchool.toResponse() = SchoolResponse(id, name, cnpj)

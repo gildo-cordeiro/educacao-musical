@@ -35,7 +35,7 @@ void main() {
   testWidgets('creates the school with the trimmed name and moves on', (tester) async {
     List<String>? sent;
     var created = false;
-    await pumpScreen(tester, (name, taxId) async => sent = [name, taxId], onCreated: () => created = true);
+    await pumpScreen(tester, (name, cnpj) async => sent = [name, cnpj], onCreated: () => created = true);
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome da escola'), '  Escola Nova ');
     await tester.enterText(find.widgetWithText(TextFormField, 'CNPJ da escola'), '11222333000181');
     await tester.tap(find.text('Criar escola'));

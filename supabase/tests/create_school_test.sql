@@ -37,7 +37,7 @@ declare
   v bigint := (select id from made);
 begin
   assert (select name from schools where id = v) = 'Escola Nova', 'the school is created with a trimmed name';
-  assert (select tax_id from schools where id = v) = '11222333000181', 'the CNPJ is kept';
+  assert (select cnpj from schools where id = v) = '11222333000181', 'the CNPJ is kept';
   assert (select array_agg(role::text) from user_roles where school_id = v) = array['owner'], 'the creator is the administrator';
   assert current_school_id() = v, 'the creator sees the new school';
   assert (select count(*) from schools) = 1, 'the creator sees only their own school';

@@ -5,10 +5,10 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 
-typedef CreateSchool = Future<void> Function(String name, String taxId);
+typedef CreateSchool = Future<void> Function(String name, String cnpj);
 
-Future<void> createSchoolWithApi(String name, String taxId) async {
-  await api.postJson('/schools', {'name': name, 'taxId': taxId});
+Future<void> createSchoolWithApi(String name, String cnpj) async {
+  await api.postJson('/schools', {'name': name, 'cnpj': cnpj});
 }
 
 class CreateSchoolScreen extends StatefulWidget {
@@ -30,14 +30,14 @@ class CreateSchoolScreen extends StatefulWidget {
 class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _taxId = TextEditingController();
+  final _cnpj = TextEditingController();
   bool _saving = false;
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await widget.create(_name.text.trim(), _taxId.text);
+      await widget.create(_name.text.trim(), _cnpj.text);
       if (mounted) widget.onCreated();
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -49,7 +49,7 @@ class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _taxId.dispose();
+    _cnpj.dispose();
     super.dispose();
   }
 
@@ -75,7 +75,7 @@ class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
           ),
           const SizedBox(height: 12),
           TextFormField(
-            controller: _taxId,
+            controller: _cnpj,
             keyboardType: TextInputType.number,
             inputFormatters: cnpjInputFormatters,
             decoration: const InputDecoration(labelText: 'CNPJ da escola'),
