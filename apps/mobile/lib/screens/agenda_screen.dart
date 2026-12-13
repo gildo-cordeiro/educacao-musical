@@ -98,7 +98,12 @@ class _AgendaScreenState extends State<AgendaScreen> {
           if (!widget.isOwner) {
             return slots.isEmpty
                 ? const Center(child: Text('Você ainda não tem horários.'))
-                : _WeekGrid(slots: slots, caption: _roomName, onSlotTap: _showDetails);
+                : Column(
+                    children: [
+                      const _Legend(),
+                      Expanded(child: _WeekGrid(slots: slots, caption: _roomName, onSlotTap: _showDetails)),
+                    ],
+                  );
           }
           return _ownerView(slots, _withSlotTeachers(teachers, slots), rooms);
         },
@@ -168,6 +173,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
             ],
           ),
         ),
+        const _Legend(),
         Expanded(
           child: options.isEmpty
               ? Center(child: Text(byTeacher ? 'Nenhum professor cadastrado.' : 'Nenhuma sala cadastrada.'))
@@ -309,6 +315,55 @@ class _WeekGrid extends StatelessWidget {
   }
 }
 
+/// Background and text colors of a slot block by status, all from the theme.
+(Color, Color) slotColors(ColorScheme scheme, SlotStatus status) => switch (status) {
+  SlotStatus.free => (scheme.surfaceContainerHigh, scheme.onSurfaceVariant),
+  SlotStatus.individual => (scheme.primaryContainer, scheme.onPrimaryContainer),
+  SlotStatus.groupOpen => (scheme.secondaryContainer, scheme.onSecondaryContainer),
+  SlotStatus.groupFull => (scheme.secondary, scheme.onSecondary),
+};
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  static const _items = [
+    (SlotStatus.free, 'Livre'),
+    (SlotStatus.individual, 'Individual'),
+    (SlotStatus.groupOpen, 'Grupo com vagas'),
+    (SlotStatus.groupFull, 'Grupo lotado'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          for (final (status, label) in _items)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: slotColors(scheme, status).$1,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: scheme.outline),
+                  ),
+                  child: const SizedBox(width: 14, height: 14),
+                ),
+                const SizedBox(width: 4),
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SlotBlock extends StatelessWidget {
   const _SlotBlock({required this.slot, required this.caption, required this.onTap});
   final Map<String, dynamic> slot;
@@ -318,7 +373,8 @@ class _SlotBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer);
+    final (background, foreground) = slotColors(scheme, slotStatus(slot));
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: foreground);
     final instruments = slotInstruments(slot);
     final students = slotStudents(slot);
     final group = slot['kind'] == 'group';
@@ -331,7 +387,7 @@ class _SlotBlock extends StatelessWidget {
     );
 
     return Material(
-      color: scheme.primaryContainer,
+      color: background,
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -346,7 +402,7 @@ class _SlotBlock extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(group ? Icons.groups : Icons.person, size: 14, color: scheme.onPrimaryContainer),
+                    Icon(group ? Icons.groups : Icons.person, size: 14, color: foreground),
                     const SizedBox(width: 4),
                     Expanded(
                       child: line(

@@ -83,7 +83,7 @@ void main() {
     expect(find.text('João'), findsOneWidget);
     expect(find.text('Sala 1'), findsOneWidget);
     expect(find.text('09:00'), findsWidgets);
-    expect(find.text('Livre'), findsOneWidget);
+    expect(find.text('Livre'), findsNWidgets(2), reason: 'the legend and the free slot');
     expect(find.text('Canto'), findsNothing, reason: "Beto's slot is not shown");
   });
 
@@ -97,7 +97,7 @@ void main() {
     expect(find.text('18:00 · 2/4'), findsOneWidget);
     expect(find.text('Bia, Caio'), findsOneWidget);
     expect(find.text('Beto'), findsOneWidget);
-    expect(find.text('Livre'), findsNothing, reason: 'the free slot is in room 2');
+    expect(find.text('Livre'), findsOneWidget, reason: 'only the legend, the free slot is in room 2');
   });
 
   testWidgets('tapping a slot shows its details, with an edit button for the owner', (tester) async {
@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Segunda 14:30'), findsOneWidget);
     expect(find.text('Ana · Sala 1'), findsOneWidget);
-    expect(find.text('Individual'), findsOneWidget);
+    expect(find.text('Individual'), findsNWidgets(2), reason: 'the legend and the details');
     expect(find.text('Editar horário'), findsOneWidget);
   });
 
