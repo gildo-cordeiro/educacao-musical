@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:escola_musica/api/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,5 +154,28 @@ void main() {
 
     expect(sent.method, 'DELETE');
     expect(answer['payoutKept'], true);
+  });
+
+  test('reads bytes, and no content as null', () async {
+    final api = clientWith(MockClient((request) async =>
+        request.url.path == '/empty' ? http.Response('', 204) : http.Response.bytes([1, 2, 3], 200)));
+
+    expect(await api.getBytes('/logo'), [1, 2, 3]);
+    expect(await api.getBytes('/empty'), isNull);
+  });
+
+  test('sends bytes with their content type', () async {
+    late http.Request sent;
+    final api = clientWith(MockClient((request) async {
+      sent = request;
+      return http.Response('', 204);
+    }));
+
+    await api.putBytes('/school/logo', Uint8List.fromList([9, 8]), 'image/png');
+
+    expect(sent.method, 'PUT');
+    expect(sent.headers['Content-Type'], 'image/png');
+    expect(sent.bodyBytes, [9, 8]);
+    expect(sent.headers['Authorization'], 'Bearer token-1');
   });
 }

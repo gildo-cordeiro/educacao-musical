@@ -48,4 +48,36 @@ class SchoolService(
         }
         return saved
     }
+
+    fun logo(token: UserToken): SchoolLogo? = db.asUser(token) { sql ->
+        repository.findLogo(sql, sql.caller.schoolId)
+    }
+
+    fun saveLogo(token: UserToken, contentType: String?, bytes: ByteArray) {
+        val type = contentType?.substringBefore(';')?.trim()?.lowercase()
+        if (bytes.isEmpty()) throw BadRequestException("Escolha uma imagem para o logo.")
+        if (bytes.size > MAX_LOGO_BYTES) throw BadRequestException("O logo pode ter até 256 KB.")
+        if (type == null || type !in LOGO_SIGNATURES || !LOGO_SIGNATURES.getValue(type)(bytes)) {
+            throw BadRequestException("Use um logo em PNG, JPEG ou WebP.")
+        }
+        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
+        service.run { sql -> repository.saveLogo(sql, schoolId, SchoolLogo(type, bytes)) }
+    }
+
+    fun removeLogo(token: UserToken) {
+        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
+        service.run { sql -> repository.saveLogo(sql, schoolId, null) }
+    }
+
+    private companion object {
+        const val MAX_LOGO_BYTES = 256 * 1024
+
+        val LOGO_SIGNATURES: Map<String, (ByteArray) -> Boolean> = mapOf(
+            "image/png" to { b -> b.startsWith(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)) },
+            "image/jpeg" to { b -> b.startsWith(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())) },
+            "image/webp" to { b -> b.startsWith("RIFF".toByteArray()) && b.size > 12 && String(b, 8, 4, Charsets.US_ASCII) == "WEBP" },
+        )
+
+        fun ByteArray.startsWith(prefix: ByteArray) = size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
+    }
 }

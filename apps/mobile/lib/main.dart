@@ -52,7 +52,7 @@ class MusicSchoolApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Educação Musical',
+      title: 'Notare',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
       home: const AuthGate(),

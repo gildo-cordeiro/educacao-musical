@@ -8,7 +8,12 @@ import br.com.escolamusica.api.schools.dto.toResponse
 import br.com.escolamusica.api.schools.dto.toSettingsResponse
 import br.com.escolamusica.api.shared.security.UserToken
 import jakarta.validation.Valid
+import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -30,4 +35,25 @@ class SchoolController(private val schools: SchoolService) {
     @PutMapping("/school")
     fun update(token: UserToken, @Valid @RequestBody request: SchoolSettingsRequest): SchoolSettingsResponse =
         schools.update(token, request.toSettings()).toSettingsResponse()
+
+    @GetMapping("/school/logo")
+    fun logo(token: UserToken): ResponseEntity<ByteArray> {
+        val logo = schools.logo(token) ?: return ResponseEntity.noContent().build()
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(logo.contentType))
+            .cacheControl(CacheControl.noStore())
+            .body(logo.bytes)
+    }
+
+    @PutMapping("/school/logo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun saveLogo(token: UserToken, @RequestHeader("Content-Type", required = false) contentType: String?, @RequestBody bytes: ByteArray) {
+        schools.saveLogo(token, contentType, bytes)
+    }
+
+    @DeleteMapping("/school/logo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeLogo(token: UserToken) {
+        schools.removeLogo(token)
+    }
 }

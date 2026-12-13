@@ -55,7 +55,7 @@ The first time, Android asks to allow installing apps from outside the Play Stor
 2. Android warns that the browser (Chrome, Samsung Internet or My Files) can't install unknown apps.
    Tap **Settings** and turn on **Allow from this source** (Permitir desta fonte). Go back.
 3. Tap **Install**. If Play Protect warns about an unknown app, tap **More details > Install anyway**.
-4. The app shows up as **Educação Musical**.
+4. The app shows up as **Notare**.
 
 To turn the permission off again: **Settings > Apps > (the browser) > Install unknown apps**.
 
