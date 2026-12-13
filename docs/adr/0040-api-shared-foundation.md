@@ -63,5 +63,8 @@ repositories a `UserSql` instead of a `JdbcClient`. Its layers and its other rul
 - Errors reach the app in Portuguese without each endpoint handling them.
 - `GET /profile` (formerly `GET /me`, which still answers) now answers 404 with a `message` when the login has no profile, instead of an empty body.
 - `postgresql` is now a compile dependency, to read the SQLSTATE and the server's message from `PSQLException`.
+- A login will be able to hold several roles and pick one when it signs in, without adding up their permissions
+  (#110). The chosen role will then come with the request, next to the token, and `sql.caller` will read that role
+  instead of the only one in `profiles`; services keep checking `caller.role` as they do now.
 - At ADR 0033's last step (ADR 0035), when `asUser` gives way to a plain transaction, `UserSql` and `Caller` keep their place:
   only how the transaction starts and how the caller is read change.
