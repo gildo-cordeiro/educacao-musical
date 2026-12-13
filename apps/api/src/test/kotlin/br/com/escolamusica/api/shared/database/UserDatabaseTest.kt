@@ -1,12 +1,17 @@
-package br.com.escolamusica.api
+package br.com.escolamusica.api.shared.database
 
+import br.com.escolamusica.api.ApiTestBase
+import br.com.escolamusica.api.shared.security.Role
+import br.com.escolamusica.api.shared.security.UserToken
+import br.com.escolamusica.api.shared.web.ForbiddenException
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.oauth2.jwt.JwtDecoder
-import org.springframework.test.web.servlet.get
 import org.springframework.transaction.support.TransactionTemplate
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 
 class UserDatabaseTest : ApiTestBase() {
 
@@ -19,29 +24,11 @@ class UserDatabaseTest : ApiTestBase() {
     @Autowired
     lateinit var transactions: TransactionTemplate
 
-    @Test
-    fun `me returns the owner's profile`() {
-        mockMvc.get("/me") { header("Authorization", "Bearer ${token(sub = OWNER)}") }.andExpect {
-            status { isOk() }
-            jsonPath("$.id") { value(OWNER.toString()) }
-            jsonPath("$.role") { value("owner") }
-            jsonPath("$.schoolName") { value("Educação Musical") }
-        }
-    }
-
-    @Test
-    fun `me returns the teacher's profile`() {
-        mockMvc.get("/me") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect {
-            status { isOk() }
-            jsonPath("$.name") { value("Ana") }
-            jsonPath("$.role") { value("teacher") }
-            jsonPath("$.schoolName") { value("Educação Musical") }
-        }
-    }
+    private fun tokenOf(user: UUID) = UserToken.from(jwtDecoder.decode(token(sub = user)))
 
     @Test
     fun `work runs as authenticated, with the token's user and claims`() {
-        val seen = userDatabase.asUser(jwtDecoder.decode(token(sub = TEACHER))) { sql ->
+        val seen = userDatabase.asUser(tokenOf(TEACHER)) { sql ->
             sql.sql(
                 """
                 select current_user::text as role, auth.uid()::text as uid,
@@ -58,15 +45,34 @@ class UserDatabaseTest : ApiTestBase() {
 
     @Test
     fun `RLS applies to the user's work`() {
-        val visible = userDatabase.asUser(jwtDecoder.decode(token(sub = TEACHER))) { sql ->
+        val visible = userDatabase.asUser(tokenOf(TEACHER)) { sql ->
             sql.sql("select count(*) from profiles").query(Long::class.java).single()
         }
         assertEquals(1L, visible, "a teacher reads only their own profile")
     }
 
     @Test
+    fun `the caller is the token's user, with the role and school from the database`() {
+        val owner = userDatabase.asUser(tokenOf(OWNER)) { it.caller }
+        val teacher = userDatabase.asUser(tokenOf(TEACHER)) { it.caller }
+        assertEquals(OWNER, owner.userId)
+        assertEquals(Role.OWNER, owner.role)
+        assertNotNull(owner.schoolId)
+        assertEquals(TEACHER, teacher.userId)
+        assertEquals(Role.TEACHER, teacher.role)
+        assertEquals(owner.schoolId, teacher.schoolId)
+    }
+
+    @Test
+    fun `a login without a profile is no caller`() {
+        assertFailsWith<ForbiddenException> {
+            userDatabase.asUser(tokenOf(UUID.fromString("00000000-0000-0000-0000-0000000000ff"))) { it.caller }
+        }
+    }
+
+    @Test
     fun `the role and claims end with the transaction`() {
-        userDatabase.asUser(jwtDecoder.decode(token(sub = TEACHER))) { }
+        userDatabase.asUser(tokenOf(TEACHER)) { }
         val role = jdbc.sql("select current_user::text").query(String::class.java).single()
         val sub = jdbc.sql("select coalesce(current_setting('request.jwt.claim.sub', true), '')").query(String::class.java).single()
         val claims = jdbc.sql("select coalesce(current_setting('request.jwt.claims', true), '')").query(String::class.java).single()
@@ -78,7 +84,7 @@ class UserDatabaseTest : ApiTestBase() {
     @Test
     fun `asUser refuses to run inside another transaction`() {
         assertFailsWith<IllegalStateException> {
-            transactions.execute { userDatabase.asUser(jwtDecoder.decode(token())) { } }
+            transactions.execute { userDatabase.asUser(tokenOf(OWNER)) { } }
         }
     }
 }

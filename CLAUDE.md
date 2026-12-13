@@ -45,7 +45,10 @@ cd apps/api && ./gradlew build                            # API build and tests 
   Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
   `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
   API code goes in one package per business area with controller, service and repository; rules only in services,
-  plain SQL with `JdbcClient` only in repositories, no JPA (ADR 0034). New validations go in the service, not in new check constraints.
+  plain SQL only in repositories, no JPA (ADR 0034). New validations go in the service, not in new check constraints.
+  Shared foundation (ADR 0040, `apps/api/README.md`): controllers take a `UserToken` (never `Jwt`) and return response DTOs;
+  repositories take the `UserSql` that `asUser` hands out (never a `JdbcClient`); services refuse with `ApiException`
+  subclasses and a Portuguese message, and check roles with `sql.caller`; request DTOs use Bean Validation with Portuguese messages.
   Authorization moves with each module (ADR 0035): the service checks the caller's role and every query filters by the
   caller; each endpoint gets access tests (owner, teacher, other teacher). RLS policies are dropped only at ADR 0033's last step.
 - Paths that start with `lib/`, `test/`, `assets/`, `web/`, `android/` or `ios/` are inside `apps/mobile/`. Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
