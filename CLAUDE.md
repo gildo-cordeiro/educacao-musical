@@ -15,7 +15,7 @@ flutter run -d chrome --dart-define-from-file=config.json
 cd api && ./gradlew build                                 # API build and tests (needs Docker)
 ```
 
-`config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+`config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `API_URL`.
 
 ## Database migrations
 
@@ -33,7 +33,7 @@ cd api && ./gradlew build                                 # API build and tests 
 ## Conventions
 
 - Code, database names, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
-  (screen text, database error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
+  (screen text, database and API error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
   `docs/`, an ADR or the folder's README (e.g. `api/README.md`).
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
@@ -46,6 +46,7 @@ cd api && ./gradlew build                                 # API build and tests 
 - Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers, input masks for phone, CPF and money fields). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
+- The app calls our API only through `api` (`lib/main.dart`, `lib/api/api_client.dart`); its errors go through `friendlyError` like any other (ADR 0037).
 - The app also runs on the web (the owner's iPhone, ADR 0029): no `dart:io` in `lib/`.
 - Theme (ADRs 0012, 0016): one dark theme in `lib/theme.dart` with the logo's palette (gold, black, white/silver).
   Only that file defines colors; screens use `Theme.of(context).colorScheme`, never `Color(...)`, `Colors.*`

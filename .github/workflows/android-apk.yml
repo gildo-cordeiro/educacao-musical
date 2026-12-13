@@ -41,13 +41,14 @@ jobs:
         env:
           SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          API_URL: https://music-school-api-330427851494.southamerica-east1.run.app
         run: |
           if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "::error::Missing the SUPABASE_PUBLISHABLE_KEY secret. See docs/android-apk.md." >&2
             exit 1
           fi
-          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" \
-            '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key}' > config.json
+          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" --arg api "$API_URL" \
+            '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key, API_URL: $api}' > config.json
 
       # Without the secrets the APK is signed with the runner's debug key, which changes every run (ADR 0027).
       - name: Write the signing keystore

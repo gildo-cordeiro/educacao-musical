@@ -1,4 +1,5 @@
 {
   "SUPABASE_URL": "https://SEU-PROJETO.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_cole-aqui"
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_cole-aqui",
+  "API_URL": "https://music-school-api-330427851494.southamerica-east1.run.app"
 }

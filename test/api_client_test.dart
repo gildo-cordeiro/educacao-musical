@@ -1,0 +1,115 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:escola_musica/api/api_client.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  final base = Uri.parse('https://api.example');
+
+  ApiClient clientWith(MockClient mock, {AccessToken? token, Duration timeout = const Duration(seconds: 15)}) =>
+      ApiClient(
+        baseUrl: base,
+        accessToken: token ?? ({bool refresh = false}) async => 'token-1',
+        client: mock,
+        timeout: timeout,
+      );
+
+  test('sends the session token and reads the JSON answer', () async {
+    late http.Request sent;
+    final api = clientWith(MockClient((request) async {
+      sent = request;
+      return http.Response(jsonEncode({'name': 'Gildo', 'role': 'owner'}), 200,
+          headers: {'content-type': 'application/json'});
+    }));
+
+    final me = await api.getJson('/me');
+
+    expect(sent.url, Uri.parse('https://api.example/me'));
+    expect(sent.headers['Authorization'], 'Bearer token-1');
+    expect(me, {'name': 'Gildo', 'role': 'owner'});
+  });
+
+  test('reads accents in the answer as UTF-8', () async {
+    final api = clientWith(MockClient((_) async => http.Response.bytes(utf8.encode('{"name":"João"}'), 200)));
+    expect(await api.getJson('/me'), {'name': 'João'});
+  });
+
+  test('on 401 renews the token once and tries again', () async {
+    final tokens = <String?>[];
+    var refreshed = false;
+    final api = clientWith(
+      MockClient((request) async {
+        tokens.add(request.headers['Authorization']);
+        return request.headers['Authorization'] == 'Bearer fresh'
+            ? http.Response('{"name":"Gildo"}', 200)
+            : http.Response('', 401);
+      }),
+      token: ({bool refresh = false}) async {
+        if (refresh) refreshed = true;
+        return refresh ? 'fresh' : 'old';
+      },
+    );
+
+    expect(await api.getJson('/me'), {'name': 'Gildo'});
+    expect(refreshed, isTrue);
+    expect(tokens, ['Bearer old', 'Bearer fresh']);
+  });
+
+  test('a second 401 becomes an ApiException', () async {
+    var calls = 0;
+    final api = clientWith(MockClient((_) async {
+      calls++;
+      return http.Response('', 401);
+    }));
+
+    await expectLater(api.getJson('/me'), throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)));
+    expect(calls, 2);
+  });
+
+  test('without a session no token is sent', () async {
+    late http.Request sent;
+    final api = clientWith(
+      MockClient((request) async {
+        sent = request;
+        return http.Response('', 401);
+      }),
+      token: ({bool refresh = false}) async => null,
+    );
+
+    await expectLater(api.getJson('/me'), throwsA(isA<ApiException>()));
+    expect(sent.headers.containsKey('Authorization'), isFalse);
+  });
+
+  test('keeps the message the API sends with an error', () async {
+    final api = clientWith(MockClient((_) async =>
+        http.Response.bytes(utf8.encode('{"message":"Essa matrícula já foi encerrada."}'), 409)));
+
+    await expectLater(
+      api.getJson('/enrollments/1'),
+      throwsA(isA<ApiException>()
+          .having((e) => e.statusCode, 'status', 409)
+          .having((e) => e.message, 'message', 'Essa matrícula já foi encerrada.')),
+    );
+  });
+
+  test('an error without a JSON body has no message', () async {
+    final api = clientWith(MockClient((_) async => http.Response('Internal Server Error', 500)));
+
+    await expectLater(
+      api.getJson('/me'),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 500).having((e) => e.message, 'message', isNull)),
+    );
+  });
+
+  test('a slow answer times out', () async {
+    final api = clientWith(
+      MockClient((_) => Completer<http.Response>().future),
+      timeout: const Duration(milliseconds: 10),
+    );
+
+    await expectLater(api.getJson('/me'), throwsA(isA<TimeoutException>()));
+  });
+}

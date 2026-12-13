@@ -7,8 +7,8 @@ like an installed app, with the school's logo. The decision is in [ADR 0029](adr
 ## How it works
 
 The workflow [.github/workflows/web-app.yml](../.github/workflows/web-app.yml) runs when a change to the app
-(`lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL and
-publishable key as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes;
+(`lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL,
+publishable key and API address (`API_URL`) as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes;
 a newer merge cancels an older run. It can also be started by hand: **Actions > Web app > Run workflow** (on `main`).
 
 The address is `https://educacao-musical.pages.dev`. If Cloudflare already had a site with that name, it adds a few letters to
@@ -43,6 +43,11 @@ Steps 1 to 4 can be done before or after this change is merged: if the secrets e
 Nothing changes in Supabase. Logins use password or a typed code, never a link, so no redirect URL is needed, and Supabase
 and the `invite-teacher` function accept calls from any site. Keep **Allow new users to sign up** turned off
 ([edge-functions.md](edge-functions.md#2-turn-off-public-sign-up-important)): the login page is now public.
+
+Our API (`api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.
+If the real address is different (see above), add it to the default of `cors.allowed-origins` in
+`api/src/main/resources/application.yml` and merge. Setting `CORS_ALLOWED_ORIGINS` by hand in Cloud Run doesn't last: each
+deploy sets the service's environment variables again.
 
 ## Installing on the iPhone
 

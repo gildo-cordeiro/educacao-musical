@@ -11,7 +11,7 @@ The workflow runs only when started by hand, to save GitHub Actions minutes:
 
 1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
 2. `flutter build apk --release`, signed with the school's key if its secrets exist
-   ([below](#one-time-setup-the-signing-key)), with the Supabase URL and the publishable key written to `config.json` and passed with
+   ([below](#one-time-setup-the-signing-key)), with the Supabase URL, the publishable key and the API's address written to `config.json` and passed with
    `--dart-define-from-file`, as when running locally.
 3. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
    (e.g. `escola-musica-main-1a2b3c4.apk`).

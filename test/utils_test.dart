@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:escola_musica/api/api_client.dart';
 import 'package:escola_musica/utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show ClientException;
@@ -113,5 +114,28 @@ void main() {
       code: '23P01',
     );
     expect(friendlyError(error), 'Essa sala já está ocupada nesse dia e horário.');
+  });
+
+  group('friendlyError for API errors', () {
+    test('a refused token means the session expired', () {
+      expect(friendlyError(const ApiException(401)), 'Sua sessão expirou. Saia e entre de novo.');
+    });
+
+    test('a forbidden request means no permission, whatever the message', () {
+      expect(friendlyError(const ApiException(403, message: 'Forbidden')), 'Você não tem permissão para fazer isso.');
+    });
+
+    test('the API\'s own message is shown for other client errors', () {
+      expect(friendlyError(const ApiException(409, message: 'Essa matrícula já foi encerrada.')),
+          'Essa matrícula já foi encerrada.');
+    });
+
+    test('not found without a message', () {
+      expect(friendlyError(const ApiException(404)), 'Não encontramos esse cadastro.');
+    });
+
+    test('a server failure says so', () {
+      expect(friendlyError(const ApiException(503)), 'O servidor está com problema. Tente de novo daqui a pouco.');
+    });
   });
 }

@@ -7,7 +7,7 @@ The app's screens are in Brazilian Portuguese.
 ## Quick start
 
 1. Set up Supabase: [docs/how-to-run.md](docs/how-to-run.md#1-supabase).
-2. Copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key.
+2. Copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key (`API_URL` already points to the published API).
 3. Run:
 
    ```
@@ -63,6 +63,7 @@ The app's screens are in Brazilian Portuguese.
   - [0034 The API is organized by business area, with plain SQL and no hexagonal layers](docs/adr/0034-api-organized-by-business-area.md)
   - [0035 Authorization moves to the API; RLS policies are dropped at the end of the migration](docs/adr/0035-authorization-in-the-api.md)
   - [0036 The API runs on Google Cloud Run in São Paulo, as a native image](docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)
+  - [0037 The API's error messages are shown to users as they come](docs/adr/0037-api-error-messages-shown-to-users.md)
 
 ## Glossary
 

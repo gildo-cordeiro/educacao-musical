@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/api_client.dart';
 import '../domain/profile_name.dart';
 import '../main.dart';
 import '../push/web_push.dart';
@@ -29,13 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _savedName;
   final _push = WebPush(supabase);
 
-  Future<Map<String, dynamic>> _loadProfile() {
-    return supabase
-        .from('profiles')
-        .select('name, role')
-        .eq('id', supabase.auth.currentUser!.id)
-        .single();
-  }
+  Future<Map<String, dynamic>> _loadProfile() => api.getJson('/me');
 
   Future<void> _editName(String? current) async {
     final saved = await showDialog<String>(
@@ -267,8 +262,8 @@ class _ErrorView extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
-              isNetworkError(error)
-                  ? noConnectionMessage
+              isNetworkError(error) || error is ApiException
+                  ? friendlyError(error)
                   : 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.',
               textAlign: TextAlign.center,
             ),

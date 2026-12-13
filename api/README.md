@@ -9,7 +9,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS; 404 if the login has no profile. |
+| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS; 404 if the login has no profile. The app's home screen loads the profile from here. |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 
@@ -32,6 +32,11 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Tokens (`SecurityConfig.kt`)**
 - Supabase signs access tokens with ES256 by default; RS256 is the other asymmetric choice in its dashboard. No other algorithm is accepted, so an HS256 or unsigned token gets 401.
 - CSRF protection is off because the API takes bearer tokens only, never cookies, so there is no session for a forged request to ride on.
+- CORS lets the web app, which is on another site (Cloudflare Pages), call the API from the browser. Only the listed sites are allowed, with the `Authorization` and `Content-Type` headers. The Android app isn't a browser and isn't affected.
+
+**Errors shown in the app**
+- The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
+- Spring's own error answers leave `message` empty because `server.error.include-message` isn't set, so the app shows its own text for those. Don't set it: Spring's English messages would reach users.
 
 **Database as the user (`UserDatabase.kt`)**
 - It works the way Supabase's REST API does, so RLS and the SQL functions apply exactly as they do for the app (step 1 of the migration in ADR 0033).
@@ -99,6 +104,7 @@ Set these environment variables, then `./gradlew bootRun` (port 8080):
 | `DATABASE_USER` | `postgres.<project-ref>` |
 | `DATABASE_PASSWORD` | The database password. Never commit it. |
 | `DATABASE_POOL_SIZE` | Optional, default 5. |
+| `CORS_ALLOWED_ORIGINS` | Optional. Sites whose pages may call the API from the browser, separated by commas; `*` matches any part. Default: the web app (`https://educacao-musical.pages.dev`) and `http://localhost:[*]` (any local port, for `flutter run -d chrome`). |
 
 `prepareThreshold=0` is needed because the transaction-mode pooler can hand each transaction a different server
 connection, so prepared statements can't be kept.

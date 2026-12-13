@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'api/api_client.dart';
+import 'api/session_token.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/set_password_screen.dart';
@@ -10,6 +12,7 @@ import 'theme.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+const apiUrl = String.fromEnvironment('API_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +27,8 @@ Future<void> main() async {
 }
 
 SupabaseClient get supabase => Supabase.instance.client;
+
+final api = ApiClient(baseUrl: Uri.parse(apiUrl), accessToken: supabaseAccessToken);
 
 class MusicSchoolApp extends StatelessWidget {
   const MusicSchoolApp({super.key});
