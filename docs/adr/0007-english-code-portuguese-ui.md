@@ -15,7 +15,7 @@ The repository is named in English, and the developer wants the codebase to foll
   database, and seed data such as instrument and plan names.
 - Business terms map as: aluno → student, responsável → guardian, interessado → lead,
   matrícula → enrollment, horário → slot, aula → lesson, presença → attendance,
-  mensalidade → invoice, repasse → payout, dono → owner, professor → teacher.
+  mensalidade → invoice, repasse → payout, administrador (formerly dono) → owner, professor → teacher.
 
 ## Consequences
 

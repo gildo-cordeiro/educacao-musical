@@ -18,7 +18,7 @@ class CallerTest {
     @Test
     fun `a teacher is refused by requireOwner with a message in Portuguese`() {
         val error = assertFailsWith<ForbiddenException> { Caller(id, Role.TEACHER, 1).requireOwner() }
-        assertEquals("Só o dono da escola pode fazer isso.", error.message)
+        assertEquals("Só o administrador da escola pode fazer isso.", error.message)
     }
 
     @Test

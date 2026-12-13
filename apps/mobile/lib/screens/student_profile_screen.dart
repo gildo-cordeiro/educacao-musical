@@ -165,7 +165,7 @@ class StudentProfileView extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.health_and_safety),
               title: Text(specialNeeds),
-              subtitle: const Text('Visível só para o dono e os professores do aluno'),
+              subtitle: const Text('Visível só para o administrador e os professores do aluno'),
             ),
           ),
         ],

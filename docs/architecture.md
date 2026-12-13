@@ -53,8 +53,8 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`;
    migration 0020 makes the school owner's phone login an owner too (ADR 0031). While there is only one school, the same
-   trigger adds the login to it in `school_members` with that role; linking a login to a teacher adds it to the
-   teacher's school (ADR 0039).
+   trigger adds the login to it in `user_roles` with that role; linking a login to a teacher gives it the teacher role in the
+   teacher's school (ADR 0039, ADR 0041).
    Its `name` comes from the login's metadata (teachers: the name on the invite) or, if there is none, the part of the
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
    **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`
@@ -66,8 +66,8 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 ## Data model (main tables)
 
 Every school's data is in the same database ([ADR 0039](adr/0039-schools-in-one-database.md), migration 0022): `schools`
-has one row per school, and every business table below has a required `school_id`. `school_members` ties each login to
-its schools with a role (today it copies `profiles.role`, which still decides access). The app never sends `school_id`:
+has one row per school, and every business table below has a required `school_id`. `user_roles` gives each login
+its roles in its one school, one row per role, with `left_at` once a role ends (ADR 0041, migration 0023). A login belongs to one school, and the school always keeps an active administrator (`owner`). Today `profiles.role` still decides access; changing it ends the old role in `user_roles` and starts the new one. The app never sends `school_id`:
 the trigger `set_school_id` fills it from the caller's school (`current_school_id()`), or from the row it belongs to
 (invoice from enrollment, payout from invoice, lesson from teacher, attendance from lesson, `teacher_instruments` and
 `enrollment_slots` from their teacher or enrollment), and refuses to change it. Educação Musical is the only school so far.
@@ -206,8 +206,8 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
   Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
-  A login reads its own `school_members` rows and its schools; nobody writes either directly (memberships come from the
-  login trigger, `link_teacher_login` and `save_teacher`). RLS doesn't filter by school yet (issue #78, ADR 0039), and the functions that open a month's invoices or a day's lessons, the daily summary and the teacher invite still act on every school, so a second school must not be created before #78.
+  A login reads its own `user_roles` rows and its school; nobody writes either directly (roles come from the
+  login trigger, `link_teacher_login`, `save_teacher` and changes to `profiles.role`). The roles and what each may do are in [ADR 0041](adr/0041-school-roles.md). RLS doesn't filter by school yet (issue #78, ADR 0039), and the functions that open a month's invoices or a day's lessons, the daily summary and the teacher invite still act on every school, so a second school must not be created before #78.
   Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
   `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
   (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).
