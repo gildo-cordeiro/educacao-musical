@@ -9,7 +9,8 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login belongs to no school or to more than one, ADR 0039); 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /profile` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login belongs to no school or to more than one, ADR 0039); 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /me` | yes | The old path of `GET /profile`, same answer, kept for app versions already installed (below). |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 
@@ -29,7 +30,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/web/ApiException.kt` | What services throw to refuse a request: `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
-| `profiles/` | `GET /me`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
+| `profiles/` | `GET /profile`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
 
 A new area, step by step:
 
@@ -53,6 +54,9 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Errors shown in the app**
 - The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
 - Inside controllers, `ErrorHandler` writes every `message` itself. Errors outside them (Spring's `/error` page) leave `message` empty because `server.error.include-message` isn't set, so the app shows its own text for those. Don't set it: Spring's English messages would reach users.
+
+**Paths (`profiles/ProfileController.kt`)**
+- `GET /me` was renamed `GET /profile`. The old path still answers because an installed APK keeps calling it until it is updated, and because the web app and the API are deployed by separate workflows, so for a few minutes either can be newer than the other. Remove `/me` once every phone has an APK that calls `/profile`.
 
 **Errors (`shared/web/ErrorHandler.kt`)**
 - Database errors are translated with the same texts as the app's `friendlyError`: `raise exception` (P0001) passes through as 422, since our SQL's messages are already in Portuguese (ADR 0018); unique (23505), foreign key (23503) and exclusion (23P01) violations answer 409; not null (23502) and check (23514) 422; RLS (42501) 403. Any other SQLSTATE is a bug and answers 500.
@@ -85,7 +89,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 
 **Checks (`.github/workflows/api.yml`)**
 - They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.
-- The `native-image` job builds the Docker image and starts it with placeholder settings: the JVM tests can't show that the native image starts, and health doesn't touch the database, so no database is needed. It checks health answers `UP` and `/me` without a token answers 401.
+- The `native-image` job builds the Docker image and starts it with placeholder settings: the JVM tests can't show that the native image starts, and health doesn't touch the database, so no database is needed. It checks health answers `UP` and `/profile` without a token answers 401.
 
 **Native image (`Dockerfile`, `build.gradle.kts`)**
 - The build stage installs `findutils` because `gradlew` needs `xargs`, which the slim GraalVM image may not have.
@@ -140,7 +144,7 @@ Try it with a token from a signed-in session (e.g. the app's `Supabase.instance.
 
 ```
 curl http://localhost:8080/actuator/health
-curl -H "Authorization: Bearer <access token>" http://localhost:8080/me
+curl -H "Authorization: Bearer <access token>" http://localhost:8080/profile
 ```
 
 **Before the first real use**, check in the Supabase dashboard, **Settings > JWT Keys**, that the project signs

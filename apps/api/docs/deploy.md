@@ -18,7 +18,7 @@ Until the one-time setup below is done, the deploy workflow does nothing and say
    Only workflows from `main` of this repository can sign in.
 2. It builds the native image, pushes it to Artifact Registry and deploys it as a new Cloud Run revision.
 3. The new revision starts with no traffic, under the tag `candidate`, which has its own address. The workflow checks it
-   there: health must answer `{"status":"UP"}` and `GET /me` without a token must answer 401.
+   there: health must answer `{"status":"UP"}` and `GET /profile` without a token must answer 401.
 4. Only if both pass does it send all traffic to the new revision. If a check fails, or the revision doesn't start,
    the run fails and the revision that was serving keeps serving.
 

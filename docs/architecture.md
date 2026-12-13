@@ -17,7 +17,7 @@ The exceptions need Supabase's secret key and so run in Edge Functions: inviting
 Our own API, in `apps/api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
 Supabase stays the database and the login, the app sends its Supabase token to the API (`apps/mobile/lib/api/`), and the API runs each
 request's database work as that user, so RLS and the current SQL functions still apply. So far it has only
-`GET /me` and health, and the app's home screen reads the signed-in user's profile from `GET /me`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md)). How to run and test it: [apps/api/README.md](../apps/api/README.md).
+`GET /profile` and health, and the app's home screen reads the signed-in user's profile from `GET /profile`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md)). How to run and test it: [apps/api/README.md](../apps/api/README.md).
 
 ## Folders
 

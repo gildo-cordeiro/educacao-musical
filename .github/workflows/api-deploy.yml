@@ -100,10 +100,10 @@ jobs:
         run: |
           url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format json | jq -r '.status.traffic[] | select(.tag == "candidate") | .url')"
           health="$(curl -s --retry 3 "$url/actuator/health")"
-          me="$(curl -s --retry 3 -o /dev/null -w '%{http_code}' "$url/me")"
-          echo "health: $health, /me without token: $me"
+          profile="$(curl -s --retry 3 -o /dev/null -w '%{http_code}' "$url/profile")"
+          echo "health: $health, /profile without token: $profile"
           test "$health" = '{"status":"UP"}'
-          test "$me" = 401
+          test "$profile" = 401
 
       - name: Send all traffic to the new revision
         run: |

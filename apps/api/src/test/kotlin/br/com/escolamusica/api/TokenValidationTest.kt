@@ -25,43 +25,43 @@ class TokenValidationTest : ApiTestBase() {
 
     @Test
     fun `no token is refused`() {
-        mockMvc.get("/me").andExpect { status { isUnauthorized() } }
+        mockMvc.get("/profile").andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `a valid token is accepted`() {
-        getMe(token()).andExpect { status { isOk() } }
+        getProfile(token()).andExpect { status { isOk() } }
     }
 
     @Test
     fun `garbage is refused`() {
-        getMe("not-a-token").andExpect { status { isUnauthorized() } }
+        getProfile("not-a-token").andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `a token signed with another key is refused`() {
         val otherKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
-        getMe(token(key = otherKey)).andExpect { status { isUnauthorized() } }
+        getProfile(token(key = otherKey)).andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `an expired token is refused`() {
-        getMe(token(expiresAt = Instant.now().minusSeconds(3600))).andExpect { status { isUnauthorized() } }
+        getProfile(token(expiresAt = Instant.now().minusSeconds(3600))).andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `a token from another issuer is refused`() {
-        getMe(token(issuer = "https://other-project.supabase.co/auth/v1")).andExpect { status { isUnauthorized() } }
+        getProfile(token(issuer = "https://other-project.supabase.co/auth/v1")).andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `a token for another audience is refused`() {
-        getMe(token(audience = "anon")).andExpect { status { isUnauthorized() } }
+        getProfile(token(audience = "anon")).andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `a token without a subject is refused`() {
-        getMe(token(sub = null)).andExpect { status { isUnauthorized() } }
+        getProfile(token(sub = null)).andExpect { status { isUnauthorized() } }
     }
 
     @Test
@@ -69,7 +69,7 @@ class TokenValidationTest : ApiTestBase() {
         val claims = JWTClaimsSet.Builder(SignedJWT.parse(token()).jwtClaimsSet).subject("service").build()
         val jwt = SignedJWT(JWSHeader.Builder(JWSAlgorithm.ES256).keyID(signingKey.keyID).build(), claims)
         jwt.sign(ECDSASigner(signingKey))
-        getMe(jwt.serialize()).andExpect { status { isUnauthorized() } }
+        getProfile(jwt.serialize()).andExpect { status { isUnauthorized() } }
     }
 
     @Test
@@ -77,14 +77,14 @@ class TokenValidationTest : ApiTestBase() {
         val claims = SignedJWT.parse(token()).jwtClaimsSet
         val jwt = SignedJWT(JWSHeader(JWSAlgorithm.HS256), claims)
         jwt.sign(MACSigner(ByteArray(32) { 7 }))
-        getMe(jwt.serialize()).andExpect { status { isUnauthorized() } }
+        getProfile(jwt.serialize()).andExpect { status { isUnauthorized() } }
     }
 
     @Test
     fun `an unsigned token is refused`() {
         val claims = SignedJWT.parse(token()).jwtClaimsSet
-        getMe(PlainJWT(claims).serialize()).andExpect { status { isUnauthorized() } }
+        getProfile(PlainJWT(claims).serialize()).andExpect { status { isUnauthorized() } }
     }
 
-    private fun getMe(token: String) = mockMvc.get("/me") { header("Authorization", "Bearer $token") }
+    private fun getProfile(token: String) = mockMvc.get("/profile") { header("Authorization", "Bearer $token") }
 }
