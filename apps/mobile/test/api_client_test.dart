@@ -126,4 +126,32 @@ void main() {
 
     await expectLater(api.getJson('/profile'), throwsA(isA<TimeoutException>()));
   });
+
+  test('posts a JSON body and reads an empty answer as an empty map', () async {
+    late http.Request sent;
+    final api = clientWith(MockClient((request) async {
+      sent = request;
+      return http.Response('', 204);
+    }));
+
+    final answer = await api.postJson('/invoices/1/payment', {'method': 'pix'});
+
+    expect(sent.method, 'POST');
+    expect(sent.headers['Content-Type'], contains('application/json'));
+    expect(jsonDecode(sent.body), {'method': 'pix'});
+    expect(answer, isEmpty);
+  });
+
+  test('deletes and reads the JSON answer', () async {
+    late http.Request sent;
+    final api = clientWith(MockClient((request) async {
+      sent = request;
+      return http.Response(jsonEncode({'payoutKept': true}), 200);
+    }));
+
+    final answer = await api.deleteJson('/invoices/1/payment');
+
+    expect(sent.method, 'DELETE');
+    expect(answer['payoutKept'], true);
+  });
 }
