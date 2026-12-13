@@ -52,6 +52,19 @@ String formatCpf(String text) {
   return buffer.toString();
 }
 
+/// Formats a CNPJ as far as it has been typed: 12.345.678/0001-95.
+String formatCnpj(String text) {
+  final d = _digits(text);
+  final buffer = StringBuffer();
+  for (var i = 0; i < d.length && i < 14; i++) {
+    if (i == 2 || i == 5) buffer.write('.');
+    if (i == 8) buffer.write('/');
+    if (i == 12) buffer.write('-');
+    buffer.write(d[i]);
+  }
+  return buffer.toString();
+}
+
 /// Formats typed digits as reais, filling from the cents: "1", "15", "1500" become 0,01, 0,15, 15,00.
 String formatMoneyDigits(String text) {
   final d = _digits(text).replaceFirst(RegExp(r'^0+'), '');
@@ -144,6 +157,7 @@ class LoginInputFormatter extends TextInputFormatter {
 
 final phoneInputFormatters = [DigitMaskFormatter(formatPhone)];
 final cpfInputFormatters = [DigitMaskFormatter(formatCpf)];
+final cnpjInputFormatters = [DigitMaskFormatter(formatCnpj)];
 final moneyInputFormatters = [MoneyInputFormatter()];
 final digitsOnlyFormatters = [FilteringTextInputFormatter.digitsOnly];
 

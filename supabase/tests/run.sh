@@ -21,5 +21,6 @@ for test in "$dir"/*_test.sql "$dir"/migrations/*_test.sql; do
   for f in "$dir"/../migrations/*.sql; do
     if [[ "$(basename "$f" | cut -c1-4)" < "$before" ]]; then run -f "$f"; fi
   done
+  if [[ "$before" == 9999 && "$(basename "$test")" != create_school_test.sql ]]; then run -f "$dir/test_logins.sql"; fi
   run -f "$test"
 done

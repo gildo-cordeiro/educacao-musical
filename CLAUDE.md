@@ -42,13 +42,15 @@ cd apps/api && ./gradlew build                            # API build and tests 
 - No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
   `docs/`, an ADR, the app's `docs/` or its README (e.g. `apps/api/README.md`).
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies. New business tables also need a required `school_id`, its index and the `set_school_id` trigger, and their unique rules must include `school_id` (ADR 0039).
-  Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
-  `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
+  Rules are moving to the API one module at a time (ADR 0033): API code reaches the database through
+  `UserDatabase.asUser`, so RLS still applies (the one exception is `ServiceDatabase.run`, which skips RLS and is only for writes a
+  login can't make itself, such as creating a school, ADR 0045); the API never runs migrations (`supabase/migrations/` stays the only schema).
   API code goes in one package per business area with controller, service and repository; rules only in services,
   plain SQL only in repositories, no JPA (ADR 0034). New validations go in the service, not in new check constraints.
   Shared foundation (ADR 0040, `apps/api/README.md`): controllers take a `UserToken` (never `Jwt`) and return response DTOs;
   repositories take the `UserSql` that `asUser` hands out (never a `JdbcClient`); services refuse with `ApiException`
   subclasses and a Portuguese message, and check roles with `sql.caller`; request DTOs use Bean Validation with Portuguese messages.
+  Never use `!!`: a request DTO field that Bean Validation requires is declared non-null with a neutral default (`val name: String = ""` with `@NotBlank`), so a missing field still gets the Portuguese 400 message.
   Authorization moves with each module (ADR 0035): the service checks the caller's role and every query filters by the
   caller; each endpoint gets access tests (owner, teacher, other teacher). RLS policies are dropped only at ADR 0033's last step.
 - Paths that start with `lib/`, `test/`, `assets/`, `web/`, `android/` or `ios/` are inside `apps/mobile/`. Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
@@ -70,6 +72,8 @@ cd apps/api && ./gradlew build                            # API build and tests 
 
 - Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
 - One branch per issue, from an up-to-date `main`. Reference the issue in commits.
+  Branch names are `type/issue-number-short-description-in-english`, with type `feat`, `fix`, `chore`, `docs`,
+  `refactor` or `test` (e.g. `feat/79-create-new-school`). Every PR follows `.github/pull_request_template.md`, written in Brazilian Portuguese.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible;
   `./gradlew build` in `apps/api/` when the API or the migrations change.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`

@@ -65,11 +65,12 @@ If its first run fails at the **deploy** step with a permission error, generate 
 https://supabase.com/dashboard/account/tokens that can also write Edge Functions (or has full access),
 and replace the secret's value on GitHub.
 
-### 2. Turn off public sign-up (important)
+### 2. Sign-up (ADR 0045)
 
-**Authentication > Sign In / Providers > Allow new users to sign up**: turn it **off** and save.
-The app has no sign-up screen, but Supabase would still accept a sign-up from anyone who knows the project's address,
-and someone could create a login with a teacher's e-mail before the invite. Invites keep working with this off.
+Since the school sign-up (issue #79) the app has a sign-up screen. **Authentication > Sign In / Providers > Allow new
+users to sign up** must be **on**, with **Confirm email** on, so nobody registers an address that isn't theirs before
+an invite. A login with no school sees no data. Supabase's built-in e-mail only reaches the project's team (ADR 0043):
+set up an own SMTP before outside schools sign up. Invites keep working.
 
 ### 3. Code lifetime and length
 

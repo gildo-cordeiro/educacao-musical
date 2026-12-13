@@ -16,6 +16,7 @@ void main() {
     expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
     expect(find.text('Recebi um convite'), findsOneWidget);
+    expect(find.text('Criar minha escola'), findsOneWidget);
     expect(find.text('Esqueci a senha'), findsOneWidget);
   });
 

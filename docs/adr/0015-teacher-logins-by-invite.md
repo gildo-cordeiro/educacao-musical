@@ -32,7 +32,7 @@ hosted by Supabase too, so that still holds.
 - Teachers log in with their phone, not an e-mail: the app turns it into an address that is never mailed
   (`<digits>@tel.invalid`), because Supabase logins need an e-mail or a paid SMS provider. The owner keeps a real e-mail.
   Changing a teacher's phone moves the same login to the new number, keeping the password.
-- Public sign-up is turned off in Supabase, so nobody can create a login with a teacher's e-mail before the invite.
+- (Superseded by ADR 0045: sign-up is now on, with e-mail confirmation.) Public sign-up was turned off in Supabase, so nobody can create a login with a teacher's e-mail before the invite.
 - After signing in with the code, while the user's metadata has `needs_password`, the app shows a screen to create a password.
 - No web page for setting the password: there is nowhere to host one for free with this private repository.
 - Functions are deployed by a GitHub Actions workflow on merge into `main`, like migrations (ADR 0013).
