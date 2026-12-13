@@ -1,6 +1,11 @@
 do $$
 begin
-  if exists (select 1 from school_members group by user_id having count(distinct school_id) > 1) then
+  if exists (select 1
+               from (select user_id, school_id from school_members
+                     union
+                     select t.profile_id, t.school_id from teachers t join profiles p on p.id = t.profile_id
+                      where p.role = 'owner') r
+              group by user_id having count(distinct school_id) > 1) then
     raise exception 'Há logins em mais de uma escola: cada login pertence a uma escola só (ADR 0041).';
   end if;
 end $$;
@@ -112,7 +117,9 @@ begin
   end if;
   insert into user_roles (school_id, user_id, role) values (v_school, new.id, new.role)
   on conflict (school_id, user_id, role) do update set left_at = null;
-  update user_roles set left_at = now() where user_id = new.id and role = old.role and left_at is null;
+  update user_roles set left_at = now()
+   where user_id = new.id and role = old.role and left_at is null
+     and not (old.role = 'teacher' and exists (select 1 from teachers where profile_id = new.id));
   return new;
 end $$;
 

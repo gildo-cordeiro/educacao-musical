@@ -1,6 +1,6 @@
 # 0039. Every school in one database, separated by `school_id`
 
-- Status: Proposed
+- Status: Proposed; one login in several schools and the roles in `school_members` superseded by [0041](0041-school-roles.md) (one school per login, `user_roles`, migration 0023)
 - Date: 2026-12-13
 
 ## Context

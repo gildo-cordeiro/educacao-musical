@@ -17,7 +17,7 @@ Terms used in the code and the docs, and their names in the app.
 | Web Push / service worker | How a browser receives notifications: `apps/mobile/web/sw.js` is the small script that shows them, even with the app closed. VAPID keys sign each notification (ADR 0030). |
 | Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher or sending notifications. |
 | Owner / Teacher | The two staff roles (administrador / professor in the app; `owner` was called dono before ADR 0041). A login may hold both and uses one at a time, its active role. |
-| School / Membership | Escola in the app (`schools`). Its `tax_id` is the school's CNPJ, or the owner's CPF when it has none. `user_roles` gives a login its roles in its one school, one row per role, ended with `left_at` (ADR 0041); every business table has a `school_id` (ADR 0039). |
+| School / User role | Escola in the app (`schools`). Its `tax_id` is the school's CNPJ, or the owner's CPF when it has none. `user_roles` gives a login its roles in its one school, one row per role, ended with `left_at` (ADR 0041); every business table has a `school_id` (ADR 0039). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
 | Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada) or `cancelled` (Cancelada) (`makeup` is unused); on a holiday it shows "Feriado" and counts as given. |
 | Make-up lesson | Reposição in the app: a lesson with `makeup_for_id` set to the missed lesson, for one student (ADR 0023). |

@@ -41,6 +41,19 @@ begin
   assert exists (select 1 from user_roles where user_id = v_admin and role = 'teacher' and left_at is null),
     'with two administrators one can leave, keeping their other roles';
 
+  update profiles set role = 'owner' where id = '00000000-0000-0000-0000-000000000002';
+  update profiles set role = 'teacher' where id = '00000000-0000-0000-0000-000000000002';
+  assert (select array_agg(role::text) from user_roles
+           where user_id = '00000000-0000-0000-0000-000000000002' and left_at is null) = '{teacher}',
+    'a role that ended is given back, and the administrator role ends again';
+  assert (select count(*) from user_roles where user_id = '00000000-0000-0000-0000-000000000002') = 2,
+    'ended roles are kept';
+
+  update user_roles set left_at = now() where user_id = v_admin and role = 'teacher';
+  perform link_teacher_login(v_teacher, 'admin@test');
+  assert exists (select 1 from user_roles where user_id = v_admin and role = 'teacher' and left_at is null),
+    'linking a login to a teacher again gives the teacher role back';
+
   update user_roles set left_at = now() where user_id = '00000000-0000-0000-0000-000000000002';
 end $$;
 

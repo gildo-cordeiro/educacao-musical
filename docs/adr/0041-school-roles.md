@@ -11,11 +11,10 @@ needs and what each may do had to be settled once, so the model and the access t
 
 The questions were: which roles (owner, secretary, coordinator, teacher, student, guardian, platform support), fixed
 roles or permissions per school, one person with more than one role, one login in several schools, and who invites and
-removes people. Already decided: a teacher sees neither the monthly fee nor CPFs and cannot delete lessons (ADR 0024);
+removes people. Already decided: a teacher sees neither the monthly fee nor CPFs (ADR 0024) and cannot delete or cancel lessons (ADRs 0021, 0032);
 students have no login yet (#25); records with history are never deleted (ADR 0032).
 
-The proposal and the discussion are in the document
-[Perfis e permissões da escola (#110)](https://claude.ai/artifact/AmuEvMZCEvoHHggrNHNCEi).
+Gildo decided each point in the discussion of issue #110 on 2026-12-13.
 
 ## Decision
 
@@ -28,8 +27,8 @@ The proposal and the discussion are in the document
   staff: their logins will link to `students` and `guardians`, not to `user_roles`. Platform support has no role in a
   school; whether and how it may see a school's data is issue #113. Until then Gildo stays an administrator of
   Educação Musical (ADR 0031).
-- **One school per login.** A login belongs to one school; someone who works in two schools has a login in each. The
-  API finds the school from the login, not from the request.
+- **One school per login.** A login belongs to one school, even after all its roles there have ended; someone who
+  works in two schools has a login in each. The API finds the school from the login, not from the request.
 - **Several roles per login, one active at a time.** A login may hold both roles in its school (an administrator who
   teaches). Permissions do not add up: on signing in, a login with more than one role picks the one it will use, and can
   switch from the menu; with one role it goes straight in. While using a role, the login sees and does only what that
@@ -68,9 +67,14 @@ V see, C create, A change, X delete (only without history, ADR 0032), — nothin
 - Migration 0023 renames `school_members` to `user_roles`, keys it by role, adds `left_at`, refuses a second school for
   a login and refuses to leave a school without an active administrator. Administrators already linked to a teacher row
   get the teacher role too. Linking a login to a teacher now always gives it the teacher role.
+- This supersedes ADR 0039 where it let one login join several schools, and adds the role cases below to the access
+  tests of ADR 0035.
 - Until #78, `profiles.role` still decides access in RLS and in the API's `Caller`, and changing it ends the old role in
-  `user_roles` and starts the new one. The active role and its header (`X-Role`) come with #78; the role picker and the
+  `user_roles` and starts the new one, except the teacher role of a login still linked to a teacher row. The active role and its header (`X-Role`) come with #78; the role picker and the
   team screen (invite, give and remove roles) with #79.
+- Deleting a login in the Supabase dashboard still deletes its roles (cascade), and fails for the school's last
+  administrator. The checks for one school and one administrator take no lock; two administrators removing each
+  other at the same moment could pass both, so the team screen (#79) must lock the school while it changes roles.
 - A teacher's login is their phone (ADR 0015), so the same phone cannot join a second school; that school needs another
   phone or an e-mail login.
 - Every API module (#99 to #103) tests, besides administrator, teacher and another teacher (ADR 0035):

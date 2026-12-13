@@ -117,11 +117,8 @@ begin
     'a login belongs to one school only';
   update profiles set role = 'owner' where id = '00000000-0000-0000-0000-000000000004';
   assert (select array_agg(role::text order by role) from user_roles
-           where user_id = '00000000-0000-0000-0000-000000000004' and left_at is null) = '{owner}',
-    'the active role follows profiles.role';
-  assert (select left_at from user_roles
-           where user_id = '00000000-0000-0000-0000-000000000004' and role = 'teacher') is not null,
-    'the old role is ended, not deleted';
+           where user_id = '00000000-0000-0000-0000-000000000004' and left_at is null) = '{owner,teacher}',
+    'a teacher made administrator keeps the teacher role while linked to a teacher';
 end $$;
 
 reset role;
