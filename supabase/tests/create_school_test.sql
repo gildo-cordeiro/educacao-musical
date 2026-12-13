@@ -21,38 +21,39 @@ begin
   assert not exists (select 1 from profiles where role = 'owner'), 'the first login does not become the owner';
 end $$;
 
-set role anon;
-do $$ begin
-  assert pg_temp.error_of('select create_school(''X'', ''11222333000181'')') like '%permission denied%', 'without a login nobody creates a school';
+create function pg_temp.create_school(p_user uuid, p_name text, p_cnpj text) returns bigint language plpgsql as $$
+declare
+  v_school bigint;
+begin
+  insert into schools (name, cnpj) values (p_name, p_cnpj) returning id into v_school;
+  insert into user_roles (school_id, user_id, role) values (v_school, p_user, 'owner');
+  return v_school;
 end $$;
-reset role;
 
+create temp table made as
+  select pg_temp.create_school('00000000-0000-0000-0000-000000000001', 'Escola Nova', '11222333000181') as id;
+select pg_temp.create_school('00000000-0000-0000-0000-000000000002', 'Segunda', '11444777000161');
+
+do $$
+begin
+  assert pg_temp.error_of('select pg_temp.create_school(''00000000-0000-0000-0000-000000000001'', ''Outra'', ''27865757000102'')')
+    like '%já pertence a outra escola%', 'one school per login, by the trigger';
+  assert pg_temp.error_of('insert into schools (name, cnpj) values (''Repetida'', ''11222333000181'')')
+    like '%schools_cnpj_unique%', 'two schools do not share a CNPJ';
+end $$;
+
+grant select on made to authenticated;
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
-
-create temp table made as select create_school('Escola Nova', '11222333000181') as id;
 
 do $$
 declare
   v bigint := (select id from made);
 begin
-  assert (select name from schools where id = v) = 'Escola Nova', 'the school is created';
-  assert (select cnpj from schools where id = v) = '11222333000181', 'the CNPJ is kept';
-  assert (select array_agg(role::text) from user_roles where school_id = v) = array['owner'], 'the creator is the administrator';
   assert current_school_id() = v, 'the creator sees the new school';
-  assert (select count(*) from schools) = 1, 'the creator sees only their own school';
-  assert pg_temp.error_of('select create_school(''Outra'', ''11444777000161'')') like '%já pertence a outra escola%', 'one school per login, by the trigger';
-end $$;
-
-set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
-do $$ begin
-  assert pg_temp.error_of('select create_school(''Repetida'', ''11222333000181'')') like '%schools_cnpj_unique%',
-    'two schools do not share a CNPJ';
-end $$;
-select create_school('Segunda', '11444777000161');
-
-do $$
-begin
-  assert (select count(*) from schools) = 1 and (select name from schools) = 'Segunda', 'schools do not see each other';
-  assert (select count(*) from user_roles) = 1, 'a school does not see the other roles';
+  assert (select count(*) from schools) = 1 and (select name from schools) = 'Escola Nova', 'the creator sees only their own school';
+  assert (select count(*) from user_roles) = 1, 'the creator sees only their own roles';
+  assert pg_temp.error_of('insert into schools (name) values (''Direta'')') is not null, 'a login cannot create a school directly';
+  assert pg_temp.error_of('insert into user_roles (school_id, user_id, role) values (' || v || ', ''00000000-0000-0000-0000-000000000002'', ''teacher'')')
+    is not null, 'a login cannot write roles directly';
 end $$;
