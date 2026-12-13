@@ -9,7 +9,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /profile` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login belongs to no school or to more than one, ADR 0039); 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /profile` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. The app's home screen loads the profile from here. |
 | `GET /me` | yes | The old path of `GET /profile`, same answer, kept for app versions already installed (below). |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
@@ -24,7 +24,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 |------|------------|
 | `shared/security/SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and a `sub` that is a UUID. |
 | `shared/security/UserToken.kt` | The checked token's user id and claims. A controller declares a `UserToken` parameter (filled in by `UserTokenArgumentResolver`) and passes it to the service. |
-| `shared/security/Caller.kt`, `Role.kt` | Who is calling: id, role (`OWNER` or `TEACHER`) and school. `requireOwner()` refuses a teacher with 403. |
+| `shared/security/Caller.kt`, `Role.kt` | Who is calling: id, role (`OWNER` or `TEACHER`; `OWNER` is "administrador" in the app, ADR 0041) and school. `requireOwner()` refuses a teacher with 403. |
 | `shared/database/UserDatabase.kt` | `asUser(token) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Every query made for a user goes through it; don't call it inside another transaction (it refuses). |
 | `shared/database/UserSql.kt` | What `asUser` hands the work: `sql.sql(query)` for repositories, and `sql.caller`, read from `profiles` the first time it is asked for (403 if the login has no profile). Repository methods take a `UserSql`, never a `JdbcClient`; it refuses to query once its transaction has ended. |
 | `shared/web/ApiException.kt` | What services throw to refuse a request: `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
@@ -38,7 +38,7 @@ A new area, step by step:
 2. Controller: `@Valid @RequestBody` for the input, a `UserToken` parameter, one call to the service, the response DTO back. No rules, no SQL.
 3. Service: one `db.asUser(token) { sql -> ... }` per use case; checks the caller (`sql.caller`), applies the rules, throws `ApiException`s, calls repositories (its own area's only; another area through its service).
 4. Repository: one method per query, `UserSql` as the first parameter, explicit row mapping to domain classes. No rules.
-5. Tests: HTTP tests for each endpoint with owner, teacher and another teacher, and each refusal's `message`; unit tests for rules that need no database.
+5. Tests: HTTP tests for each endpoint with owner, teacher and another teacher plus the role cases in ADR 0041 (Consequences), and each refusal's `message`; unit tests for rules that need no database.
 
 ## Why the code is the way it is
 

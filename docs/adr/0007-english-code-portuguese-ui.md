@@ -1,6 +1,6 @@
 # 0007. English code, Portuguese UI
 
-- Status: Accepted
+- Status: Accepted; the app's term for owner amended by [0041](0041-school-roles.md) (administrador)
 - Date: 2026-12-06
 
 ## Context

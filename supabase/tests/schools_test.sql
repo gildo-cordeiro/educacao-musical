@@ -27,14 +27,14 @@ do $$
 declare
   v ids := (select ids from ids);
 begin
-  assert (select array_agg(school_id) from school_members where user_id = '00000000-0000-0000-0000-000000000002') = array[v.a],
+  assert (select array_agg(school_id) from user_roles where user_id = '00000000-0000-0000-0000-000000000002') = array[v.a],
     'with one school, a new login joins it';
-  assert not exists (select 1 from school_members where user_id in
+  assert not exists (select 1 from user_roles where user_id in
                      ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004')),
     'with more than one school, a new login joins none until linked';
 
   update profiles set role = 'owner' where id = '00000000-0000-0000-0000-000000000003';
-  insert into school_members values (v.b, '00000000-0000-0000-0000-000000000003', 'owner');
+  insert into user_roles values (v.b, '00000000-0000-0000-0000-000000000003', 'owner');
 
   assert pg_temp.error_of('insert into rooms (name) values (''Sala sem escola'')') like '%school_id%',
     'without a login and with two schools, a row needs its school';
@@ -110,29 +110,19 @@ declare
   v ids := (select ids from ids);
 begin
   perform link_teacher_login((select id from teachers where name = 'Carla'), 'sem-escola@test');
-  assert (select array_agg(school_id) from school_members where user_id = '00000000-0000-0000-0000-000000000004') = array[v.b],
+  assert (select array_agg(school_id) from user_roles where user_id = '00000000-0000-0000-0000-000000000004') = array[v.b],
     'linking a login to a teacher joins the teacher''s school';
-  perform save_teacher((select id from teachers where name = 'Beto'), 'Beto', null, null, 50, true, null, 'ana@test');
-  assert (select count(*) from school_members where user_id = '00000000-0000-0000-0000-000000000002') = 2,
-    'saving a teacher with a login joins that school too';
+  assert pg_temp.error_of('select save_teacher((select id from teachers where name = ''Beto''), ''Beto'', null, null, 50, true, null, ''ana@test'')')
+    = 'Este login já pertence a outra escola. Use outro login para esta escola.',
+    'a login belongs to one school only';
   update profiles set role = 'owner' where id = '00000000-0000-0000-0000-000000000004';
-  assert (select role from school_members where user_id = '00000000-0000-0000-0000-000000000004') = 'owner',
-    'the role follows profiles.role';
-end $$;
-
-set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
-
-do $$
-begin
-  assert current_school_id() is null, 'a login in two schools has no current school yet';
-  assert pg_temp.error_of('insert into rooms (name) values (''Sala 7'')') = 'Seu login está em mais de uma escola: escolha a escola antes de salvar.',
-    'and cannot save until it has one';
-  assert (select count(*) from schools) = 2, 'a member reads each of their schools';
+  assert (select array_agg(role::text order by role) from user_roles
+           where user_id = '00000000-0000-0000-0000-000000000004' and left_at is null) = '{owner,teacher}',
+    'a teacher made administrator keeps the teacher role while linked to a teacher';
 end $$;
 
 reset role;
-delete from school_members where user_id = '00000000-0000-0000-0000-000000000004';
+delete from user_roles where user_id = '00000000-0000-0000-0000-000000000004';
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
 

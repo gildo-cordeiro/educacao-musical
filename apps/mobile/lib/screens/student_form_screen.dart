@@ -159,7 +159,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               controller: _specialNeeds,
               decoration: const InputDecoration(
                 labelText: 'Necessidades específicas',
-                helperText: 'Visível só para o dono e o professor do aluno',
+                helperText: 'Visível só para o administrador e o professor do aluno',
               ),
               maxLines: 3,
             ),

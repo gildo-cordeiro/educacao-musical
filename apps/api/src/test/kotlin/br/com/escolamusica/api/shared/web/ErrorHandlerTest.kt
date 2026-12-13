@@ -29,7 +29,7 @@ class ErrorExamplesController(private val db: UserDatabase) {
     fun business(): Unit = throw BusinessRuleException("Esse horário já está cheio.")
 
     @GetMapping("/test-errors/forbidden")
-    fun forbidden(): Unit = throw ForbiddenException("Só o dono da escola pode fazer isso.")
+    fun forbidden(): Unit = throw ForbiddenException("Só o administrador da escola pode fazer isso.")
 
     @GetMapping("/test-errors/crash")
     fun crash(): Unit = throw IllegalStateException("internal detail")
@@ -75,7 +75,7 @@ class ErrorHandlerTest : ApiTestBase() {
 
     @Test
     fun `a refusal by role answers 403 with its message`() {
-        call("/test-errors/forbidden").answers(403, "Só o dono da escola pode fazer isso.")
+        call("/test-errors/forbidden").answers(403, "Só o administrador da escola pode fazer isso.")
     }
 
     @Test
