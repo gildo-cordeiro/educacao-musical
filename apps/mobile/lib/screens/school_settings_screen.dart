@@ -3,11 +3,13 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/accent.dart';
 import '../domain/cnpj.dart';
 import '../domain/logo.dart';
 import '../domain/phone.dart';
 import '../formatters.dart';
 import '../main.dart';
+import '../theme.dart';
 import '../utils.dart';
 import 'school_logo.dart';
 
@@ -75,6 +77,7 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
   bool _saving = false;
   bool _savingLogo = false;
   Uint8List? _logo;
+  Color _accent = schoolAccentPresets.first;
 
   Future<void> _changeLogo() async {
     final bytes = await widget.pickLogo();
@@ -113,6 +116,7 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
     _city.text = settings['city'] as String? ?? '';
     _phone.text = formatStoredPhone(settings['phone'] as String?);
     _pixKey.text = settings['pixKey'] as String? ?? '';
+    _accent = parseAccent(settings['accentColor'] as String?) ?? schoolAccentPresets.first;
     _payout.text = formatPercentInput((settings['defaultPayoutPercentage'] as num?) ?? 50);
   }
 
@@ -128,7 +132,9 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
         'phone': phone?.replaceFirst(RegExp(r'^55'), ''),
         'pixKey': emptyToNull(_pixKey.text),
         'defaultPayoutPercentage': parseDecimal(_payout.text),
+        'accentColor': accentToHex(_accent),
       });
+      schoolAccent.value = _accent;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dados da escola salvos.')));
       Navigator.of(context).pop();
@@ -231,11 +237,54 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
                   return (n == null || n < 0 || n > 100) ? 'Informe um valor entre 0 e 100' : null;
                 },
               ),
+              const SizedBox(height: 20),
+              Text('Cor de destaque', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(spacing: 12, runSpacing: 12, children: [
+                for (final color in schoolAccentPresets)
+                  _AccentSwatch(
+                    color: color,
+                    selected: color == _accent,
+                    onTap: () => setState(() => _accent = color),
+                  ),
+              ]),
               const SizedBox(height: 24),
               FilledButton(onPressed: _saving ? null : _save, child: const Text('Salvar')),
             ]),
           );
         },
+      ),
+    );
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({required this.color, required this.selected, required this.onTap});
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Cor ${accentToHex(color)}',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 28,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: selected ? scheme.onSurface : Colors.transparent, width: 3),
+          ),
+          child: selected ? Icon(Icons.check, color: mostReadableOn(color, scheme.surface, scheme.onSurface)) : null,
+        ),
       ),
     );
   }

@@ -31,7 +31,10 @@ Future<void> main() async {
   supabase.auth.onAuthStateChange.listen(
     (state) {
       if (state.event == AuthChangeEvent.passwordRecovery) recoveringPassword.value = true;
-      if (state.event == AuthChangeEvent.signedOut) recoveringPassword.value = false;
+      if (state.event == AuthChangeEvent.signedOut) {
+        recoveringPassword.value = false;
+        schoolAccent.value = null;
+      }
     },
     onError: (Object e) => debugPrint('auth: $e'),
   );
@@ -42,6 +45,8 @@ SupabaseClient get supabase => Supabase.instance.client;
 
 final recoveringPassword = ValueNotifier(false);
 
+final schoolAccent = ValueNotifier<Color?>(null);
+
 final api = ApiClient(baseUrl: Uri.parse(apiUrl), accessToken: supabaseAccessToken);
 
 final activeRole = ActiveRole(api: api, supabase: supabase);
@@ -51,11 +56,14 @@ class MusicSchoolApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Notare',
-      debugShowCheckedModeBanner: false,
-      theme: appTheme,
-      home: const AuthGate(),
+    return ValueListenableBuilder<Color?>(
+      valueListenable: schoolAccent,
+      builder: (context, accent, _) => MaterialApp(
+        title: 'Notare',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(accent),
+        home: const AuthGate(),
+      ),
     );
   }
 }

@@ -10,4 +10,5 @@ data class SchoolSettings(
     val phone: String?,
     val pixKey: String?,
     val defaultPayoutPercentage: BigDecimal,
+    val accentColor: String?,
 )

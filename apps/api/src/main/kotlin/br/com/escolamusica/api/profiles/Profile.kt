@@ -5,4 +5,4 @@ import java.util.UUID
 
 data class Profile(val id: UUID, val name: String, val roles: Set<Role>, val activeRole: Role?, val school: School?)
 
-data class School(val id: Long, val name: String)
+data class School(val id: Long, val name: String, val accentColor: String?)

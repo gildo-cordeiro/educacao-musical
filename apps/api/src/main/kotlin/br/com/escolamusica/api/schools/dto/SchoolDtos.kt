@@ -32,6 +32,7 @@ class SchoolSettingsRequest(
     city: String? = null,
     phone: String? = null,
     pixKey: String? = null,
+    accentColor: String? = null,
     @field:NotNull(message = "Informe o percentual de repasse padrão.")
     @field:DecimalMin(value = "0", message = "O repasse padrão deve ficar entre 0 e 100.")
     @field:DecimalMax(value = "100", message = "O repasse padrão deve ficar entre 0 e 100.")
@@ -53,7 +54,10 @@ class SchoolSettingsRequest(
     @field:Size(max = 140, message = "A chave Pix pode ter até 140 caracteres.")
     val pixKey: String? = pixKey?.trim()?.ifEmpty { null }
 
-    fun toSettings() = SchoolSettings(0, name, cnpj, city, phone, pixKey, defaultPayoutPercentage ?: BigDecimal.ZERO)
+    @field:Pattern(regexp = "^#[0-9A-F]{6}$", message = "Informe a cor no formato #RRGGBB.")
+    val accentColor: String? = accentColor?.trim()?.uppercase()?.ifEmpty { null }
+
+    fun toSettings() = SchoolSettings(0, name, cnpj, city, phone, pixKey, defaultPayoutPercentage ?: BigDecimal.ZERO, accentColor)
 }
 
 data class SchoolSettingsResponse(
@@ -64,6 +68,7 @@ data class SchoolSettingsResponse(
     val phone: String?,
     val pixKey: String?,
     val defaultPayoutPercentage: BigDecimal,
+    val accentColor: String?,
 )
 
-fun SchoolSettings.toSettingsResponse() = SchoolSettingsResponse(id, name, cnpj, city, phone, pixKey, defaultPayoutPercentage)
+fun SchoolSettings.toSettingsResponse() = SchoolSettingsResponse(id, name, cnpj, city, phone, pixKey, defaultPayoutPercentage, accentColor)
