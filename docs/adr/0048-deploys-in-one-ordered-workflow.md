@@ -13,11 +13,11 @@ a job that only waited for the one-time setup (secrets, Cloudflare project), alr
 ## Decision
 
 - One workflow, `.github/workflows/deploy.yml`, replaces `supabase-migrations.yml`, `api-deploy.yml`, `web-app.yml` and the
-  deploy job of `supabase-functions.yml`. Order: database tests, then migrations, then Edge Functions, API and web app in parallel.
+  deploy job of `supabase-functions.yml`. Order: database tests, then migrations, then the API (until the new revision receives traffic), then the web app and the Edge Functions in parallel. The app and the functions depend on the API, so they wait for it; if only they changed, they run straight away.
 - Each part runs only if its files changed since the last successful run of the workflow (`git diff`, no third-party action).
   Comparing with the last success, not with the previous commit, means a part whose run failed, or whose run was
   replaced by a newer one while waiting, is tried again on the next merge. The first run, with nothing to compare, deploys everything.
-- A part that is skipped doesn't block the next ones; a failed migration stops everything after it.
+- A part that is skipped doesn't block the next ones; a failed migration or API deploy stops everything after it.
 - Runs wait for each other (`concurrency` without cancelling), so two revisions or two `db push` never run together.
 - Started by hand, the workflow takes a target (`all`, `migrations`, `functions`, `api` or `web`).
 - The checks stay on pull requests (`ci.yml`, `api.yml`, `supabase-functions.yml`). The deploy doesn't repeat the Flutter
@@ -30,4 +30,4 @@ a job that only waited for the one-time setup (secrets, Cloudflare project), alr
 - Fewer runs and virtual machines per merge, and one place to read what went to production.
 - Nothing forces the pull request checks to pass before merging: that needs branch protection with required checks,
   a GitHub setting that isn't in the repository.
-- One run now holds the lock for the whole deploy (the API takes the longest), so a second merge waits for it.
+- One run now holds the lock for the whole deploy (the API takes the longest), so a second merge waits for it, and the web app goes live only after the API, which makes a merge with both take longer.

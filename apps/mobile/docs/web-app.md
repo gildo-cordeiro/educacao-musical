@@ -9,7 +9,7 @@ like an installed app, with the school's logo. The decision is in [ADR 0029](../
 The `web` job of [.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml) runs when a change to the app
 (`apps/mobile/` code: `lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL,
 publishable key and API address (`API_URL`) as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes.
-It waits for the migrations of the same merge ([ADR 0048](../../../docs/adr/0048-deploys-in-one-ordered-workflow.md)).
+It waits for the migrations and the API of the same merge ([ADR 0048](../../../docs/adr/0048-deploys-in-one-ordered-workflow.md)).
 It can also be started by hand: **Actions > Deploy > Run workflow** (on `main`), target `web`.
 
 The address is `https://educacao-musical.pages.dev`. If Cloudflare already had a site with that name, it adds a few letters to
