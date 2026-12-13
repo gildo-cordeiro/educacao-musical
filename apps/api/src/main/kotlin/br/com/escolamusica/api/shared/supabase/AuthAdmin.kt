@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.shared.supabase
 
 import br.com.escolamusica.api.shared.security.SupabaseProperties
+import br.com.escolamusica.api.shared.web.ServiceUnavailableException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.http.HttpStatusCode
@@ -81,7 +82,7 @@ class SupabaseAuthAdmin(private val supabase: SupabaseProperties, private val ma
     }
 
     private fun secretKey(): String =
-        supabase.secretKey.ifBlank { throw IllegalStateException("SUPABASE_SECRET_KEY is not set") }
+        supabase.secretKey.ifBlank { throw ServiceUnavailableException("O convite de professores não está configurado.") }
 
     private fun RestClient.RequestBodySpec.json(body: Any) = contentType(MediaType.APPLICATION_JSON).body(body)
 

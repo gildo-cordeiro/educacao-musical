@@ -9,10 +9,10 @@ import java.util.UUID
 class TeacherInviteRepository {
 
     fun find(sql: UserSql, schoolId: Long, teacherId: Long): TeacherToInvite? =
-        sql.sql("select name, profile_id from teachers where id = :id and school_id = :school")
+        sql.sql("select name, profile_id, school_id from teachers where id = :id and school_id = :school")
             .param("id", teacherId)
             .param("school", schoolId)
-            .query { rs, _ -> TeacherToInvite(rs.getString("name"), rs.getObject("profile_id", UUID::class.java)) }
+            .query { rs, _ -> TeacherToInvite(rs.getString("name"), rs.getObject("profile_id", UUID::class.java), rs.getLong("school_id")) }
             .optional()
             .orElse(null)
 
@@ -34,6 +34,13 @@ class TeacherInviteRepository {
             .query(UUID::class.java)
             .optional()
             .orElse(null)
+
+    fun holdsRoleOutside(sql: ServiceSql, userId: UUID, schoolId: Long): Boolean =
+        sql.sql("select exists (select 1 from user_roles where user_id = :user and school_id <> :school and left_at is null)")
+            .param("user", userId)
+            .param("school", schoolId)
+            .query(Boolean::class.java)
+            .single()
 
     fun link(sql: ServiceSql, teacherId: Long, userId: UUID) {
         sql.sql("update teachers set profile_id = :user where id = :id").param("user", userId).param("id", teacherId).update()

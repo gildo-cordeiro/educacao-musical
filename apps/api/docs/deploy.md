@@ -146,6 +146,7 @@ In the repository, **Settings > Secrets and variables > Actions > New repository
 | `GCP_PROJECT_ID` | The project ID |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | The first line printed by step 5 |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | The second line printed by step 5 |
+| `API_JOBS_TOKEN` | The daily summary's token, made in step 8 (add it then) |
 
 Then **Actions > Deploy > Run workflow** on `main`, target `api`. The run's summary shows the service URL.
 
@@ -156,7 +157,7 @@ The API accepts only tokens signed with asymmetric keys (ADR 0033). In the Supab
 
 ### 8. Secrets for teacher invites and the daily summary
 
-Two more secrets, read by the API when they exist (the deploy warns and goes on without them; the invite then answers 500
+Two more secrets, read by the API when they exist (the deploy warns and goes on without them; the invite then answers 503
 and `POST /jobs/daily-summary` answers 503). Made like the database ones in step 3:
 
 ```
@@ -175,7 +176,7 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
 - `api-supabase-secret-key`: the Supabase secret key (**Settings > API Keys > Secret keys**, `sb_secret_...`). It creates
   and changes teacher logins. It never leaves the API.
 - `api-jobs-token`: a random value that proves a call to `/jobs/*` comes from our scheduler. The `gcloud secrets versions access`
-  line prints it once: add the same value as the GitHub secret `API_JOBS_TOKEN` (step 6's page), which the **Daily summary**
+  line prints it once: add the same value as the GitHub secret `API_JOBS_TOKEN` (step 6's table), which the **Daily summary**
   workflow sends.
 - `secretmanager.viewer` lets the deploy check which secrets exist.
 

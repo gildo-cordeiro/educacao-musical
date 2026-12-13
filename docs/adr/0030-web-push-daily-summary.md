@@ -1,6 +1,6 @@
 # 0030. Web Push for the owner's daily money summary
 
-- Status: Proposed
+- Status: Accepted, partly superseded by [ADR 0049](0049-invites-and-daily-summary-in-the-api.md)
 - Date: 2026-12-07
 
 ## Context

@@ -6,6 +6,7 @@ import br.com.escolamusica.api.notifications.webpush.PushResult
 import br.com.escolamusica.api.notifications.webpush.PushTarget
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.LocalDate
@@ -25,9 +26,12 @@ class DailySummaryService(
     private val mapper: ObjectMapper,
     private val clock: Clock,
 ) {
+    private val log = LoggerFactory.getLogger(DailySummaryService::class.java)
+
     fun run(): DailySummaryResult {
         val today = LocalDate.now(clock)
-        invoices.generateForAllSchools(YearMonth.from(today))
+        runCatching { invoices.generateForAllSchools(YearMonth.from(today)) }
+            .onFailure { log.error("Could not create the month's invoices", it) }
         val schools = service.run { repository.schoolsToSummarize(it, today) }
         if (schools.isEmpty()) return DailySummaryResult(0, 0)
 

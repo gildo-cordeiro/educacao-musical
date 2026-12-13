@@ -72,7 +72,7 @@ object FakeGoTrue {
                 jdbc.sql("delete from auth.users where id = :id").param("id", id).update()
                 200 to emptyMap<String, Any>()
             }
-            path == "/generate_link" && exchange.requestMethod == "POST" -> generateLink(input!!)
+            path == "/generate_link" && exchange.requestMethod == "POST" -> generateLink(requireNotNull(input))
             else -> 404 to mapOf("msg" to "no route")
         }
     }

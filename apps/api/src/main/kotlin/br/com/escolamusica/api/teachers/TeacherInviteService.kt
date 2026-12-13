@@ -46,7 +46,7 @@ class TeacherInviteService(
         invited?.let { auth.updateMetadata(it.user.id, it.user.metadata + ("needs_password" to true)) }
 
         val resetOwnLogin = reset && previous?.email == email
-        val loginId = if (resetOwnLogin) previous?.id else linkLogin(teacherId, email)
+        val loginId = if (resetOwnLogin) previous?.id else linkLogin(teacher.schoolId, teacherId, email)
         var code = invited?.code
 
         if (invited == null) {
@@ -54,7 +54,7 @@ class TeacherInviteService(
             code = codeForConfirmedLogin(login, email, resetOwnLogin)
         }
 
-        if (previous != null && previous.id != invited?.user?.id && previous.confirmedAt == null) {
+        if (previous != null && previous.id != loginId && previous.confirmedAt == null) {
             runCatching { auth.deleteUser(previous.id) }.onFailure { log.error("Could not remove the earlier invite", it) }
         }
         return TeacherInvite(code)
@@ -71,8 +71,9 @@ class TeacherInviteService(
         return TeacherInvite(auth.generateLink("recovery", email).code)
     }
 
-    private fun linkLogin(teacherId: Long, email: String): UUID = service.run { sql ->
+    private fun linkLogin(schoolId: Long, teacherId: Long, email: String): UUID = service.run { sql ->
         val user = repository.userIdOf(sql, email) ?: error("the login for the invited teacher was not created")
+        if (repository.holdsRoleOutside(sql, user, schoolId)) throw ConflictException("Esse login já pertence a outra escola.")
         repository.link(sql, teacherId, user)
         user
     }

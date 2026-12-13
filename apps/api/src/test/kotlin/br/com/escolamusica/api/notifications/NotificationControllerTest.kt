@@ -37,7 +37,7 @@ class NotificationControllerTest : ApiTestBase() {
         }.andReturn().response.contentAsString
         publicKey(TEACHER).andExpect { content { json(first) } }
         assertEquals(1, jdbc.sql("select count(*) from push_keys").query(Int::class.java).single())
-        assertEquals(87, Regex("\"publicKey\":\"([^\"]+)\"").find(first)!!.groupValues[1].length)
+        assertEquals(87, requireNotNull(Regex("\"publicKey\":\"([^\"]+)\"").find(first)).groupValues[1].length)
     }
 
     @Test

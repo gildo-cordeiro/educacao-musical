@@ -212,6 +212,17 @@ class TeacherInviteControllerTest : ApiTestBase() {
     }
 
     @Test
+    fun `a login that belongs to another school is refused and not linked`() {
+        val teacher = teacher("Convite Login Alheio")
+        FakeGoTrue.addUser(OWNER_B, "dono-b@example.com")
+        invite(OWNER, teacher, "dono-b@example.com").andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("Esse login já pertence a outra escola.") }
+        }
+        assertNull(loginOf(teacher))
+    }
+
+    @Test
     fun `a request without a token is 401`() {
         mockMvc.post("/teachers/1/invite") {
             contentType = MediaType.APPLICATION_JSON

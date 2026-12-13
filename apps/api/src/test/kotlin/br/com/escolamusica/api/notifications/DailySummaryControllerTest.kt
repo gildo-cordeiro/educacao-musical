@@ -100,8 +100,9 @@ class DailySummaryControllerTest : ApiTestBase() {
         invoice(school, "Aluno H", 100, today)
         run().andExpect { status { isOk() } }
         val request = requestsAt("/ok/headers").single()
-        assertTrue(request.authorization!!.startsWith("vapid t="))
-        assertTrue(request.authorization!!.contains(", k="))
+        val authorization = requireNotNull(request.authorization)
+        assertTrue(authorization.startsWith("vapid t="))
+        assertTrue(authorization.contains(", k="))
         assertEquals("aes128gcm", request.encoding)
     }
 

@@ -2,7 +2,7 @@
 
 **The app no longer calls the two Edge Functions**: since [ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md) the API does both
 (`POST /teachers/{id}/invite` and the push endpoints). They stay deployed, with their SQL functions, only until the new app is in
-production; a follow-up removes them. Until then this page describes the same flow, now in the API's `teachers/` package.
+production; a follow-up removes them. The steps below also describe what the API does, in its `teachers/` package.
 
 An Edge Function is a small piece of server code that runs on Supabase. This page is about
 [`invite-teacher`](../supabase/functions/invite-teacher/index.ts), which creates a teacher's login and returns an invite code

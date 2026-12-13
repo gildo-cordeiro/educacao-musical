@@ -17,11 +17,14 @@ secret key, with the rules split between them and SQL functions (`check_teacher_
   reuse the login, link it, answer a one-time code. Reading `auth.users` and linking the login use `ServiceDatabase.run`,
   since no login can read that table or write `teachers.profile_id`; this widens ADR 0045's exception to "reads and writes a
   login can't make, and work with no login at all (scheduled jobs)". `join_teacher_school` stays in SQL until the teachers module moves.
+- Push subscriptions are also saved and removed with `ServiceDatabase.run`: RLS lets no login write `push_subscriptions`, and the
+  old RPCs were `security definer`. The invite refuses a login that already holds a role in another school (409), so an
+  administrator can't take over someone else's account by typing their address.
 - **Web Push** (package `notifications/`): `GET /push/public-key`, `PUT` and `DELETE /push/subscription`. The VAPID keys stay in
   `push_keys`, in the same JWK format, so phones already subscribed keep working. The encryption (RFC 8291, `aes128gcm`) and the
   VAPID token use only the JDK's cryptography, because a library with its own provider is a risk for the native image; a test
   checks the RFC's own example.
-- **Daily summary**: `POST /jobs/daily-summary`, protected by a shared token (`X-Job-Token` against `JOBS_TOKEN`, from Secret
+- **Daily summary** (a failure creating invoices is logged and doesn't stop the summaries): `POST /jobs/daily-summary`, protected by a shared token (`X-Job-Token` against `JOBS_TOKEN`, from Secret
   Manager), not a login. The existing GitHub Actions cron calls it: it costs nothing, needs no new Google Cloud service, and
   Cloud Scheduler can replace it later with the same call. The service creates the month's invoices for all schools
   (`InvoiceService.generateForAllSchools`, so the SQL copy of the rule can go), builds each school's summary from queries filtered
