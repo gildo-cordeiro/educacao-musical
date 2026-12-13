@@ -49,6 +49,7 @@ cd apps/api && ./gradlew build                            # API build and tests 
   Shared foundation (ADR 0040, `apps/api/README.md`): controllers take a `UserToken` (never `Jwt`) and return response DTOs;
   repositories take the `UserSql` that `asUser` hands out (never a `JdbcClient`); services refuse with `ApiException`
   subclasses and a Portuguese message, and check roles with `sql.caller`; request DTOs use Bean Validation with Portuguese messages.
+  Never use `!!`: a request DTO field that Bean Validation requires is declared non-null with a neutral default (`val name: String = ""` with `@NotBlank`), so a missing field still gets the Portuguese 400 message.
   Authorization moves with each module (ADR 0035): the service checks the caller's role and every query filters by the
   caller; each endpoint gets access tests (owner, teacher, other teacher). RLS policies are dropped only at ADR 0033's last step.
 - Paths that start with `lib/`, `test/`, `assets/`, `web/`, `android/` or `ios/` are inside `apps/mobile/`. Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
