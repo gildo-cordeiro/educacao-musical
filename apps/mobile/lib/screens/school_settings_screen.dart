@@ -57,7 +57,7 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
         'name': _name.text.trim(),
         'cnpj': _cnpj.text,
         'city': emptyToNull(_city.text),
-        'phone': phone == null ? null : phone.replaceFirst(RegExp(r'^55'), ''),
+        'phone': phone?.replaceFirst(RegExp(r'^55'), ''),
         'pixKey': emptyToNull(_pixKey.text),
         'defaultPayoutPercentage': parseDecimal(_payout.text),
       });
