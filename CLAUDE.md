@@ -41,7 +41,7 @@ cd apps/api && ./gradlew build                            # API build and tests 
   (screen text, database and API error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
   `docs/`, an ADR, the app's `docs/` or its README (e.g. `apps/api/README.md`).
-- Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
+- Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies. New business tables also need a required `school_id`, its index and the `set_school_id` trigger, and their unique rules must include `school_id` (ADR 0039).
   Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
   `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
   API code goes in one package per business area with controller, service and repository; rules only in services,
@@ -59,7 +59,7 @@ cd apps/api && ./gradlew build                            # API build and tests 
   Pages get the gold glow and a `SafeArea` from the theme (ADR 0028): don't wrap screens in `GlowBackground` or `SafeArea`,
   or give a Scaffold a background color. Bottom sheets aren't pages: wrap a sheet's content in `SafeArea`.
   For the glass look use `Card` (list rows: a `ListTile` inside a `Card`, separated by `SizedBox(height: 8)`, not dividers).
-- New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
+- New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`; a migration that moves existing data gets one in `supabase/tests/migrations/`, named after it.
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside a `docs/` folder.
   Docs about one application go in its own `docs/` (`apps/mobile/docs/`, `apps/api/docs/`); docs for the whole project go in `docs/`.
 

@@ -126,9 +126,20 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$
 begin
   assert current_school_id() is null, 'a login in two schools has no current school yet';
-  assert pg_temp.error_of('insert into rooms (name) values (''Sala 7'')') = 'Seu login não está ligado a uma escola.',
+  assert pg_temp.error_of('insert into rooms (name) values (''Sala 7'')') = 'Seu login está em mais de uma escola: escolha a escola antes de salvar.',
     'and cannot save until it has one';
   assert (select count(*) from schools) = 2, 'a member reads each of their schools';
+end $$;
+
+reset role;
+delete from school_members where user_id = '00000000-0000-0000-0000-000000000004';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+
+do $$
+begin
+  assert pg_temp.error_of('insert into rooms (name) values (''Sala 8'')') = 'Seu login não está ligado a uma escola.',
+    'a login in no school cannot save';
 end $$;
 
 \echo 'schools_test: OK'

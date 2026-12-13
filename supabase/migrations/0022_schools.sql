@@ -73,7 +73,9 @@ begin
       into v_school using (to_jsonb(new) ->> tg_argv[1])::bigint;
   elsif auth.uid() is not null then
     v_school := current_school_id();
-    if v_school is null then
+    if v_school is null and exists (select 1 from school_members where user_id = auth.uid()) then
+      raise exception 'Seu login está em mais de uma escola: escolha a escola antes de salvar.';
+    elsif v_school is null then
       raise exception 'Seu login não está ligado a uma escola.';
     end if;
   else

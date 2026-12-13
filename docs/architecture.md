@@ -207,7 +207,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
   Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
   A login reads its own `school_members` rows and its schools; nobody writes either directly (memberships come from the
-  login trigger, `link_teacher_login` and `save_teacher`). RLS doesn't filter by school yet (issue #78, ADR 0039).
+  login trigger, `link_teacher_login` and `save_teacher`). RLS doesn't filter by school yet (issue #78, ADR 0039), and the functions that open a month's invoices or a day's lessons, the daily summary and the teacher invite still act on every school, so a second school must not be created before #78.
   Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
   `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
   (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).

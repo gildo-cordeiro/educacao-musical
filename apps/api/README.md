@@ -54,7 +54,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Tests (`ApiTestBase.kt`)**
 - The database and the stand-in JWKS start once for all tests.
 - The pool has one connection, so a test can see whether a request left a role or claims behind on it.
-- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher.
+- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher, and each joins the school created by migration 0022 (Educação Musical).
 
 **Checks (`.github/workflows/api.yml`)**
 - They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.
