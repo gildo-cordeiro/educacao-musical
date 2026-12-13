@@ -100,6 +100,7 @@ class InvoiceRepository {
         paidOn = rs.getObject("paid_on", LocalDate::class.java),
         paymentMethod = rs.getString("payment_method")?.let { value -> PaymentMethod.entries.first { it.value == value } },
         cardFee = rs.getBigDecimal("card_fee"),
+        payoutAmount = rs.getBigDecimal("payout_amount"),
         studentName = rs.getString("student_name"),
         studentPhone = rs.getString("student_phone"),
         guardianName = rs.getString("guardian_name"),
@@ -115,7 +116,7 @@ class InvoiceRepository {
         """
 
         const val SELECT = """
-            select i.id, i.reference_month, i.due_date, i.amount, i.status, i.paid_on, i.payment_method, i.card_fee,
+            select i.id, i.reference_month, i.due_date, i.amount, i.status, i.paid_on, i.payment_method, i.card_fee, p.amount as payout_amount,
                    s.name as student_name, s.phone as student_phone,
                    g.name as guardian_name, g.phone as guardian_phone, ins.name as instrument_name
               from invoices i
@@ -123,6 +124,7 @@ class InvoiceRepository {
               join students s on s.id = e.student_id
               left join guardians g on g.id = s.guardian_id
               join instruments ins on ins.id = e.instrument_id
+              left join payouts p on p.invoice_id = i.id
         """
     }
 }
