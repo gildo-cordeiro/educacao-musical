@@ -300,6 +300,12 @@ const _teacherMenu = [
   MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
 ];
 
+String _messageOf(Object error) {
+  if (error is String) return error;
+  if (isNetworkError(error) || error is ApiException) return friendlyError(error);
+  return 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.';
+}
+
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.error, required this.onRetry});
   final Object error;
@@ -313,11 +319,7 @@ class _ErrorView extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
-              error is String
-                  ? error as String
-                  : isNetworkError(error) || error is ApiException
-                      ? friendlyError(error)
-                  : 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.',
+              _messageOf(error),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

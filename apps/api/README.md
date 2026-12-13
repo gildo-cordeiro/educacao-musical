@@ -9,7 +9,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /profile` | yes | The signed-in user's `id` and `name` (from `profiles`, through RLS), their active roles in their school (`roles`, from `user_roles`), the active role (`role`: the `X-Role` header's if the login holds it, otherwise its only role, otherwise null) and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. It never refuses a role, because the app calls it to choose one. The app's home screen loads the profile from here. |
+| `GET /profile` | yes | The signed-in user's `id` and `name` (from `profiles`, through RLS), their active roles in their school (`roles`, from `user_roles`), the active role (`role`: the `X-Role` header's if the login holds it, otherwise its only role, otherwise null) and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. It never refuses a role the login doesn't hold (an unknown value still gets 400), because the app calls it to choose one. The app's home screen loads the profile from here. |
 | `GET /me` | yes | The old path of `GET /profile`, same answer, kept for app versions already installed (below). |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.

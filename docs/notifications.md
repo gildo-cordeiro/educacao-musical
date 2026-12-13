@@ -13,16 +13,16 @@ notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-d
 
 ## How it works
 
-1. On the owner's home screen, the card **Avisos de mensalidades e repasses** > **Ativar avisos** asks the phone for
+1. On an administrator's home screen, the card **Avisos de mensalidades e repasses** > **Ativar avisos** asks the phone for
    permission and saves this phone in the database (`push_subscriptions`). In a Safari tab, the card explains how to add the
    app to the home screen instead, because iPhones only allow notifications there.
 2. The workflow [.github/workflows/daily-summary.yml](../.github/workflows/daily-summary.yml) runs every day at 08:00
    (GitHub may start it a few minutes late) and calls the Edge Function `push-notifications`.
-3. The function asks the database what to say (`daily_notifications()` in `0019_push_notifications.sql`) and sends it
-   to each saved phone of the owner. Phones that no longer accept notifications (the app was removed from the home screen,
+3. The function asks the database what to say (`daily_notifications()`, migration 0024) and sends each school's summary
+   to each saved phone of that school's active administrators. Phones that no longer accept notifications (the app was removed from the home screen,
 for example) are taken off the list.
 
-Signing out removes this phone from the list, so the next person who logs in on it doesn't get the owner's summary.
+Signing out removes this phone from the list, so the next person who logs in on it doesn't get the administrator's summary.
 
 ## Setup
 
@@ -37,9 +37,9 @@ function the first time someone taps **Ativar avisos**.
 3. On GitHub: **Actions > Daily summary > Run workflow**. Open the run: at the bottom of its **Summary** page,
    `{"sent":1,...}` means a notification went out.
    `"sent":0` means one of: today's summary already went out (by the 08:00 run or an earlier test; try again tomorrow),
-   nothing is due, overdue or to pay today, or no owner phone is saved yet (step 2).
+   nothing is due, overdue or to pay today, or no administrator phone is saved yet (step 2).
 
-The summary goes out at most once a day, and the day counts as done as soon as the summary is handed to the function.
+The summary goes out at most once a day per school, and the day counts as done as soon as the summary is handed to the function.
 If sending fails that morning, it isn't retried; the next one comes the following day.
 
 ## If something fails

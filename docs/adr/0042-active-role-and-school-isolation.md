@@ -37,17 +37,20 @@ teacher role would still read the fees through RLS.
 - **`profiles.role` no longer decides access.** It is still written (new logins, `sync_member_role`) and still
   keeps `user_roles` in step when it changes, until the team screen (#79) gives and ends roles directly.
 - **The app** asks `GET /profile` after login. With one role it goes in; with more, it shows the role picker, then
-  remembers the choice on the device (per login) and offers **Trocar perfil** on the home screen, without signing out.
+  remembers the choice on the device (per login, `shared_preferences`) and offers **Trocar perfil** on the home screen, without signing out.
 
 ## Consequences
 
 - An app version that doesn't send the header still works for a login with one role. A login with two roles (an
   administrator who also teaches) sees nothing through RLS, and gets 400 from the API, until the app is updated. The web
   app updates on the deploy that follows the merge; the APK has to be installed again.
-- The Edge Functions forward `X-Role` to the database with the caller's token, and allow it in CORS, because the app
-  sends it to every Supabase call.
-- `active_role()` reads one table per call; the policies wrap `is_owner()` and `current_school_id()` in `select`, so
-  PostgreSQL runs them once per query, not once per row.
+- `invite-teacher` forwards `X-Role` to the database with the caller's token; both Edge Functions allow it in CORS,
+  because the app sends it to every Supabase database and functions call. The app doesn't send it to login calls.
+- `active_role()` reads one table per call; the policies wrap `is_owner()`, `my_teacher_id()` and `current_school_id()`
+  in `select`, so PostgreSQL runs them once per query, not once per row. `is_my_student()` and `is_my_slot()` still run
+  per row, as before.
+- Migration 0024 adds `verify_same_school` to the foreign keys that exist today. A new table or foreign key between two
+  school tables adds its own trigger, and its policies filter by school ([architecture.md](../architecture.md)).
 - Each API module (#99 onward) keeps the access cases of ADR 0041 and adds the two-school cases: an administrator and
   a teacher of A neither read, create, change nor delete anything of B. `supabase/tests/school_isolation_test.sql`
   has the same cases for RLS and the SQL functions while the app still reads tables directly.

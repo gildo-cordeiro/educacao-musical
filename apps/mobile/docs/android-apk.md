@@ -70,6 +70,9 @@ Then uninstall the app first (press and hold the icon > **Uninstall**) and insta
 Data is in Supabase, so only the login is lost. The same happens once when switching from a temporary key
 to the real one.
 
+An APK from before the role picker (ADR 0042) doesn't send the active role: a login with two roles (an administrator who
+also teaches) sees an empty app on it until a newer APK is installed.
+
 ## One-time setup: the signing key
 
 Android only installs an update if it is signed with the same key as the installed app

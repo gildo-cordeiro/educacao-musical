@@ -64,6 +64,66 @@ drop policy teacher_read_teacher_instruments on teacher_instruments;
 create policy teacher_read_teacher_instruments on teacher_instruments for select to authenticated
   using (school_id = (select current_school_id()));
 
+drop policy teacher_read_self on teachers;
+create policy teacher_read_self on teachers for select to authenticated using (id = (select my_teacher_id()));
+drop policy teacher_read_lessons on lessons;
+create policy teacher_read_lessons on lessons for select to authenticated using (teacher_id = (select my_teacher_id()));
+drop policy teacher_update_lessons on lessons;
+create policy teacher_update_lessons on lessons for update to authenticated
+  using (teacher_id = (select my_teacher_id())) with check (teacher_id = (select my_teacher_id()));
+drop policy teacher_read_leads on leads;
+create policy teacher_read_leads on leads for select to authenticated using (teacher_id = (select my_teacher_id()));
+drop policy teacher_update_leads on leads;
+create policy teacher_update_leads on leads for update to authenticated
+  using (teacher_id = (select my_teacher_id())) with check (teacher_id = (select my_teacher_id()));
+drop policy teacher_read_slots on slots;
+create policy teacher_read_slots on slots for select to authenticated using (teacher_id = (select my_teacher_id()));
+drop policy teacher_read_attendance on attendance;
+create policy teacher_read_attendance on attendance for select to authenticated
+  using (exists (select 1 from lessons l where l.id = attendance.lesson_id and l.teacher_id = (select my_teacher_id())));
+drop policy teacher_update_attendance on attendance;
+create policy teacher_update_attendance on attendance for update to authenticated
+  using (exists (select 1 from lessons l where l.id = attendance.lesson_id and l.teacher_id = (select my_teacher_id())))
+  with check (exists (select 1 from lessons l where l.id = attendance.lesson_id and l.teacher_id = (select my_teacher_id())));
+
+create or replace view teacher_enrollments with (security_barrier = true) as
+  select id, student_id, instrument_id, teacher_id, plan_id, start_date, due_day, status, created_at
+    from enrollments
+   where teacher_id = (select my_teacher_id());
+
+create or replace function check_slot_for_enrollment(p_slot bigint, e enrollments) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  s slots;
+begin
+  select * into s from slots where id = p_slot and school_id = e.school_id for update;
+  if not found then
+    raise exception 'Cadastro não encontrado.';
+  end if;
+  if s.teacher_id <> e.teacher_id then
+    raise exception 'O horário de % é de outro professor.', slot_label(s);
+  end if;
+  if e.status <> 'active' then
+    return;
+  end if;
+  if not s.active then
+    raise exception 'O horário de % está desativado.', slot_label(s);
+  end if;
+  if slot_taken(s.id, e.id) >= s.capacity then
+    raise exception 'O horário de % já está cheio.', slot_label(s);
+  end if;
+  if exists (
+    select 1 from enrollment_slots es
+      join enrollments o on o.id = es.enrollment_id
+      join slots x on x.id = es.slot_id
+     where o.student_id = e.student_id and o.status = 'active' and o.id <> e.id
+       and x.weekday = s.weekday
+       and minute_range(x.start_time, x.duration_min) && minute_range(s.start_time, s.duration_min)
+  ) then
+    raise exception 'O aluno já tem outra aula nesse horário (%).', slot_label(s);
+  end if;
+end $$;
+
 create or replace function verify_same_school() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -133,6 +193,9 @@ declare
   v_all boolean := auth.uid() is null;
   v_school bigint := current_school_id();
 begin
+  if not v_all and active_role() is null then
+    raise exception 'Seu login não tem um perfil ativo nesta escola.';
+  end if;
   insert into lessons (slot_id, date, teacher_id, room_id, start_time, duration_min)
   select s.id, p_date, s.teacher_id, s.room_id, s.start_time, s.duration_min
     from slots s

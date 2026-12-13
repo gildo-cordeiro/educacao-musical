@@ -99,7 +99,7 @@ begin
   assert pg_temp.error_of(format('update slots set room_id = 1 where teacher_id = %s', v.bia))
     = 'Cadastro não encontrado.', 'nor be changed to point to one';
   assert pg_temp.error_of(format('insert into enrollment_slots (enrollment_id, slot_id) values (%s, (select id from slots where teacher_id = %s))',
-    v.b_enrollment, v.ana)) is not null, 'a child row cannot join records of two schools';
+    v.b_enrollment, v.ana)) = 'Cadastro não encontrado.', 'a child row cannot join records of two schools';
 end $$;
 
 set role authenticated;
@@ -182,7 +182,8 @@ declare
 begin
   assert not is_owner() and my_teacher_id() is null, 'with two roles and no header there is no active role';
   assert (select count(*) from students) = 0 and (select count(*) from lessons) = 0, 'and nothing to read';
-  assert pg_temp.error_of('select generate_invoices(current_date)') = 'Só o dono pode gerar mensalidades',
+  assert pg_temp.error_of('select generate_invoices(current_date)') = 'Só o dono pode gerar mensalidades'
+     and pg_temp.error_of('select generate_lessons(current_date)') = 'Seu login não tem um perfil ativo nesta escola.',
     'nor to do';
   assert current_school_id() = v.a, 'the school is still known';
 
