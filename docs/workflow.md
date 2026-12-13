@@ -15,11 +15,11 @@
 
    In VS Code, the **Source Control** panel (Ctrl+Shift+G) and **GitLens/Timeline** show what changed.
    To compare with `main` in the terminal: `git diff main...<branch>`.
-   Run the app (see [how-to-run.md](how-to-run.md)) to try it, or install the branch's APK on your phone
-   (**Actions > Android APK > Run workflow** on that branch, then that run's **Artifacts**; see [android-apk.md](android-apk.md)).
+   Run the app (see [apps/mobile/docs/how-to-run.md](../apps/mobile/docs/how-to-run.md)) to try it, or install the branch's APK on your phone
+   (**Actions > Android APK > Run workflow** on that branch, then that run's **Artifacts**; see [apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md)).
 4. Ask for changes in the chat, or approve.
 5. After approval, a **pull request** is opened, and you merge it on GitHub. When it changes code or migrations,
-   the **Checks** workflow runs analysis and tests on it ([ADR 0025](adr/0025-checks-on-pull-requests.md)), and **API checks** builds and tests the API, and builds and starts its native image, when it changes `api/` or migrations ([api/README.md](../api/README.md#tests)): merge when they are green.
+   the **Checks** workflow runs analysis and tests on it ([ADR 0025](adr/0025-checks-on-pull-requests.md)), and **API checks** builds and tests the API, and builds and starts its native image, when it changes `apps/api/` or migrations ([apps/api/README.md](../apps/api/README.md#tests)): merge when they are green.
    If it has a new migration, merging applies it to Supabase ([migrations.md](migrations.md)).
 6. Decisions that shape the project get an **ADR** in `docs/adr/`.
 

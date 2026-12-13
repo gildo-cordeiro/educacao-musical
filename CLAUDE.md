@@ -1,21 +1,26 @@
 # CLAUDE.md
 
 Music school management app: Flutter (Android APK, and a web app for the owner's iPhone) + Supabase (PostgreSQL, Auth, RLS),
-and our own API in `api/` (Kotlin, Spring Boot 3), which is taking over the business rules (ADR 0033).
+and our own API in `apps/api/` (Kotlin, Spring Boot 3), which is taking over the business rules (ADR 0033).
 Users are the school owner and teachers. Requirements and backlog are GitHub issues, in milestones **MVP** and **Phase 2**.
+
+Each application lives in `apps/` with its own docs (ADR 0038): the Flutter app in `apps/mobile/`, the API in `apps/api/`.
+What serves all of them stays at the root: `supabase/`, `.github/`, `docs/` (architecture, ADRs, migrations, production).
 
 ## Commands
 
+From the repository root:
+
 ```
-flutter pub get
-flutter analyze
-flutter test
+cd apps/mobile && flutter pub get
+cd apps/mobile && flutter analyze
+cd apps/mobile && flutter test
+cd apps/mobile && flutter run -d chrome --dart-define-from-file=config.json
 PGHOST=localhost PGUSER=postgres supabase/tests/run.sh   # database tests, local PostgreSQL
-flutter run -d chrome --dart-define-from-file=config.json
-cd api && ./gradlew build                                 # API build and tests (needs Docker)
+cd apps/api && ./gradlew build                            # API build and tests (needs Docker)
 ```
 
-`config.json` (gitignored, copy of `config.example.json`) holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `API_URL`.
+`apps/mobile/config.json` (gitignored, copy of `apps/mobile/config.example.json`) holds `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `API_URL`.
 
 ## Database migrations
 
@@ -35,7 +40,7 @@ cd api && ./gradlew build                                 # API build and tests 
 - Code, database names, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
   (screen text, database and API error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
 - No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
-  `docs/`, an ADR or the folder's README (e.g. `api/README.md`).
+  `docs/`, an ADR, the app's `docs/` or its README (e.g. `apps/api/README.md`).
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies.
   Rules are moving to the API one module at a time (ADR 0033): API code reaches the database only through
   `UserDatabase.asUser`, so RLS still applies; the API never runs migrations (`supabase/migrations/` stays the only schema).
@@ -43,7 +48,7 @@ cd api && ./gradlew build                                 # API build and tests 
   plain SQL with `JdbcClient` only in repositories, no JPA (ADR 0034). New validations go in the service, not in new check constraints.
   Authorization moves with each module (ADR 0035): the service checks the caller's role and every query filters by the
   caller; each endpoint gets access tests (owner, teacher, other teacher). RLS policies are dropped only at ADR 0033's last step.
-- Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
+- Paths that start with `lib/`, `test/`, `assets/`, `web/`, `android/` or `ios/` are inside `apps/mobile/`. Screens go in `lib/screens/`, one per file. Shared helpers: `lib/utils.dart` (errors, text) and
   `lib/formatters.dart` (money, dates, numbers, input masks for phone, CPF and money fields). Reuse them instead of writing new ones per screen.
   Business logic without UI or database goes in `lib/domain/` as pure functions, so it can be unit-tested.
 - The app calls our API only through `api` (`lib/main.dart`, `lib/api/api_client.dart`); its errors go through `friendlyError` like any other (ADR 0037).
@@ -55,20 +60,21 @@ cd api && ./gradlew build                                 # API build and tests 
   or give a Scaffold a background color. Bottom sheets aren't pages: wrap a sheet's content in `SafeArea`.
   For the glass look use `Card` (list rows: a `ListTile` inside a `Card`, separated by `SizedBox(height: 8)`, not dividers).
 - New logic gets unit tests; new forms get widget tests; new RLS rules or SQL functions get a test in `supabase/tests/`.
-- Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside `docs/`.
+- Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside a `docs/` folder.
+  Docs about one application go in its own `docs/` (`apps/mobile/docs/`, `apps/api/docs/`); docs for the whole project go in `docs/`.
 
 ## Workflow
 
 - Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
 - One branch per issue, from an up-to-date `main`. Reference the issue in commits.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible;
-  `./gradlew build` in `api/` when the API or the migrations change.
+  `./gradlew build` in `apps/api/` when the API or the migrations change.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
   and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not).
 - Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
   He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
-- The APK is built in GitHub Actions, only when started by hand (`docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
-- The web app (the owner's iPhone) is published to Cloudflare Pages by an Action on merge into `main` (`docs/web-app.md`, ADR 0029).
-- The API is deployed to Google Cloud Run by an Action on merge into `main` (`docs/api-deploy.md`, ADR 0036); if a deploy fails or its one-time setup isn't done, point Gildo to that doc.
+- The APK is built in GitHub Actions, only when started by hand (`apps/mobile/docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
+- The web app (the owner's iPhone) is published to Cloudflare Pages by an Action on merge into `main` (`apps/mobile/docs/web-app.md`, ADR 0029).
+- The API is deployed to Google Cloud Run by an Action on merge into `main` (`apps/api/docs/deploy.md`, ADR 0036); if a deploy fails or its one-time setup isn't done, point Gildo to that doc.
 - Manual testing is on Chrome or a real phone (APK from GitHub Actions, or over USB). Never use or set up an Android emulator,
   and don't run heavy work on the developer's laptop.

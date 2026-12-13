@@ -7,9 +7,9 @@ The app has one Supabase project, and it is production: the one in the workflows
 |------|-----|-----|
 | Database changes | Merged migrations are applied by GitHub Actions | [migrations.md](migrations.md) |
 | Edge Functions | Deployed by GitHub Actions on merge | [edge-functions.md](edge-functions.md) |
-| App | APK built by GitHub Actions, installed from the `latest` release | [android-apk.md](android-apk.md) |
-| Web app (iPhone) | Published to Cloudflare Pages by GitHub Actions on merge | [web-app.md](web-app.md) |
-| API | Deployed to Google Cloud Run (São Paulo) by GitHub Actions on merge, once Google Cloud is set up | [api-deploy.md](api-deploy.md) |
+| App | APK built by GitHub Actions, installed from the `latest` release | [apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md) |
+| Web app (iPhone) | Published to Cloudflare Pages by GitHub Actions on merge | [apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md) |
+| API | Deployed to Google Cloud Run (São Paulo) by GitHub Actions on merge, once Google Cloud is set up | [apps/api/docs/deploy.md](../apps/api/docs/deploy.md) |
 | Backups | Weekly dump by GitHub Actions | [below](#backups) |
 
 ## Before the school starts using it
@@ -17,14 +17,14 @@ The app has one Supabase project, and it is production: the one in the workflows
 1. **Owner logins.** There are two owners (ADR 0031). The first login ever created (Gildo's, by e-mail) is one.
    The school owner logs in with his phone: create his login in **Authentication > Users > Add user > Create new user**
    with the e-mail `<digits>@tel.invalid`, where `<digits>` is 55, the area code and the phone as he types it
-   (`lib/domain/phone.dart`), a password, and **Auto Confirm User** ticked. Create it **before merging** migration
+   (`apps/mobile/lib/domain/phone.dart`), a password, and **Auto Confirm User** ticked. Create it **before merging** migration
    `0020_school_owner_login.sql`, which makes that login an owner and fails if it isn't there.
    He sets his name in the app (**Informe seu nome**). His password can't be reset by e-mail: change it in the same screen.
 2. **Test data.** Records created while testing (students, plans, teachers) go to the same database the school will use.
    Delete them in the app before handing it over (the bin icon on each edit screen, students on their profile; ADR 0032).
    Records with a paid fee or marked attendance can't be deleted: ask in the chat and they will be cleared with a migration.
 3. **Signing key.** Set it up before installing the app on the owner's and teachers' phones, so updates install
-   on top ([android-apk.md](android-apk.md#one-time-setup-the-signing-key)).
+   on top ([apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md#one-time-setup-the-signing-key)).
 4. **Secrets.** Make sure the migration secrets exist ([migrations.md](migrations.md#1-create-the-two-secrets)): the backup uses them too.
 
 ## Free plan limits that matter

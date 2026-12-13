@@ -74,7 +74,7 @@ If `0020_school_owner_login.sql` fails with "Login of the school owner ... not f
 
 1. Create the next numbered file, for example `supabase/migrations/0007_short_name.sql`.
    Keep the four-digit numbering; don't use `supabase migration new`, which names files by timestamp.
-2. Add a test in `supabase/tests/` and run them locally (see [how-to-run.md](how-to-run.md#5-tests)).
+2. Add a test in `supabase/tests/` and run them locally (see [apps/mobile/docs/how-to-run.md](../apps/mobile/docs/how-to-run.md#5-tests)).
 3. Merge into `main`. The workflow applies it.
 
 Never edit a migration that has already run: Supabase will not run it again, so the change would

@@ -14,6 +14,8 @@ Read surrounding code when needed to judge a change, but don't review untouched 
 
 ## Run
 
+Run the `flutter` commands in `apps/mobile/` and the API build in `apps/api/`.
+
 - `flutter analyze` — must be clean.
 - `flutter test` — must pass. If there is no `test/` folder yet, report it as a finding.
 - For SQL migrations: check they are new numbered files and never edit a migration already on `main`.
@@ -57,7 +59,7 @@ unhandled nulls, missing `await`, navigation that loses results, forms that save
 **Project conventions**
 - Code and database names in English; user-facing text in Brazilian Portuguese.
 - No comments in code; the *why* of a non-obvious choice belongs in the docs (`docs/`, an ADR or the folder's README).
-- Screens in `lib/screens/`, one per file.
+- Screens in `apps/mobile/lib/screens/`, one per file.
 
 ## Report
 

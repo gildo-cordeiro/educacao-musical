@@ -1,13 +1,13 @@
 # API deploy (Google Cloud Run)
 
-The API (`api/`) runs on Google Cloud Run in São Paulo (`southamerica-east1`). Why: [ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md).
+The API (`apps/api/`) runs on Google Cloud Run in São Paulo (`southamerica-east1`). Why: [ADR 0036](../../../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md).
 
 | What | Value |
 |------|-------|
 | Service | `music-school-api` |
-| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run. The app's copy is in `config.example.json`, `android-apk.yml` and `web-app.yml`; if the address changes (e.g. a new project), update all three. |
-| Deploys | [.github/workflows/api-deploy.yml](../.github/workflows/api-deploy.yml), on every merge into `main` that changes `api/` (but not only its README) or the deploy workflow, or by hand: **Actions > API deploy > Run workflow** |
-| Image | Native (GraalVM), built from [api/Dockerfile](../api/Dockerfile), kept in Artifact Registry under the commit's SHA |
+| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run. The app's copy is in `apps/mobile/config.example.json`, `android-apk.yml` and `web-app.yml`; if the address changes (e.g. a new project), update all three. |
+| Deploys | [.github/workflows/api-deploy.yml](../../../.github/workflows/api-deploy.yml), on every merge into `main` that changes `apps/api/` (but not only its README or `docs/`) or the deploy workflow, or by hand: **Actions > API deploy > Run workflow** |
+| Image | Native (GraalVM), built from [Dockerfile](../Dockerfile), kept in Artifact Registry under the commit's SHA |
 | Scale | 0 to 2 instances, 512 MiB, 1 CPU. With no requests nothing runs. |
 
 Until the one-time setup below is done, the deploy workflow does nothing and says so in its summary.
@@ -26,7 +26,7 @@ The checks don't touch the database or use a token, so a wrong database secret, 
 shows only on the first request with a token. Check the app after a deploy that changes either.
 On the very first deploy there is no earlier revision, so the new one gets the traffic from the start.
 
-Pull requests that change `api/` build the same native image and run the same two checks
+Pull requests that change `apps/api/` build the same native image and run the same two checks
 (**API checks > native-image**), so a deploy rarely meets a build problem for the first time.
 
 ## Rollback
@@ -86,7 +86,7 @@ The cleanup policy keeps the five newest images, enough to roll back, and delete
 
 ### 3. Database secrets
 
-The same values as in [api/README.md](../api/README.md#running-it-against-supabase): the pooler URL with
+The same values as in [README.md](../README.md#running-it-against-supabase): the pooler URL with
 `?prepareThreshold=0`, the user `postgres.<project-ref>` and the database password. Each `read` waits for you to
 paste the value and press Enter; the password isn't shown and doesn't go into the shell history.
 
@@ -156,4 +156,4 @@ The API accepts only tokens signed with asymmetric keys (ADR 0033). In the Supab
 
 ## If Cloud Run stops being a fit
 
-Plan B is Fly.io in São Paulo (`gru`), with the same image ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md)).
+Plan B is Fly.io in São Paulo (`gru`), with the same image ([ADR 0036](../../../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)).

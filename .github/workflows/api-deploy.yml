@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'api/**'
-      - '!api/README.md'
+      - 'apps/api/**'
+      - '!apps/api/README.md'
+      - '!apps/api/docs/**'
       - '.github/workflows/api-deploy.yml'
   workflow_dispatch:
 
@@ -38,8 +39,8 @@ jobs:
             echo "::warning::Only main is deployed; this run on $GITHUB_REF_NAME did nothing."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$GCP_PROJECT_ID" ] || [ -z "$GCP_WORKLOAD_IDENTITY_PROVIDER" ] || [ -z "$GCP_DEPLOY_SERVICE_ACCOUNT" ]; then
-            echo "::warning::Google Cloud is not set up yet: the API was not deployed. See docs/api-deploy.md."
-            echo "Not deployed: the Google Cloud settings are missing (docs/api-deploy.md)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Google Cloud is not set up yet: the API was not deployed. See apps/api/docs/deploy.md."
+            echo "Not deployed: the Google Cloud settings are missing (apps/api/docs/deploy.md)." >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -69,7 +70,7 @@ jobs:
         run: |
           IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE:$GITHUB_SHA"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -t "$IMAGE" api
+          docker build -t "$IMAGE" apps/api
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 

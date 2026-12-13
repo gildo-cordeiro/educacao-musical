@@ -1,6 +1,6 @@
 # Music school API
 
-Our own server (Kotlin, Spring Boot 3), why it exists and how logic moves into it: [ADR 0033](../docs/adr/0033-own-api-with-supabase-for-database-and-login.md).
+Our own server (Kotlin, Spring Boot 3), why it exists and how logic moves into it: [ADR 0033](../../docs/adr/0033-own-api-with-supabase-for-database-and-login.md).
 Supabase stays the database and the login: the API checks the Supabase access token the app already has,
 and runs each request's database work as that user, so RLS and the SQL functions still apply.
 
@@ -16,7 +16,7 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 ## Code
 
 How new code is organized (one package per business area, controller, service and repository, plain SQL):
-[ADR 0034](../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
+[ADR 0034](../../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
 
 | File | What it is |
 |------|------------|
@@ -35,7 +35,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 - CORS lets the web app, which is on another site (Cloudflare Pages), call the API from the browser. Only the listed sites are allowed, with the `Authorization` and `Content-Type` headers. The Android app isn't a browser and isn't affected.
 
 **Errors shown in the app**
-- The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
+- The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
 - Spring's own error answers leave `message` empty because `server.error.include-message` isn't set, so the app shows its own text for those. Don't set it: Spring's English messages would reach users.
 
 **Database as the user (`UserDatabase.kt`)**
@@ -74,14 +74,14 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 - The `secrets` job only decides whether to deploy, like `web-app.yml`: without the Google Cloud secrets, or off `main`, the deploy is skipped with a warning instead of failing.
 - Deploys don't cancel each other (`cancel-in-progress: false`), so a deploy is never stopped halfway.
 - The new revision gets no traffic until its checks pass at its `candidate` tag address; `--to-latest` then also undoes an earlier rollback. The first deploy creates the service, where `--no-traffic` isn't allowed.
-- A change only to `api/README.md` doesn't deploy.
+- A change only to `apps/api/README.md` or `apps/api/docs/` doesn't deploy.
 - The Supabase URL is written in the workflow like in `web-app.yml` and `android-apk.yml`; it isn't a secret. The database settings are, and Cloud Run reads them from Secret Manager.
 - Images are tagged with the commit's SHA, so each revision shows exactly which code it runs.
 
 ## Tests
 
 ```
-cd api
+cd apps/api
 ./gradlew build
 ```
 
@@ -90,7 +90,7 @@ Needs Java 21 and Docker. The tests start PostgreSQL 17 in Docker (Testcontainer
 The API has no migrations of its own. A small local server stands in for Supabase's JWKS with a test key, so no
 Supabase project is needed.
 
-On pull requests that touch `api/` or the migrations, the **API checks** workflow
+On pull requests that touch `apps/api/` or the migrations, the **API checks** workflow
 (`.github/workflows/api.yml`) runs the same build.
 
 ## Running it against Supabase
@@ -124,14 +124,14 @@ The port is 8080 unless `PORT` is set (Cloud Run sets it).
 
 ## Native image and deploy
 
-In production the API is a GraalVM native image, built by `api/Dockerfile` and deployed to Google Cloud Run in
-São Paulo ([ADR 0036](../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)). Setup, deploys and rollback:
-[docs/api-deploy.md](../docs/api-deploy.md).
+In production the API is a GraalVM native image, built by `apps/api/Dockerfile` and deployed to Google Cloud Run in
+São Paulo ([ADR 0036](../../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)). Setup, deploys and rollback:
+[docs/deploy.md](docs/deploy.md).
 
 Optional, since CI builds and starts it on every pull request: to build and start the image locally (Docker, several minutes and about 6 GB of memory for the build):
 
 ```
-cd api
+cd apps/api
 docker build -t music-school-api .
 docker run -p 8080:8080 -e SUPABASE_URL=... -e DATABASE_URL=... -e DATABASE_USER=... -e DATABASE_PASSWORD=... music-school-api
 ```

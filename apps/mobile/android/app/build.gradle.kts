@@ -22,7 +22,7 @@ android {
     }
 
     signingConfigs {
-        // Set by the Android APK workflow from GitHub secrets (docs/android-apk.md).
+        // Set by the Android APK workflow from GitHub secrets (apps/mobile/docs/android-apk.md).
         val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
         if (!keystorePath.isNullOrEmpty()) {
             create("release") {

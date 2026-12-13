@@ -29,7 +29,7 @@ A JVM that scales to zero takes several seconds to start on the first request af
 - **A budget alert** on the project warns before costs grow.
 - **Plan B is Fly.io in São Paulo** (`gru`), which runs the same image.
 
-How to set it up, deploy and roll back: [api-deploy.md](../api-deploy.md).
+How to set it up, deploy and roll back: [apps/api/docs/deploy.md](../../apps/api/docs/deploy.md).
 
 ## Consequences
 

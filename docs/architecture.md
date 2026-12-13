@@ -5,7 +5,7 @@ Phone / browser (Flutter app)  ──HTTPS──>  Supabase
           │                                ├─ Auth (password; owners by e-mail or phone, teachers by phone)
           │                                ├─ PostgreSQL (tables, rules, functions)
           │                                └─ Edge Functions invite-teacher, push-notifications
-          └──HTTPS──>  API (api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
+          └──HTTPS──>  API (apps/api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
                         checks the Supabase token
 ```
 
@@ -14,15 +14,18 @@ who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.
 The exceptions need Supabase's secret key and so run in Edge Functions: inviting a teacher
 ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)).
 
-Our own API, in `api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
-Supabase stays the database and the login, the app sends its Supabase token to the API (`lib/api/`), and the API runs each
+Our own API, in `apps/api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
+Supabase stays the database and the login, the app sends its Supabase token to the API (`apps/mobile/lib/api/`), and the API runs each
 request's database work as that user, so RLS and the current SQL functions still apply. So far it has only
-`GET /me` and health, and the app's home screen reads the signed-in user's profile from `GET /me`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [api-deploy.md](api-deploy.md)). How to run and test it: [api/README.md](../api/README.md).
+`GET /me` and health, and the app's home screen reads the signed-in user's profile from `GET /me`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md)). How to run and test it: [apps/api/README.md](../apps/api/README.md).
 
 ## Folders
 
+Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applications-in-apps-folder.md)). Paths that start with `lib/`, `test/`, `assets/`, `web/`, `android/` or `ios/` are inside `apps/mobile/`.
+
 | Path | What it is |
 |------|------------|
+| `apps/mobile/` | The Flutter app (Android APK and web app): its code, tests, platform folders, `pubspec.yaml`, `config.example.json` and its docs in `apps/mobile/docs/`. |
 | `lib/main.dart` | Starts the app, connects to Supabase, creates the API client (`api`), shows login or home. |
 | `lib/utils.dart` | Shared UI helpers: `showError` / `friendlyError` (database, API and network errors in Portuguese: our own `raise exception` messages and the API's `message` pass through, known constraints, SQLSTATE codes and HTTP statuses are translated, anything else gets a generic message and is printed to the debug log), `LoadError` (load failure with a retry button), `emptyToNull`, `whatsAppUri` (wa.me link with Brazil's country code). |
 | `lib/formatters.dart` | Brazilian formats and input masks: `formatCurrency`, `shortDateFormat`, `timeFormat`, `toDbDate`, `parseDecimal` (accepts "70,5", "70.5" and "1.500,00"), `formatDecimalInput` ("1.500,00"), `formatPercentInput` ("12,5"), `formatPhone` / `formatStoredPhone` ("(84) 99999-0000"), `formatCpf` ("123.456.789-09"), `formatMoneyDigits`; for `inputFormatters`: `phoneInputFormatters`, `cpfInputFormatters`, `moneyInputFormatters` (typed from the cents), `digitsOnlyFormatters`, `decimalInputFormatter()`, `LoginInputFormatter` (e-mail or phone), `DigitMaskFormatter`. Phones and CPFs are saved as shown (formatted); code that needs digits uses `normalizePhone`. Also `formatDateTime`, `formatDateTime`, `formatMonth` / `monthName` / `addMonths` (months in Portuguese), `weekdayName` (0 = Sunday), `formatDbTime` ("14:00:00" → "14:00"), `formatHourMinute`, `formatSlotTime` ("Segunda 14:00"), `dateOnly`, `weekdayOf` (a date's weekday name), `formatLongDate` ("7 de dezembro de 2026"). |
@@ -33,16 +36,16 @@ request's database work as that user, so RLS and the current SQL functions still
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). Shared screen widgets live here too (e.g. `delete_button.dart`, the edit screens' *Excluir* action, and `invite_code_dialog.dart`). |
 | `assets/images/` | Images bundled with the app (e.g. `logo.jpg` on the login screen). The whole folder is listed under `flutter: assets:` in `pubspec.yaml`, so new images need no pubspec change. |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
-| `api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../api/README.md). |
+| `apps/api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../apps/api/README.md). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |
-| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `api.yml` builds and tests the API, and builds and starts its native image, on pull requests that change `api/` or the migrations (ADRs 0033, 0036); `api-deploy.yml` deploys the API to Cloud Run on merge into `main` ([api-deploy.md](api-deploy.md)); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([android-apk.md](android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([web-app.md](web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
+| `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `api.yml` builds and tests the API, and builds and starts its native image, on pull requests that change `apps/api/` or the migrations (ADRs 0033, 0036); `api-deploy.yml` deploys the API to Cloud Run on merge into `main` ([apps/api/docs/deploy.md](../apps/api/docs/deploy.md)); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
 | `test/` | Flutter unit and widget tests. |
 | `android/`, `ios/` | Platform wrappers generated by Flutter. Rarely edited. |
 | `web/` | The web app's page: `index.html` and `manifest.json` (installable on the iPhone), `flutter_bootstrap.js` (registers `sw.js`, CanvasKit served by the site), `sw.js` (shows push notifications, ADR 0030) and icons (ADR 0029). |
-| `docs/` | This documentation and the ADRs. |
+| `docs/` | Documentation for the whole project and the ADRs. Each application's own docs are in its `docs/` folder. |
 
 ## Login and roles
 

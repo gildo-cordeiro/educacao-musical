@@ -26,4 +26,4 @@ The developer's laptop can't run Gradle or Android Studio.
 - Losing the key (or its password) means everyone uninstalls and installs once more; the data is in Supabase.
 - If the Play Store is used later, this key can be the upload key for Play App Signing.
 
-Setup: [docs/android-apk.md](../android-apk.md#one-time-setup-the-signing-key).
+Setup: [apps/mobile/docs/android-apk.md](../../apps/mobile/docs/android-apk.md#one-time-setup-the-signing-key).

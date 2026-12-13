@@ -46,7 +46,7 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    systemProperty("supabaseDir", rootDir.resolve("../supabase").absolutePath)
+    systemProperty("supabaseDir", rootDir.resolve("../../supabase").absolutePath)
 }
 
 graalvmNative {
