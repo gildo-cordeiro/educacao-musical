@@ -9,7 +9,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS; 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login belongs to no school or to more than one, ADR 0039); 404 if the login has no profile. The app's home screen loads the profile from here. |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 

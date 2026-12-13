@@ -25,6 +25,7 @@ class UserDatabaseTest : ApiTestBase() {
             status { isOk() }
             jsonPath("$.id") { value(OWNER.toString()) }
             jsonPath("$.role") { value("owner") }
+            jsonPath("$.schoolName") { value("Educação Musical") }
         }
     }
 
@@ -34,6 +35,7 @@ class UserDatabaseTest : ApiTestBase() {
             status { isOk() }
             jsonPath("$.name") { value("Ana") }
             jsonPath("$.role") { value("teacher") }
+            jsonPath("$.schoolName") { value("Educação Musical") }
         }
     }
 
