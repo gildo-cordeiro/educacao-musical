@@ -16,9 +16,10 @@ const emailResetOnWebHelp =
     '"Esqueci a senha" por lá.';
 
 class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key, this.login = ''});
+  const ForgotPasswordScreen({super.key, this.login = '', this.isWeb = kIsWeb});
 
   final String login;
+  final bool isWeb;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -34,7 +35,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _send() async {
     final email = _login.text.trim().toLowerCase();
-    if (!email.contains('@')) {
+    if (!email.contains('@') || isTeacherLoginEmail(email)) {
       setState(() => _error = 'Informe o e-mail do seu login.');
       return;
     }
@@ -73,8 +74,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       appBar: AppBar(title: const Text('Esqueci a senha')),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         if (_sentTo != null)
-          Text('Enviamos um link para $_sentTo. Abra o e-mail neste mesmo navegador e toque no link para criar a nova '
-              'senha. Ele pode levar alguns minutos para chegar; veja também o spam.')
+          Text('Enviamos um link para $_sentTo. Toque no link do e-mail para criar a nova senha; ele abre o app no '
+              'navegador. Pode levar alguns minutos para chegar; veja também o spam.')
         else ...[
           TextField(
             controller: _login,
@@ -87,7 +88,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 16),
           if (_isPhone)
             const Text(phoneResetHelp)
-          else if (!kIsWeb)
+          else if (!widget.isWeb)
             const Text(emailResetOnWebHelp)
           else ...[
             const Text('Enviaremos um link para o seu e-mail. Com ele você cria uma nova senha.'),

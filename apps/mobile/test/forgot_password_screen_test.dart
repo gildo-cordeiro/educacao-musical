@@ -26,4 +26,16 @@ void main() {
     await tester.pump();
     expect(find.text(phoneResetHelp), findsOneWidget);
   });
+
+  testWidgets('in the web app, an e-mail login asks for the link', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: appTheme, home: const ForgotPasswordScreen(login: 'dono@escola.com', isWeb: true)));
+    expect(find.text('Enviar link'), findsOneWidget);
+  });
+
+  testWidgets('in the web app, a login without an e-mail is asked for one', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: appTheme, home: const ForgotPasswordScreen(login: 'dono', isWeb: true)));
+    await tester.tap(find.text('Enviar link'));
+    await tester.pump();
+    expect(find.text('Informe o e-mail do seu login.'), findsOneWidget);
+  });
 }

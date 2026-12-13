@@ -40,8 +40,9 @@ Steps 1 to 4 can be done before or after this change is merged: if the secrets e
 5. If the secrets were added after the merge: **Actions > Web app > Run workflow**, branch `main`. When it is green,
    the address is in the run's summary.
 
-Nothing changes in Supabase. Logins use password or a typed code, never a link, so no redirect URL is needed, and Supabase
-and the `invite-teacher` function accept calls from any site. Keep **Allow new users to sign up** turned off
+In Supabase, **Esqueci a senha** e-mails a link that opens the web app: set **Site URL** and **Redirect URLs** to this
+address ([production.md](../../../docs/production.md), ADR 0043). Supabase and the `invite-teacher` function accept calls
+from any site. Keep **Allow new users to sign up** turned off
 ([edge-functions.md](../../../docs/edge-functions.md#2-turn-off-public-sign-up-important)): the login page is now public.
 
 Our API (`apps/api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.

@@ -27,6 +27,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       await supabase.auth.updateUser(
         UserAttributes(password: _password.text, data: {'needs_password': false}),
       );
+      recoveringPassword.value = false;
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
     } finally {

@@ -23,16 +23,24 @@ Future<void> main() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(appSystemUiStyle);
   }
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
-  supabase.auth.onAuthStateChange.listen((state) {
-    if (state.event == AuthChangeEvent.passwordRecovery) {
-      supabase.auth.updateUser(UserAttributes(data: {'needs_password': true}));
-    }
-  });
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+    authOptions: FlutterAuthClientOptions(authFlowType: kIsWeb ? AuthFlowType.implicit : AuthFlowType.pkce),
+  );
+  supabase.auth.onAuthStateChange.listen(
+    (state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) recoveringPassword.value = true;
+      if (state.event == AuthChangeEvent.signedOut) recoveringPassword.value = false;
+    },
+    onError: (Object e) => debugPrint('auth: $e'),
+  );
   runApp(const MusicSchoolApp());
 }
 
 SupabaseClient get supabase => Supabase.instance.client;
+
+final recoveringPassword = ValueNotifier(false);
 
 final api = ApiClient(baseUrl: Uri.parse(apiUrl), accessToken: supabaseAccessToken);
 
@@ -61,10 +69,13 @@ class AuthGate extends StatelessWidget {
       stream: supabase.auth.onAuthStateChange,
       builder: (context, _) {
         if (supabase.auth.currentSession == null) return const LoginScreen();
-        // Set by the invite-teacher Edge Function; cleared when the teacher picks a password.
-        return supabase.auth.currentUser?.userMetadata?['needs_password'] == true
-            ? const SetPasswordScreen()
-            : const HomeScreen();
+        return ValueListenableBuilder<bool>(
+          valueListenable: recoveringPassword,
+          builder: (context, recovering, _) =>
+              recovering || supabase.auth.currentUser?.userMetadata?['needs_password'] == true
+                  ? const SetPasswordScreen()
+                  : const HomeScreen(),
+        );
       },
     );
   }

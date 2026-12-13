@@ -36,7 +36,9 @@ the password asks an administrator, who opens the teacher and taps **Gerar códi
 with `reset: true` for the teacher's current phone login, marks the login as needing a password (`needs_password`) and
 returns a one-time recovery code, sent the same way as an invite. The teacher taps **Recebi um convite**, types the phone
 and the code, and creates a new password. Phone logins have no e-mail or SMS, so this is the free way to reset them; an
-administrator can therefore reset the password of anyone linked to a teacher in their school, like they can invite them.
+administrator can therefore reset the password of anyone linked to a teacher in their school, like they can invite them
+(ADR 0043). The old password works until the new one is saved, but the app asks for a new one right away, and the list
+shows "Convite pendente" until then. Teachers with a real e-mail login don't get the button.
 
 A teacher who already logs in with a real e-mail (made in the dashboard before this change) keeps it.
 
