@@ -71,6 +71,13 @@ class UserDatabaseTest : ApiTestBase() {
     }
 
     @Test
+    fun `a UserSql refuses to query after its transaction ends`() {
+        val escaped = userDatabase.asUser(tokenOf(TEACHER)) { it }
+        assertFailsWith<IllegalStateException> { escaped.sql("select 1").query().singleRow() }
+        assertFailsWith<IllegalStateException> { escaped.caller }
+    }
+
+    @Test
     fun `the role and claims end with the transaction`() {
         userDatabase.asUser(tokenOf(TEACHER)) { }
         val role = jdbc.sql("select current_user::text").query(String::class.java).single()

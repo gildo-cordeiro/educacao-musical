@@ -24,7 +24,12 @@ class UserDatabase(
                 .param("sub", token.userId.toString())
                 .query()
                 .singleRow()
-            work(UserSql(jdbc))
+            val sql = UserSql(jdbc)
+            try {
+                work(sql)
+            } finally {
+                sql.close()
+            }
         } as T
     }
 }

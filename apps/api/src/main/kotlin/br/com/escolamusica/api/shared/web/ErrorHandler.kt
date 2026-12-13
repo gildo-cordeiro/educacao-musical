@@ -2,6 +2,7 @@ package br.com.escolamusica.api.shared.web
 
 import org.postgresql.util.PSQLException
 import org.slf4j.LoggerFactory
+import org.springframework.beans.TypeMismatchException
 import org.springframework.dao.DataAccessException
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -11,6 +12,7 @@ import org.springframework.web.ErrorResponse
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 
 data class ApiError(val message: String)
 
@@ -25,6 +27,13 @@ class ErrorHandler {
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun invalid(e: MethodArgumentNotValidException) =
         answer(HttpStatus.BAD_REQUEST, e.bindingResult.allErrors.firstOrNull()?.defaultMessage ?: UNREADABLE)
+
+    @ExceptionHandler(HandlerMethodValidationException::class)
+    fun invalidParameter(e: HandlerMethodValidationException) =
+        answer(HttpStatus.BAD_REQUEST, e.allErrors.firstOrNull()?.defaultMessage ?: UNREADABLE)
+
+    @ExceptionHandler(TypeMismatchException::class)
+    fun wrongType(e: TypeMismatchException) = answer(HttpStatus.BAD_REQUEST, UNREADABLE)
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun unreadable(e: HttpMessageNotReadableException) = answer(HttpStatus.BAD_REQUEST, UNREADABLE)
@@ -42,7 +51,10 @@ class ErrorHandler {
 
     @ExceptionHandler(Exception::class)
     fun unexpected(e: Exception): ResponseEntity<ApiError> {
-        if (e is ErrorResponse) return answer(e.statusCode, "")
+        if (e is ErrorResponse) {
+            if (e.statusCode.is5xxServerError) log.error("Unexpected error", e)
+            return answer(e.statusCode, "")
+        }
         log.error("Unexpected error", e)
         return answer(HttpStatus.INTERNAL_SERVER_ERROR, "")
     }

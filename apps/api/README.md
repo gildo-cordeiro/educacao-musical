@@ -25,15 +25,15 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/security/UserToken.kt` | The checked token's user id and claims. A controller declares a `UserToken` parameter (filled in by `UserTokenArgumentResolver`) and passes it to the service. |
 | `shared/security/Caller.kt`, `Role.kt` | Who is calling: id, role (`OWNER` or `TEACHER`) and school. `requireOwner()` refuses a teacher with 403. |
 | `shared/database/UserDatabase.kt` | `asUser(token) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Every query made for a user goes through it; don't call it inside another transaction (it refuses). |
-| `shared/database/UserSql.kt` | What `asUser` hands the work: `sql.sql(query)` for repositories, and `sql.caller`, read from `profiles` the first time it is asked for. Repository methods take a `UserSql`, never a `JdbcClient`. |
+| `shared/database/UserSql.kt` | What `asUser` hands the work: `sql.sql(query)` for repositories, and `sql.caller`, read from `profiles` the first time it is asked for (403 if the login has no profile). Repository methods take a `UserSql`, never a `JdbcClient`; it refuses to query once its transaction has ended. |
 | `shared/web/ApiException.kt` | What services throw to refuse a request: `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
-| `shared/web/ErrorHandler.kt` | Turns every error into `{"message": "..."}` (below). |
+| `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 | `profiles/` | `GET /me`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
 
 A new area, step by step:
 
-1. `dto/`: request classes with Bean Validation, each constraint with a Portuguese `message`; response classes with a `toResponse()` from the domain class.
+1. `dto/`: request classes with Bean Validation, each constraint with a Portuguese `message` and the `@field:` target (`@field:NotBlank(message = "Informe o nome.")`; a plain `@NotBlank` on a Kotlin constructor parameter is ignored); response classes with a `toResponse()` from the domain class.
 2. Controller: `@Valid @RequestBody` for the input, a `UserToken` parameter, one call to the service, the response DTO back. No rules, no SQL.
 3. Service: one `db.asUser(token) { sql -> ... }` per use case; checks the caller (`sql.caller`), applies the rules, throws `ApiException`s, calls repositories (its own area's only; another area through its service).
 4. Repository: one method per query, `UserSql` as the first parameter, explicit row mapping to domain classes. No rules.
@@ -52,13 +52,15 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 
 **Errors shown in the app**
 - The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
-- Spring's own error answers leave `message` empty because `server.error.include-message` isn't set, so the app shows its own text for those. Don't set it: Spring's English messages would reach users.
+- Inside controllers, `ErrorHandler` writes every `message` itself. Errors outside them (Spring's `/error` page) leave `message` empty because `server.error.include-message` isn't set, so the app shows its own text for those. Don't set it: Spring's English messages would reach users.
 
 **Errors (`shared/web/ErrorHandler.kt`)**
 - Database errors are translated with the same texts as the app's `friendlyError`: `raise exception` (P0001) passes through as 422, since our SQL's messages are already in Portuguese (ADR 0018); unique (23505), foreign key (23503) and exclusion (23P01) violations answer 409; not null (23502) and check (23514) 422; RLS (42501) 403. Any other SQLSTATE is a bug and answers 500.
 - Spring's own errors (`ErrorResponse`: unknown path, wrong method, bad parameter type) keep their status, with an empty `message` so the app shows its own text; their English text never reaches users.
 - A 500's `message` is always empty, and the exception is logged.
-- Bean Validation's default messages are in English, so every constraint sets its own `message`; the first field error is the one answered.
+- A 403's `message` isn't shown: the app uses its own permission text (ADR 0037). Write one anyway, for logs and tests.
+- Validation errors (`@Valid` body or constraints on parameters) answer 400 with the first constraint's message; an unreadable body or a path or query value of the wrong type answers 400 with a fixed text.
+- Bean Validation's default messages are in English, so every constraint sets its own `message`.
 
 **Database as the user (`shared/database/`)**
 - It works the way Supabase's REST API does, so RLS and the SQL functions apply exactly as they do for the app (step 1 of the migration in ADR 0033).

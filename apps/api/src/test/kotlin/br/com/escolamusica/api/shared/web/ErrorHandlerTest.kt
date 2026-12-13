@@ -4,8 +4,11 @@ import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.security.UserToken
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 data class ExampleRequest(@field:NotBlank(message = "Informe o nome.") val name: String?)
@@ -35,11 +39,21 @@ class ErrorExamplesController(private val db: UserDatabase) {
         val query = when (kind) {
             "raise" -> "do $$ begin raise exception 'Esse aluno já está matriculado.'; end $$"
             "unique" -> "do $$ begin raise unique_violation; end $$"
+            "foreign-key" -> "do $$ begin raise foreign_key_violation; end $$"
+            "not-null" -> "do $$ begin raise not_null_violation; end $$"
+            "check" -> "do $$ begin raise check_violation; end $$"
+            "exclusion" -> "do $$ begin raise exclusion_violation; end $$"
             "rls" -> "insert into profiles (id, name, role) values (gen_random_uuid(), 'X', 'owner')"
             else -> "select * from table_that_does_not_exist"
         }
         sql.sql(query).update()
     }
+
+    @GetMapping("/test-errors/number/{id}")
+    fun number(@PathVariable id: Long) = id
+
+    @GetMapping("/test-errors/parameter")
+    fun parameter(@RequestParam @Min(1, message = "Informe um número a partir de 1.") page: Int) = page
 
     @PostMapping("/test-errors/validation")
     fun validation(@Valid @RequestBody request: ExampleRequest) = request
@@ -77,6 +91,27 @@ class ErrorHandlerTest : ApiTestBase() {
     @Test
     fun `a unique violation answers 409 in Portuguese`() {
         call("/test-errors/sql/unique").answers(409, "Esse cadastro já existe.")
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "foreign-key, 409, 'Não dá para concluir: esse cadastro está ligado a outros dados.'",
+        "not-null, 422, 'Preencha todos os campos obrigatórios.'",
+        "check, 422, 'Algum valor informado não é válido.'",
+        "exclusion, 409, 'Esse horário conflita com outro já cadastrado.'",
+    )
+    fun `other constraint violations answer the app's texts`(kind: String, status: Int, message: String) {
+        call("/test-errors/sql/$kind").answers(status, message)
+    }
+
+    @Test
+    fun `a path value of the wrong type answers 400`() {
+        call("/test-errors/number/abc").answers(400, ErrorHandler.UNREADABLE)
+    }
+
+    @Test
+    fun `a parameter constraint answers 400 with its message`() {
+        call("/test-errors/parameter?page=0").answers(400, "Informe um número a partir de 1.")
     }
 
     @Test

@@ -6,6 +6,6 @@ enum class Role(val value: String) {
     ;
 
     companion object {
-        fun of(value: String): Role = entries.first { it.value == value }
+        fun of(value: String): Role = entries.firstOrNull { it.value == value } ?: error("unknown role $value")
     }
 }
