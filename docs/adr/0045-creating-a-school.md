@@ -22,9 +22,9 @@ school needs a way to be created, and that trigger would let any new login into 
   authenticated` that `asUser` does. It is used only here, after `asUser` has checked the caller; no new credential or
   secret is needed, and the database keeps only constraints (unique CNPJ, `check_user_role_school`). Gildo chose this over
   a limited database user for the API.
-- **The CNPJ is required.** A school is a company: there is no independent teacher, everything belongs to a school. `create_school(name, cnpj)` stores the 14 digits, the service validates the check digits (`Cnpj`, and `isValidCnpj` in the app for early feedback), and a unique index keeps two schools from sharing one (the service answers 409). The column `tax_id` is renamed `cnpj`. It stays nullable only for the existing school, which gets its CNPJ in #80; ADR 0039's "CPF or CNPJ" no longer applies to new schools.
+- **The CNPJ is required.** A school is a company: there is no independent teacher, everything belongs to a school. the API stores the 14 digits, the service validates the check digits (`Cnpj`, and `isValidCnpj` in the app for early feedback), and a unique index keeps two schools from sharing one (the service answers 409). The column `tax_id` is renamed `cnpj`. It stays nullable only for the existing school, which gets its CNPJ in #80; ADR 0039's "CPF or CNPJ" no longer applies to new schools.
 - **No more "first login is the owner".** `handle_new_user` only creates the profile (role `teacher`, a legacy column).
-  A login gets a school only by `create_school` or by an invite (`join_teacher_school`). Tests that need a login already
+  A login gets a school only by creating one (`POST /schools`) or by an invite (`join_teacher_school`). Tests that need a login already
   inside the school load `supabase/tests/test_logins.sql`; `create_school_test.sql` runs without it.
 - **Sign-up is turned on in Supabase.** A login with no school sees no data (`current_school_id()` is null), so an open
   sign-up only creates empty logins. Production must use **Confirm e-mail**, so nobody registers an address that isn't theirs
