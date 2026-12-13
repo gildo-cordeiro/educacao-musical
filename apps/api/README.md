@@ -16,13 +16,13 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 ## Code
 
 How new code is organized (one package per business area, controller, service and repository, plain SQL):
-[ADR 0034](../../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
+[ADR 0034](../../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package, code shared by every area, except `profiles/`.
 
 | File | What it is |
 |------|------------|
 | `SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and `sub`. |
 | `UserDatabase.kt` | `asUser(jwt) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Use it for every query made for a user, and don't call it inside another transaction (it refuses). |
-| `MeController.kt` | `GET /me`, the smallest example of the two above together. |
+| `profiles/` | `GET /me`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction) and `ProfileRepository` (the query). |
 | `SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 
 ## Why the code is the way it is

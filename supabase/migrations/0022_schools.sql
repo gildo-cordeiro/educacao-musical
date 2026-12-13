@@ -1,11 +1,11 @@
 create table schools (
   id         bigint generated always as identity primary key,
-  name       text not null constraint schools_name_not_blank check (btrim(name) <> ''),
-  tax_id     text constraint schools_tax_id_valid check (length(regexp_replace(tax_id, '\D', '', 'g')) in (11, 14)),
+  name       text not null,
+  tax_id     text,
   city       text,
   phone      text,
   logo_url   text,
-  color      text constraint schools_color_hex check (color ~ '^#[0-9A-Fa-f]{6}$'),
+  color      text,
   created_at timestamptz not null default now()
 );
 

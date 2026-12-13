@@ -17,7 +17,7 @@ filtered by school (issue #77). Issue #76 asked to compare two models:
 
 ## Decision
 
-- **One database.** A `schools` table (name, CPF or CNPJ in `tax_id`, optional because a small school may not have a CNPJ yet, city, phone, logo, color, created at) and a `school_id` on every business
+- **One database.** A `schools` table (name, CPF or CNPJ in `tax_id`, optional because a small school may not have a CNPJ yet, city, phone, logo, color, created at; with no check constraints, since ADR 0034 puts validations such as a valid CNPJ in the API service that will edit schools, #80) and a `school_id` on every business
   table: instruments, rooms, plans, teachers, teacher instruments, guardians, students, leads, enrollments, slots,
   enrollment slots, lessons, attendance, invoices, payouts and holidays. It is required and indexed. Per-login tables
   (`profiles`, `push_subscriptions`) and the app-wide push tables are not school data and have none.

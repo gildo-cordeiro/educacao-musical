@@ -36,10 +36,6 @@ begin
   update profiles set role = 'owner' where id = '00000000-0000-0000-0000-000000000003';
   insert into school_members values (v.b, '00000000-0000-0000-0000-000000000003', 'owner');
 
-  update schools set tax_id = '12.345.678/0001-90' where id = v.b;
-  update schools set tax_id = '123.456.789-09' where id = v.b;
-  assert pg_temp.error_of(format('update schools set tax_id = ''123'' where id = %s', v.b)) like '%schools_tax_id_valid%',
-    'a school''s document is a CPF or a CNPJ';
   assert pg_temp.error_of('insert into rooms (name) values (''Sala sem escola'')') like '%school_id%',
     'without a login and with two schools, a row needs its school';
   insert into teachers (name, school_id) values ('Beto', v.b);
