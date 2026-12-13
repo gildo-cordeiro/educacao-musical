@@ -12,11 +12,11 @@ class SchoolService(
     private val db: UserDatabase,
     private val repository: SchoolRepository,
 ) {
-    fun create(token: UserToken, name: String, cnpj: String): NewSchool = db.asUser(token) { sql ->
-        if (!Cnpj.isValid(cnpj)) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
+    fun create(token: UserToken, name: String, typedCnpj: String): NewSchool = db.asUser(token) { sql ->
+        if (!Cnpj.isValid(typedCnpj)) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
         if (repository.hasAnyRole(sql)) throw ConflictException("Seu login já pertence a uma escola.")
         val clean = name.trim()
-        val cnpj = Cnpj.digitsOf(cnpj)
+        val cnpj = Cnpj.digitsOf(typedCnpj)
         val id = try {
             repository.create(sql, clean, cnpj)
         } catch (e: DuplicateKeyException) {
