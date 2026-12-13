@@ -4,15 +4,15 @@
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
           │                                ├─ Auth (password; owners by e-mail or phone, teachers by phone)
           │                                ├─ PostgreSQL (tables, rules, functions)
-          │                                └─ Edge Functions invite-teacher, push-notifications
+          │                                └─ Edge Functions (invite-teacher, push-notifications: no longer called, ADR 0049)
           └──HTTPS──>  API (apps/api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
                         checks the Supabase token
 ```
 
 Today the app talks directly to Supabase, and the database itself enforces
 who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
-The exceptions need Supabase's secret key and so run in Edge Functions: inviting a teacher
-([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)).
+Inviting a teacher ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)) need
+Supabase's secret key and used to run in Edge Functions; they now run in the API ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
 
 Our own API, in `apps/api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
 Supabase stays the database and the login, the app sends its Supabase token to the API (`apps/mobile/lib/api/`), and the API runs each

@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.invoices
 
+import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BusinessRuleException
@@ -16,6 +17,7 @@ data class InvoiceMonth(val invoices: List<Invoice>, val today: LocalDate)
 @Service
 class InvoiceService(
     private val db: UserDatabase,
+    private val service: ServiceDatabase,
     private val repository: InvoiceRepository,
     private val clock: Clock,
 ) {
@@ -24,6 +26,13 @@ class InvoiceService(
         caller.requireOwner()
         val first = month.atDay(1)
         repository.activeEnrollments(sql, caller.schoolId)
+            .filter { !first.isBefore(InvoiceRules.firstBillingMonth(it.billingStart)) }
+            .count { repository.insertIfAbsent(sql, it.id, first, InvoiceRules.dueDate(first, it.dueDay, it.startDate), it.monthlyFee) }
+    }
+
+    fun generateForAllSchools(month: YearMonth): Int = service.run { sql ->
+        val first = month.atDay(1)
+        repository.activeEnrollmentsOfAllSchools(sql)
             .filter { !first.isBefore(InvoiceRules.firstBillingMonth(it.billingStart)) }
             .count { repository.insertIfAbsent(sql, it.id, first, InvoiceRules.dueDate(first, it.dueDay, it.startDate), it.monthlyFee) }
     }

@@ -5,7 +5,7 @@ import br.com.escolamusica.api.shared.security.Role
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
 
-class UserSql internal constructor(private val jdbc: JdbcClient, private val userId: UUID, private val requestedRole: Role?) {
+class UserSql internal constructor(private val jdbc: JdbcClient, private val userId: UUID, private val requestedRole: Role?) : SqlSession {
 
     private var open = true
 
@@ -13,7 +13,7 @@ class UserSql internal constructor(private val jdbc: JdbcClient, private val use
         open = false
     }
 
-    fun sql(query: String): JdbcClient.StatementSpec {
+    override fun sql(query: String): JdbcClient.StatementSpec {
         check(open) { "UserSql used after its transaction ended" }
         return jdbc.sql(query)
     }

@@ -2,7 +2,7 @@ package br.com.escolamusica.api.shared.database
 
 import org.springframework.jdbc.core.simple.JdbcClient
 
-class ServiceSql internal constructor(private val jdbc: JdbcClient) {
+class ServiceSql internal constructor(private val jdbc: JdbcClient) : SqlSession {
 
     private var open = true
 
@@ -10,7 +10,7 @@ class ServiceSql internal constructor(private val jdbc: JdbcClient) {
         open = false
     }
 
-    fun sql(query: String): JdbcClient.StatementSpec {
+    override fun sql(query: String): JdbcClient.StatementSpec {
         check(open) { "ServiceSql used after its transaction ended" }
         return jdbc.sql(query)
     }

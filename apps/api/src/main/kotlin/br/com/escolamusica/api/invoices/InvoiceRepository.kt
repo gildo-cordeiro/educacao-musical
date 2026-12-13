@@ -1,5 +1,7 @@
 package br.com.escolamusica.api.invoices
 
+import br.com.escolamusica.api.shared.database.ServiceSql
+import br.com.escolamusica.api.shared.database.SqlSession
 import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
@@ -10,26 +12,15 @@ import java.time.LocalDate
 class InvoiceRepository {
 
     fun activeEnrollments(sql: UserSql, schoolId: Long): List<EnrollmentToBill> =
-        sql.sql(
-            """
-            select id, due_day, start_date, greatest(start_date, created_at::date) as billing_start, monthly_fee
-              from enrollments
-             where status = 'active' and school_id = :school
-            """,
-        )
+        sql.sql("$ENROLLMENTS and school_id = :school")
             .param("school", schoolId)
-            .query { rs, _ ->
-                EnrollmentToBill(
-                    id = rs.getLong("id"),
-                    dueDay = rs.getInt("due_day"),
-                    startDate = rs.getObject("start_date", LocalDate::class.java),
-                    billingStart = rs.getObject("billing_start", LocalDate::class.java),
-                    monthlyFee = rs.getBigDecimal("monthly_fee"),
-                )
-            }
+            .query { rs, _ -> enrollment(rs) }
             .list()
 
-    fun insertIfAbsent(sql: UserSql, enrollmentId: Long, month: LocalDate, dueDate: LocalDate, amount: BigDecimal): Boolean =
+    fun activeEnrollmentsOfAllSchools(sql: ServiceSql): List<EnrollmentToBill> =
+        sql.sql(ENROLLMENTS).query { rs, _ -> enrollment(rs) }.list()
+
+    fun insertIfAbsent(sql: SqlSession, enrollmentId: Long, month: LocalDate, dueDate: LocalDate, amount: BigDecimal): Boolean =
         sql.sql(
             """
             insert into invoices (enrollment_id, reference_month, due_date, amount)
@@ -92,6 +83,14 @@ class InvoiceRepository {
             .query(Boolean::class.java)
             .single()
 
+    private fun enrollment(rs: ResultSet) = EnrollmentToBill(
+        id = rs.getLong("id"),
+        dueDay = rs.getInt("due_day"),
+        startDate = rs.getObject("start_date", LocalDate::class.java),
+        billingStart = rs.getObject("billing_start", LocalDate::class.java),
+        monthlyFee = rs.getBigDecimal("monthly_fee"),
+    )
+
     private fun map(rs: ResultSet) = Invoice(
         id = rs.getLong("id"),
         referenceMonth = rs.getObject("reference_month", LocalDate::class.java),
@@ -109,6 +108,12 @@ class InvoiceRepository {
     )
 
     private companion object {
+        const val ENROLLMENTS = """
+            select id, due_day, start_date, greatest(start_date, created_at::date) as billing_start, monthly_fee
+              from enrollments
+             where status = 'active'
+        """
+
         const val SELECT = """
             select i.id, i.reference_month, i.due_date, i.amount, i.status, i.paid_on, i.payment_method, i.card_fee,
                    s.name as student_name, s.phone as student_phone,
