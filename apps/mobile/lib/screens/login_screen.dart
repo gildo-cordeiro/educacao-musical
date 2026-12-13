@@ -8,6 +8,7 @@ import '../utils.dart';
 import 'accept_invite_screen.dart';
 import 'forgot_password_screen.dart';
 import 'password_field.dart';
+import 'sign_up_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -102,6 +103,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       : const Text('Entrar'),
                 ),
                 const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const SignUpScreen()),
+                  ),
+                  child: const Text('Criar minha escola'),
+                ),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const AcceptInviteScreen()),

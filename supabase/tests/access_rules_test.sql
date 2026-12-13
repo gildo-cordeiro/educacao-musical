@@ -110,7 +110,7 @@ begin
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
        'schedule_makeup', 'unschedule_makeup',
-       'save_push_subscription', 'delete_push_subscription', 'vapid_public_key');
+       'save_push_subscription', 'delete_push_subscription', 'vapid_public_key', 'create_school');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 

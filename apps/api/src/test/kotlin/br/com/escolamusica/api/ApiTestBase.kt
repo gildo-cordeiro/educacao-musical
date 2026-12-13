@@ -43,6 +43,8 @@ abstract class ApiTestBase {
         val ENDED: UUID = UUID.fromString("00000000-0000-0000-0000-000000000005")
         val NO_SCHOOL: UUID = UUID.fromString("00000000-0000-0000-0000-000000000006")
         val OWNER_B: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000b")
+        val NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000c")
+        val OTHER_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000d")
 
         val signingKey: ECKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
         private val jwks: HttpServer = startJwksServer()
@@ -106,6 +108,7 @@ abstract class ApiTestBase {
             psql("-f", "/supabase/tests/auth_stub.sql")
             val migrations = File(System.getProperty("supabaseDir"), "migrations").listFiles { f -> f.name.endsWith(".sql") }!!
             migrations.sortedBy { it.name }.forEach { psql("-f", "/supabase/migrations/${it.name}") }
+            psql("-f", "/supabase/tests/test_logins.sql")
             psql("-c", "insert into auth.users (id, email) values ('$OWNER', 'dono@example.com')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$TEACHER', 'prof@example.com', '{\"name\": \"Ana\"}')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$OTHER_TEACHER', 'prof2@example.com', '{\"name\": \"Bia\"}')")
@@ -118,6 +121,8 @@ abstract class ApiTestBase {
             psql("-c", "insert into user_roles (school_id, user_id, role) select id, '$OWNER_B', 'owner' from schools where name = 'Escola B'")
             psql("-c", "insert into rooms (name, school_id) select 'Sala B', id from schools where name = 'Escola B'")
             psql("-c", "insert into auth.users (id, email) values ('$NO_SCHOOL', 'sem-escola@example.com')")
+            psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$NEW_LOGIN', 'nova@example.com', '{\"name\": \"Nina\"}')")
+            psql("-c", "insert into auth.users (id, email) values ('$OTHER_NEW_LOGIN', 'nova2@example.com')")
         }
     }
 }

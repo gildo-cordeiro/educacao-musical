@@ -8,6 +8,7 @@ import '../push/web_push.dart';
 import '../utils.dart';
 import 'agenda_screen.dart';
 import 'catalog_screen.dart';
+import 'create_school_screen.dart';
 import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
 import 'invoices_screen.dart';
@@ -86,9 +87,9 @@ class _HomeScreenState extends State<HomeScreen> {
         final session = snap.data!;
         final role = session.role;
         if (session.roles.isEmpty) {
-          return _ErrorView(
-            error: 'Seu login não tem um perfil ativo na escola. Fale com o administrador da escola.',
-            onRetry: () => setState(() => _session = _load()),
+          return CreateSchoolScreen(
+            onCreated: () => setState(() => _session = _load()),
+            onSignOut: _signOut,
           );
         }
         if (role == null) {
