@@ -164,4 +164,35 @@ class SchoolControllerTest : ApiTestBase() {
             .andExpect { status { isOk() } }
         settings(OWNER).andExpect { jsonPath("$.cnpj") { value("12345678000195") } }
     }
+
+    @Test
+    fun `the accent color is saved by the administrator and seen in the profile of everyone in that school only`() {
+        update(OWNER_B, """{"name": "Escola B", "cnpj": "45723174000110", "defaultPayoutPercentage": 50, "accentColor": " #1e88e5 "}""").andExpect {
+            status { isOk() }
+            jsonPath("$.accentColor") { value("#1E88E5") }
+        }
+        settings(OWNER_B).andExpect { jsonPath("$.accentColor") { value("#1E88E5") } }
+        mockMvc.get("/profile") { header("Authorization", "Bearer ${token(sub = OWNER_B)}") }
+            .andExpect { jsonPath("$.accentColor") { value("#1E88E5") } }
+        for (user in listOf(OWNER, TEACHER, OTHER_TEACHER)) {
+            mockMvc.get("/profile") { header("Authorization", "Bearer ${token(sub = user)}") }
+                .andExpect { jsonPath("$.accentColor") { doesNotExist() } }
+        }
+        update(OWNER_B, """{"name": "Escola B", "cnpj": "45723174000110", "defaultPayoutPercentage": 50}""").andExpect {
+            status { isOk() }
+            jsonPath("$.accentColor") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `an accent color that is not #RRGGBB gets 400 and a teacher cannot set it`() {
+        for (color in listOf("red", "#12345", "#GGGGGG", "123456")) {
+            update(OWNER, """{"name": "Escola", "cnpj": "11444777000161", "defaultPayoutPercentage": 50, "accentColor": "$color"}""").andExpect {
+                status { isBadRequest() }
+                jsonPath("$.message") { value("Informe a cor no formato #RRGGBB.") }
+            }
+        }
+        update(TEACHER, """{"name": "X", "cnpj": "11444777000161", "defaultPayoutPercentage": 50, "accentColor": "#1E88E5"}""")
+            .andExpect { status { isForbidden() } }
+    }
 }

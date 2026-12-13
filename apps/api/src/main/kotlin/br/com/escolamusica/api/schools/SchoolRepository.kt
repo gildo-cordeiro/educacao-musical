@@ -26,7 +26,7 @@ class SchoolRepository {
     }
 
     fun find(sql: UserSql, schoolId: Long): SchoolSettings? =
-        sql.sql("select id, name, cnpj, city, phone, pix_key, default_payout_percentage from schools where id = :id")
+        sql.sql("select id, name, cnpj, city, phone, pix_key, default_payout_percentage, accent_color from schools where id = :id")
             .param("id", schoolId)
             .query { rs, _ ->
                 SchoolSettings(
@@ -37,6 +37,7 @@ class SchoolRepository {
                     phone = rs.getString("phone"),
                     pixKey = rs.getString("pix_key"),
                     defaultPayoutPercentage = rs.getBigDecimal("default_payout_percentage"),
+                    accentColor = rs.getString("accent_color"),
                 )
             }
             .optional()
@@ -46,7 +47,7 @@ class SchoolRepository {
         sql.sql(
             """
             update schools set name = :name, cnpj = :cnpj, city = :city, phone = :phone, pix_key = :pixKey,
-                   default_payout_percentage = :percentage
+                   default_payout_percentage = :percentage, accent_color = :accentColor
              where id = :id
             """,
         )
@@ -57,6 +58,7 @@ class SchoolRepository {
             .param("phone", settings.phone)
             .param("pixKey", settings.pixKey)
             .param("percentage", settings.defaultPayoutPercentage)
+            .param("accentColor", settings.accentColor)
             .update()
     }
 

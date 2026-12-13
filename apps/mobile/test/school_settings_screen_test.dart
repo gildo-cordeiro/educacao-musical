@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:escola_musica/main.dart';
 import 'package:escola_musica/screens/school_settings_screen.dart';
 import 'package:escola_musica/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,7 +107,19 @@ void main() {
       'phone': '84999990000',
       'pixKey': 'escola@pix.com',
       'defaultPayoutPercentage': 40,
+      'accentColor': '#F5B21B',
     });
+  });
+
+  testWidgets('sends the chosen accent color', (tester) async {
+    Map<String, dynamic>? sent;
+    await pumpScreen(tester, (s) async => sent = s);
+    await tester.tap(find.bySemanticsLabel('Cor #42A5F5'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'CNPJ da escola'), '11222333000181');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(sent?['accentColor'], '#42A5F5');
+    expect(schoolAccent.value, const Color(0xFF42A5F5));
   });
 
   testWidgets('the default payout must be between 0 and 100', (tester) async {

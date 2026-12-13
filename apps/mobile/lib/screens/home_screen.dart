@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../domain/accent.dart';
 import '../domain/profile_name.dart';
 import '../domain/roles.dart';
 import '../main.dart';
@@ -42,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final saved = userId == null ? null : await activeRole.saved(userId);
     activeRole.use(saved);
     final profile = await api.getJson('/profile');
+    schoolAccent.value = parseAccent(profile['accentColor'] as String?);
     final roles = rolesOf(profile);
     final role = chooseRole(roles, saved);
     activeRole.use(role);

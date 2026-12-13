@@ -10,6 +10,7 @@ data class ProfileResponse(
     val roles: List<String>,
     val schoolId: Long?,
     val schoolName: String?,
+    val accentColor: String?,
 )
 
 fun Profile.toResponse() = ProfileResponse(
@@ -19,4 +20,5 @@ fun Profile.toResponse() = ProfileResponse(
     roles = roles.sortedBy { it.ordinal }.map { it.value },
     schoolId = school?.id,
     schoolName = school?.name,
+    accentColor = school?.accentColor,
 )
