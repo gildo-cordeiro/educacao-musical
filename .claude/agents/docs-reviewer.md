@@ -26,7 +26,7 @@ Then decide which docs the change should have touched, even if it didn't.
   change in workflow) has an ADR, using `docs/adr/template.md`, numbered after the last one.
 - Accepted ADRs are not rewritten; a change of decision is a new ADR that supersedes the old one,
   and the old one's status says so.
-- The root `README.md` lists every ADR.
+- The root `README.md` doesn't list ADRs; it links to `docs/adr/`. New terms go in `docs/glossary.md`.
 
 **Style**
 - English, plain and short. Written for a developer new to Flutter and Android.
