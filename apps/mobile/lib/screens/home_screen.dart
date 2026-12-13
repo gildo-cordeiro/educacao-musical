@@ -30,7 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _savedName;
   final _push = WebPush(supabase);
 
-  Future<Map<String, dynamic>> _loadProfile() => api.getJson('/me');
+  Future<Map<String, dynamic>> _loadProfile() => api.getJson('/profile');
 
   Future<void> _editName(String? current) async {
     final saved = await showDialog<String>(

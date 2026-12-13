@@ -25,16 +25,16 @@ void main() {
           headers: {'content-type': 'application/json'});
     }));
 
-    final me = await api.getJson('/me');
+    final me = await api.getJson('/profile');
 
-    expect(sent.url, Uri.parse('https://api.example/me'));
+    expect(sent.url, Uri.parse('https://api.example/profile'));
     expect(sent.headers['Authorization'], 'Bearer token-1');
     expect(me, {'name': 'Gildo', 'role': 'owner'});
   });
 
   test('reads accents in the answer as UTF-8', () async {
     final api = clientWith(MockClient((_) async => http.Response.bytes(utf8.encode('{"name":"João"}'), 200)));
-    expect(await api.getJson('/me'), {'name': 'João'});
+    expect(await api.getJson('/profile'), {'name': 'João'});
   });
 
   test('on 401 renews the token once and tries again', () async {
@@ -53,7 +53,7 @@ void main() {
       },
     );
 
-    expect(await api.getJson('/me'), {'name': 'Gildo'});
+    expect(await api.getJson('/profile'), {'name': 'Gildo'});
     expect(refreshed, isTrue);
     expect(tokens, ['Bearer old', 'Bearer fresh']);
   });
@@ -65,7 +65,7 @@ void main() {
       return http.Response('', 401);
     }));
 
-    await expectLater(api.getJson('/me'), throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)));
+    await expectLater(api.getJson('/profile'), throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)));
     expect(calls, 2);
   });
 
@@ -79,7 +79,7 @@ void main() {
       token: ({bool refresh = false}) async => null,
     );
 
-    await expectLater(api.getJson('/me'), throwsA(isA<ApiException>()));
+    await expectLater(api.getJson('/profile'), throwsA(isA<ApiException>()));
     expect(sent.headers.containsKey('Authorization'), isFalse);
   });
 
@@ -99,7 +99,7 @@ void main() {
     final api = clientWith(MockClient((_) async => http.Response('Internal Server Error', 500)));
 
     await expectLater(
-      api.getJson('/me'),
+      api.getJson('/profile'),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 500).having((e) => e.message, 'message', isNull)),
     );
   });
@@ -110,6 +110,6 @@ void main() {
       timeout: const Duration(milliseconds: 10),
     );
 
-    await expectLater(api.getJson('/me'), throwsA(isA<TimeoutException>()));
+    await expectLater(api.getJson('/profile'), throwsA(isA<TimeoutException>()));
   });
 }
