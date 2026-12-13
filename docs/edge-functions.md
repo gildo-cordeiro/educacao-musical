@@ -54,7 +54,7 @@ runs `deno lint` and `deno check` on pull requests. You can also start the deplo
 **Actions > Deploy > Run workflow**, target `functions`.
 Per-function settings, such as `verify_jwt`, are in `supabase/config.toml`; a change to that file alone doesn't start
 the workflow, so run it by hand afterwards.
-The job waits for the migrations of the same merge, so a function never goes live before the migration it needs.
+The job waits for the migrations and the API of the same merge, so a function never goes live before what it needs.
 
 ## One-time setup
 
