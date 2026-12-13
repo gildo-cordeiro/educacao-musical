@@ -5,6 +5,7 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'invite_code_dialog.dart';
+import 'school_settings_screen.dart';
 import 'delete_button.dart';
 
 class TeacherFormScreen extends StatefulWidget {
@@ -14,12 +15,14 @@ class TeacherFormScreen extends StatefulWidget {
     required this.instruments,
     this.loginEmail,
     this.invitePending = false,
+    this.loadSchool = loadSchoolSettingsFromApi,
   });
   final Map<String, dynamic>? teacher;
   final List instruments;
   // The teacher's login (auth e-mail), made from their phone by teacherLoginEmail.
   final String? loginEmail;
   final bool invitePending;
+  final LoadSchoolSettings loadSchool;
 
   @override
   State<TeacherFormScreen> createState() => _TeacherFormScreenState();
@@ -32,6 +35,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   late final _pixKey = TextEditingController(text: widget.teacher?['pix_key']);
   late final _payoutPercentage =
       TextEditingController(text: formatPercentInput(widget.teacher?['payout_percentage'] ?? 50));
+  String? _schoolName;
   late bool _active = widget.teacher?['active'] ?? true;
   late final Set<int> _instrumentIds = {
     for (final ti in (widget.teacher?['teacher_instruments'] as List? ?? []))
@@ -40,6 +44,26 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   // Set by the first successful save, so retrying after a failed invite doesn't create the teacher twice.
   late int? _teacherId = widget.teacher?['id'];
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchool();
+  }
+
+  Future<void> _loadSchool() async {
+    try {
+      final school = await widget.loadSchool();
+      if (!mounted) return;
+      _schoolName = school['name'] as String?;
+      final percentage = school['defaultPayoutPercentage'];
+      if (!_isEditing && percentage is num && _payoutPercentage.text == formatPercentInput(50)) {
+        _payoutPercentage.text = formatPercentInput(percentage);
+      }
+    } catch (_) {
+      // Without the school's settings the form falls back to 50% and a generic invite text.
+    }
+  }
 
   bool get _isEditing => widget.teacher != null;
 
@@ -75,6 +99,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
         phone: emptyToNull(_phone.text),
         code: code,
         reset: reset,
+        schoolName: _schoolName,
       ),
     );
   }

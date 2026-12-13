@@ -46,6 +46,7 @@ abstract class ApiTestBase {
         val NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000c")
         val OTHER_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000d")
         val THIRD_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000e")
+        val FOURTH_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-000000000010")
         val SAME_CNPJ_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000f")
 
         val signingKey: ECKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
@@ -126,6 +127,7 @@ abstract class ApiTestBase {
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$NEW_LOGIN', 'nova@example.com', '{\"name\": \"Nina\"}')")
             psql("-c", "insert into auth.users (id, email) values ('$OTHER_NEW_LOGIN', 'nova2@example.com')")
             psql("-c", "insert into auth.users (id, email) values ('$THIRD_NEW_LOGIN', 'nova3@example.com')")
+            psql("-c", "insert into auth.users (id, email) values ('$FOURTH_NEW_LOGIN', 'nova5@example.com')")
             psql("-c", "insert into auth.users (id, email) values ('$SAME_CNPJ_LOGIN', 'nova4@example.com')")
         }
     }

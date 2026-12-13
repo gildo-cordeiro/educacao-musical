@@ -4,15 +4,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../utils.dart';
 
-String teacherInviteMessage(String name, String code) =>
-    'Olá, $name! Você foi convidado para o app da Educação Musical.\n'
+String _schoolPhrase(String? schoolName) => schoolName == null ? 'da escola' : 'da escola $schoolName';
+
+String teacherInviteMessage(String name, String code, {String? schoolName}) =>
+    'Olá, $name! Você foi convidado para o app ${_schoolPhrase(schoolName)}.\n'
     '1. Instale o app no seu celular Android.\n'
     '2. Abra o app e toque em "Recebi um convite".\n'
     '3. Digite este celular e o código: $code\n'
     'Depois é só criar sua senha. O código vale por 24 horas e só funciona uma vez, então não passe para ninguém.';
 
-String passwordResetMessage(String name, String code) =>
-    'Olá, $name! Este é o código para criar uma nova senha no app da Educação Musical.\n'
+String passwordResetMessage(String name, String code, {String? schoolName}) =>
+    'Olá, $name! Este é o código para criar uma nova senha no app ${_schoolPhrase(schoolName)}.\n'
     '1. Abra o app e toque em "Recebi um convite".\n'
     '2. Digite o seu celular e o código: $code\n'
     'Depois crie a nova senha. O código vale por 24 horas e só funciona uma vez, então não passe para ninguém.';
@@ -25,15 +27,19 @@ class InviteCodeDialog extends StatelessWidget {
     required this.phone,
     required this.code,
     this.reset = false,
+    this.schoolName,
   });
   final String name;
   final String? phone;
   final String code;
   final bool reset;
+  final String? schoolName;
 
   @override
   Widget build(BuildContext context) {
-    final message = reset ? passwordResetMessage(name, code) : teacherInviteMessage(name, code);
+    final message = reset
+        ? passwordResetMessage(name, code, schoolName: schoolName)
+        : teacherInviteMessage(name, code, schoolName: schoolName);
     final whatsApp = whatsAppUri(phone, message);
     final messenger = ScaffoldMessenger.of(context);
     return AlertDialog(

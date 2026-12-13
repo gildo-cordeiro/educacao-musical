@@ -38,3 +38,11 @@ school needs a way to be created, and that trigger would let any new login into 
 - Abuse protection is Supabase's own rate limit on sign-ups and e-mails plus the confirmation. A captcha (Supabase
   supports Cloudflare Turnstile) is not in the app yet.
 - Initial setup of the school (instruments, plans, teachers, plan templates) and editing its data are left to the existing screens and to #80.
+
+## Amendment (#80): editing the school's settings
+
+`PUT /school` follows the same rule: logins can't update `schools` under RLS, so after `SchoolService` checks that the
+caller is the administrator, the update runs through `ServiceDatabase.run` and only for the caller's own `school_id`
+(read from the token, never from the request). `GET /school` reads as the user. The settings are `pix_key` and
+`default_payout_percentage` (migration 0028) plus the columns that already existed. Their rules (CNPJ, 0 to 100) live in
+the service and the request DTO, with no check constraint.

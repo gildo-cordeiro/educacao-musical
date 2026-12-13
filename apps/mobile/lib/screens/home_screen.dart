@@ -17,6 +17,7 @@ import 'lessons_screen.dart';
 import 'notifications_card.dart';
 import 'payouts_screen.dart';
 import 'role_picker_screen.dart';
+import 'school_settings_screen.dart';
 import 'slots_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
@@ -104,6 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
               HomeHeader(
                 name: greetingName(_savedName ?? session.profile['name'], supabase.auth.currentUser?.email),
                 isOwner: isOwner,
+                schoolName: session.profile['schoolName'] as String?,
                 onEditName: _editName,
                 onSignOut: _signOut,
                 onSwitchRole: session.roles.length > 1 ? () => _switchRole(session) : null,
@@ -139,12 +141,14 @@ class HomeHeader extends StatelessWidget {
     super.key,
     required this.name,
     required this.isOwner,
+    this.schoolName,
     required this.onEditName,
     required this.onSignOut,
     this.onSwitchRole,
   });
   final String? name;
   final bool isOwner;
+  final String? schoolName;
   final void Function(String? current) onEditName;
   final VoidCallback onSignOut;
   final VoidCallback? onSwitchRole;
@@ -155,7 +159,7 @@ class HomeHeader extends StatelessWidget {
     return Row(children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isOwner ? 'Educação Musical' : 'Área do professor',
+          Text(isOwner ? (schoolName ?? 'Minha escola') : 'Área do professor',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
           Text(name == null ? 'Olá!' : 'Olá, $name',
@@ -270,6 +274,7 @@ Widget _openStudentsAsOwner(BuildContext _) => const StudentsScreen(canEdit: tru
 Widget _openStudentsAsTeacher(BuildContext _) => const StudentsScreen(canEdit: false);
 Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
+Widget _openSchoolSettings(BuildContext _) => const SchoolSettingsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
 Widget _openSlots(BuildContext _) => const SlotsScreen();
 Widget _openAgendaAsOwner(BuildContext _) => const AgendaScreen(isOwner: true);
@@ -292,6 +297,7 @@ const _ownerMenu = [
   MenuItem(Icons.payments, 'Repasses aos professores', _openPayouts),
   MenuItem(Icons.school, 'Professores', _openTeachers),
   MenuItem(Icons.settings, 'Instrumentos, salas e planos', _openCatalog),
+  MenuItem(Icons.business, 'Dados da escola', _openSchoolSettings),
 ];
 
 const _teacherMenu = [

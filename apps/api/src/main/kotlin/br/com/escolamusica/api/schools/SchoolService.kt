@@ -5,6 +5,7 @@ import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.ConflictException
+import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 
@@ -26,5 +27,25 @@ class SchoolService(
             throw ConflictException("Já existe uma escola com este CNPJ.")
         }
         return NewSchool(id, name, cnpj)
+    }
+
+    fun settings(token: UserToken): SchoolSettings = db.asUser(token) { sql ->
+        val caller = sql.caller
+        caller.requireOwner()
+        repository.find(sql, caller.schoolId) ?: throw NotFoundException("Escola não encontrada.")
+    }
+
+    fun update(token: UserToken, settings: SchoolSettings): SchoolSettings {
+        if (!Cnpj.isValid(settings.cnpj.orEmpty())) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
+        val schoolId = db.asUser(token) { sql ->
+            sql.caller.also { it.requireOwner() }.schoolId
+        }
+        val saved = settings.copy(id = schoolId, cnpj = Cnpj.digitsOf(settings.cnpj.orEmpty()))
+        try {
+            service.run { sql -> repository.update(sql, schoolId, saved) }
+        } catch (e: DuplicateKeyException) {
+            throw ConflictException("Já existe uma escola com este CNPJ.")
+        }
+        return saved
     }
 }
