@@ -1,5 +1,6 @@
 package br.com.escolamusica.api
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -13,6 +14,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 class SecurityConfig {
@@ -24,11 +28,23 @@ class SecurityConfig {
                 authorize("/actuator/health", permitAll)
                 authorize(anyRequest, authenticated)
             }
+            cors { }
             oauth2ResourceServer { jwt { } }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             csrf { disable() }
         }
         return http.build()
+    }
+
+    @Bean
+    fun corsConfigurationSource(@Value("\${cors.allowed-origins}") allowedOrigins: List<String>): CorsConfigurationSource {
+        val config = CorsConfiguration().apply {
+            allowedOriginPatterns = allowedOrigins.map { it.trim() }.filter { it.isNotEmpty() }
+            allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE")
+            allowedHeaders = listOf("Authorization", "Content-Type")
+            maxAge = 3600
+        }
+        return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
     }
 
     @Bean

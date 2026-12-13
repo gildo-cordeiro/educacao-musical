@@ -5,12 +5,15 @@ import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'api/api_client.dart';
 import 'domain/phone.dart';
 
 const loadErrorMessage = 'Não foi possível carregar. Verifique a internet e tente de novo.';
 const noConnectionMessage = 'Sem conexão. Verifique a internet e tente de novo.';
 const unknownErrorMessage = 'Algo deu errado. Tente de novo.';
 const _invalidValueMessage = 'Algum valor informado não é válido.';
+const _sessionExpiredMessage = 'Sua sessão expirou. Saia e entre de novo.';
+const _noPermissionMessage = 'Você não tem permissão para fazer isso.';
 
 const _constraintMessages = {
   'enrollments_monthly_fee_positive': 'A mensalidade precisa ser maior que zero.',
@@ -36,9 +39,9 @@ const _codeMessages = {
   '23502': 'Preencha todos os campos obrigatórios.',
   '23514': _invalidValueMessage,
   '23P01': 'Esse horário conflita com outro já cadastrado.',
-  '42501': 'Você não tem permissão para fazer isso.',
-  'PGRST301': 'Sua sessão expirou. Saia e entre de novo.',
-  'PGRST303': 'Sua sessão expirou. Saia e entre de novo.',
+  '42501': _noPermissionMessage,
+  'PGRST301': _sessionExpiredMessage,
+  'PGRST303': _sessionExpiredMessage,
 };
 
 // On Android, http wraps SocketException in ClientException; on the web the browser's
@@ -54,6 +57,7 @@ String friendlyError(Object error) {
     final details = error.details;
     if (details is Map && details['error'] is String) return details['error'];
   }
+  if (error is ApiException) return _apiMessage(error);
   if (error is AuthWeakPasswordException) return 'Senha fraca: use pelo menos 6 caracteres.';
   if (error is PostgrestException) {
     if (error.code == 'P0001') return error.message;
@@ -65,6 +69,17 @@ String friendlyError(Object error) {
     if (error.code?.startsWith('22') ?? false) return _invalidValueMessage;
   }
   if (kDebugMode) debugPrint('Unexpected error: $error');
+  return unknownErrorMessage;
+}
+
+String _apiMessage(ApiException error) {
+  final status = error.statusCode;
+  final message = error.message;
+  if (status == 401) return _sessionExpiredMessage;
+  if (status == 403) return _noPermissionMessage;
+  if (status >= 400 && status < 500 && message != null) return message;
+  if (status == 404) return 'Não encontramos esse cadastro.';
+  if (status >= 500) return 'O servidor está com problema. Tente de novo daqui a pouco.';
   return unknownErrorMessage;
 }
 

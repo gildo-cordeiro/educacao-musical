@@ -24,6 +24,9 @@ cp config.example.json config.json
 ```
 
 Edit `config.json` with the URL and publishable key. This file is in `.gitignore` and never goes to GitHub.
+`API_URL` is the address of our API: the example already has the published one on Cloud Run ([api-deploy.md](api-deploy.md)).
+To use an API running on your own computer instead ([api/README.md](../api/README.md#running-it-against-supabase)),
+set it to `http://localhost:8080` (Chrome only: on a phone `localhost` is the phone itself, so keep the published address there).
 
 ## 3. Run
 
@@ -89,6 +92,8 @@ Running the API against Supabase: [api/README.md](../api/README.md#running-it-ag
 | `Unable to locate Android SDK` | Accept licenses with `sdkmanager --licenses`, then install packages; open a new terminal. |
 | Phone not listed in `flutter devices` | Check USB debugging, accept the prompt on the phone, try another cable (some only charge). |
 | Login says "Login ou senha incorretos" | Check the user exists in Supabase and its e-mail is confirmed. Owner logins (e-mail or `<digits>@tel.invalid`): "Auto Confirm User" when creating. Teachers log in with their phone; they must first use the invite code (**Recebi um convite**) and create a password ([edge-functions.md](edge-functions.md)). |
-| "Não foi possível carregar seu perfil" | The SQL script was not run, or the user was created before running it. Delete and recreate the user. |
+| "Não encontramos esse cadastro." on the home screen | The home screen reads the profile from the API (`GET /me`) and the login has no profile: the SQL script was not run, or the user was created before running it; delete and recreate the user. |
+| "Sem conexão" or "O servidor está com problema" on the home screen | Check that `API_URL` in `config.json` is right and that `<API_URL>/actuator/health` answers `{"status":"UP"}`. In Chrome, a site or local port the API's CORS doesn't allow also shows "Sem conexão" ([api/README.md](../api/README.md), `CORS_ALLOWED_ORIGINS`). |
+| "Não foi possível carregar seu perfil" | `API_URL` is missing from `config.json` or isn't a valid address. |
 | Phone says "App not installed" when updating | Uninstall the old app first; each APK is signed with a different temporary key ([android-apk.md](android-apk.md#updating)). |
-| Blank app / connection error | `config.json` missing or wrong; you must pass `--dart-define-from-file=config.json`. |
+| Blank app / connection error | `config.json` missing or wrong (it needs `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `API_URL`); you must pass `--dart-define-from-file=config.json`. |

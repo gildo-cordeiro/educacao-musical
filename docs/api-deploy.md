@@ -5,7 +5,7 @@ The API (`api/`) runs on Google Cloud Run in São Paulo (`southamerica-east1`). 
 | What | Value |
 |------|-------|
 | Service | `music-school-api` |
-| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run |
+| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run. The app's copy is in `config.example.json`, `android-apk.yml` and `web-app.yml`; if the address changes (e.g. a new project), update all three. |
 | Deploys | [.github/workflows/api-deploy.yml](../.github/workflows/api-deploy.yml), on every merge into `main` that changes `api/` (but not only its README) or the deploy workflow, or by hand: **Actions > API deploy > Run workflow** |
 | Image | Native (GraalVM), built from [api/Dockerfile](../api/Dockerfile), kept in Artifact Registry under the commit's SHA |
 | Scale | 0 to 2 instances, 512 MiB, 1 CPU. With no requests nothing runs. |
