@@ -42,7 +42,7 @@ class SecurityConfig {
         val config = CorsConfiguration().apply {
             allowedOriginPatterns = allowedOrigins.map { it.trim() }.filter { it.isNotEmpty() }
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE")
-            allowedHeaders = listOf("Authorization", "Content-Type")
+            allowedHeaders = listOf("Authorization", "Content-Type", UserToken.ROLE_HEADER)
             maxAge = 3600
         }
         return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }

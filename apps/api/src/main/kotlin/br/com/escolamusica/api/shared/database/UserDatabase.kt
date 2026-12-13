@@ -18,13 +18,17 @@ class UserDatabase(
             jdbc.sql("set local role authenticated").update()
             jdbc.sql("set local statement_timeout = '8s'").update()
             jdbc.sql(
-                "select set_config('request.jwt.claims', :claims, true), set_config('request.jwt.claim.sub', :sub, true)",
+                """
+                select set_config('request.jwt.claims', :claims, true), set_config('request.jwt.claim.sub', :sub, true),
+                       set_config('request.headers', json_build_object('x-role', cast(:role as text))::text, true)
+                """,
             )
                 .param("claims", token.claimsJson)
                 .param("sub", token.userId.toString())
+                .param("role", token.requestedRole?.value)
                 .query()
                 .singleRow()
-            val sql = UserSql(jdbc)
+            val sql = UserSql(jdbc, token.userId, token.requestedRole)
             try {
                 work(sql)
             } finally {

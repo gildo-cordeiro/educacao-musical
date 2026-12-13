@@ -64,6 +64,17 @@ class UserDatabaseTest : ApiTestBase() {
     }
 
     @Test
+    fun `the requested role reaches the database like Supabase's request headers`() {
+        val token = UserToken.from(jwtDecoder.decode(token(sub = OWNER_WHO_TEACHES)), Role.TEACHER)
+        val seen = userDatabase.asUser(token) { sql ->
+            sql.sql("select current_setting('request.headers', true)::json ->> 'x-role' as header, is_owner() as owner")
+                .query().singleRow()
+        }
+        assertEquals("teacher", seen["header"])
+        assertEquals(false, seen["owner"])
+    }
+
+    @Test
     fun `a login without a profile is no caller`() {
         assertFailsWith<ForbiddenException> {
             userDatabase.asUser(tokenOf(UUID.fromString("00000000-0000-0000-0000-0000000000ff"))) { it.caller }

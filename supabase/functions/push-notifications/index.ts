@@ -7,7 +7,7 @@ import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-role',
 };
 
 // Push services (Apple's included) refuse messages without a contact; the site's address is one.

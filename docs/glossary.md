@@ -10,6 +10,7 @@ Terms used in the code and the docs, and their names in the app.
 | APK | The Android app file, installed directly on a phone without the Play Store. |
 | GitHub Actions | Scripts GitHub runs on its servers (APK build, web app, migrations). |
 | Cloudflare Pages | Free host where the web app is published (ADR 0029). |
+| Active role | *Perfil* in the app (**Trocar perfil**): the role a login is using now, administrator (`owner`) or teacher, sent as `X-Role` and read in SQL by `active_role()` (ADR 0042). Not the same as `profiles`, the login's name row. |
 | Cloud Run | Google's service that runs the API and charges per request; it stops when nobody calls it (ADR 0036). |
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |

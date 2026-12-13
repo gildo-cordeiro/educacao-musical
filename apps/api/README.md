@@ -9,10 +9,15 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /profile` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /profile` | yes | The signed-in user's `id` and `name` (from `profiles`, through RLS), their active roles in their school (`roles`, from `user_roles`), the active role (`role`: the `X-Role` header's if the login holds it, otherwise its only role, otherwise null) and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. It never refuses a role the login doesn't hold (an unknown value still gets 400), because the app calls it to choose one. The app's home screen loads the profile from here. |
 | `GET /me` | yes | The old path of `GET /profile`, same answer, kept for app versions already installed (below). |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
+
+**Active role** ([ADR 0042](../../docs/adr/0042-active-role-and-school-isolation.md)): the app sends `X-Role: owner` or
+`X-Role: teacher`. An unknown value gets **400**. Endpoints that check the caller (`sql.caller`) answer **403** when the
+login has no active role or no school, or doesn't hold the role sent (or it ended), and **400** when there is no header
+and the login has more than one role. The school always comes from the login, never from the request.
 
 ## Code
 
@@ -23,11 +28,11 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | Path | What it is |
 |------|------------|
 | `shared/security/SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and a `sub` that is a UUID. |
-| `shared/security/UserToken.kt` | The checked token's user id and claims. A controller declares a `UserToken` parameter (filled in by `UserTokenArgumentResolver`) and passes it to the service. |
-| `shared/security/Caller.kt`, `Role.kt` | Who is calling: id, role (`OWNER` or `TEACHER`; `OWNER` is "administrador" in the app, ADR 0041) and school. `requireOwner()` refuses a teacher with 403. |
-| `shared/database/UserDatabase.kt` | `asUser(token) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Every query made for a user goes through it; don't call it inside another transaction (it refuses). |
-| `shared/database/UserSql.kt` | What `asUser` hands the work: `sql.sql(query)` for repositories, and `sql.caller`, read from `profiles` the first time it is asked for (403 if the login has no profile). Repository methods take a `UserSql`, never a `JdbcClient`; it refuses to query once its transaction has ended. |
-| `shared/web/ApiException.kt` | What services throw to refuse a request: `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
+| `shared/security/UserToken.kt` | The checked token's user id and claims, and the role asked for in `X-Role` (`requestedRole`). A controller declares a `UserToken` parameter (filled in by `UserTokenArgumentResolver`, which refuses an unknown role with 400) and passes it to the service. |
+| `shared/security/Caller.kt`, `Role.kt` | Who is calling: id, active role (`OWNER` or `TEACHER`; `OWNER` is "administrador" in the app, ADR 0041) and school. `Caller.resolve` applies the header rules above; `requireOwner()` refuses a teacher with 403. |
+| `shared/database/UserDatabase.kt` | `asUser(token) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`) and the requested role in `request.headers` (`x-role`), so `auth.uid()`, `active_role()` and RLS work, with the 8-second statement timeout Supabase gives that role. Every query made for a user goes through it; don't call it inside another transaction (it refuses). |
+| `shared/database/UserSql.kt` | What `asUser` hands the work: `sql.sql(query)` for repositories, and `sql.caller`, read from `user_roles` (active roles) and `current_school_id()` the first time it is asked for, with the header rules above. Repository methods take a `UserSql`, never a `JdbcClient`; it refuses to query once its transaction has ended. |
+| `shared/web/ApiException.kt` | What services throw to refuse a request: `BadRequestException` (400), `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 | `profiles/` | `GET /profile`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
@@ -36,9 +41,9 @@ A new area, step by step:
 
 1. `dto/`: request classes with Bean Validation, each constraint with a Portuguese `message` and the `@field:` target (`@field:NotBlank(message = "Informe o nome.")`; a plain `@NotBlank` on a Kotlin constructor parameter is ignored); response classes with a `toResponse()` from the domain class.
 2. Controller: `@Valid @RequestBody` for the input, a `UserToken` parameter, one call to the service, the response DTO back. No rules, no SQL.
-3. Service: one `db.asUser(token) { sql -> ... }` per use case; checks the caller (`sql.caller`), applies the rules, throws `ApiException`s, calls repositories (its own area's only; another area through its service).
+3. Service: one `db.asUser(token) { sql -> ... }` per use case; checks the caller (`sql.caller`), applies the rules, throws `ApiException`s, calls repositories (its own area's only; another area through its service). Every query filters by `sql.caller.schoolId` as well as through RLS, so an id of another school answers 404.
 4. Repository: one method per query, `UserSql` as the first parameter, explicit row mapping to domain classes. No rules.
-5. Tests: HTTP tests for each endpoint with owner, teacher and another teacher plus the role cases in ADR 0041 (Consequences), and each refusal's `message`; unit tests for rules that need no database.
+5. Tests: HTTP tests for each endpoint with owner, teacher and another teacher plus the role cases in ADR 0041 (Consequences) and the two-school cases in ADR 0042 (`OWNER_B` reads, creates, changes and deletes nothing of school A), and each refusal's `message`; unit tests for rules that need no database.
 
 ## Why the code is the way it is
 
@@ -49,7 +54,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 - CSRF protection is off because the API takes bearer tokens only, never cookies, so there is no session for a forged request to ride on.
 - The `sub` has to be a UUID because it is the user's id in `profiles` and `auth.users`; anything else gets 401 instead of a 500 later.
 - Controllers get a `UserToken`, not Spring's `Jwt`, so services and repositories don't depend on Spring Security.
-- CORS lets the web app, which is on another site (Cloudflare Pages), call the API from the browser. Only the listed sites are allowed, with the `Authorization` and `Content-Type` headers. The Android app isn't a browser and isn't affected.
+- CORS lets the web app, which is on another site (Cloudflare Pages), call the API from the browser. Only the listed sites are allowed, with the `Authorization`, `Content-Type` and `X-Role` headers. The Android app isn't a browser and isn't affected.
 
 **Errors shown in the app**
 - The app shows the `message` field of a 4xx answer's JSON as is, like the Portuguese messages raised by our SQL (ADR 0018), except on 401 and 403, which get the app's own session and permission texts ([ADR 0037](../../docs/adr/0037-api-error-messages-shown-to-users.md)). New endpoints that refuse a request for a business reason answer with a `message` in Portuguese.
@@ -73,7 +78,8 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 - `SET ROLE` doesn't apply the role's own settings, so the 8-second `statement_timeout` Supabase gives `authenticated` is set by hand.
 - Both `request.jwt.claims` and `request.jwt.claim.sub` are set: Supabase's `auth.uid()` reads the first, the local test stub (`supabase/tests/auth_stub.sql`) the second.
 - `UserSql` has an `internal` constructor and is created only by `asUser`, so a repository, which asks for one, can't run with the injected `JdbcClient`, which is `postgres` and skips RLS.
-- `sql.caller` is read lazily inside the transaction: endpoints that don't check the role pay nothing, and those that do pay one query in the transaction they already have.
+- `sql.caller` is read lazily inside the transaction: endpoints that don't check the role pay nothing, and those that do pay two small queries in the transaction they already have.
+- `request.headers` gets `{"x-role": ...}` like Supabase's REST API sets it from the request, so `active_role()` gives the same answer to the API and to the app's direct calls (ADR 0042). The role is one of the enum's values or null (the resolver refuses anything else), so it never carries arbitrary text into SQL.
 - The `@Suppress("UNCHECKED_CAST")` is there because `TransactionTemplate.execute` is typed as nullable for Java callers; it returns whatever the work returns.
 
 **Configuration (`application.yml`, `build.gradle.kts`)**
@@ -85,7 +91,8 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Tests (`ApiTestBase.kt`)**
 - The database and the stand-in JWKS start once for all tests.
 - The pool has one connection, so a test can see whether a request left a role or claims behind on it.
-- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher, and each joins the school created by migration 0022 (Educação Musical).
+- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher, and each joins the school created by migration 0022 (Educação Musical). `OWNER_WHO_TEACHES` gets the administrator role on top (its `profiles.role` stays `teacher`, which shows it no longer decides access), `ENDED` has its role ended, then a second school (Escola B) is created with its administrator `OWNER_B` and a room; `NO_SCHOOL`, created after it, joins no school.
+- `ActiveRoleTest` uses a controller that exists only in the tests, like `ErrorHandlerTest`, because no business endpoint checks the caller yet.
 
 **Checks (`.github/workflows/api.yml`)**
 - They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.

@@ -1,6 +1,6 @@
 # 0041. School roles: administrator and teacher, one school per login, one active role at a time
 
-- Status: Accepted
+- Status: Accepted; the active role (`X-Role`, `active_role()`) and the role picker done by [0042](0042-active-role-and-school-isolation.md)
 - Date: 2026-12-13
 
 ## Context

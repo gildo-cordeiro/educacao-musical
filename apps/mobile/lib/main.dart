@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'api/active_role.dart';
 import 'api/api_client.dart';
 import 'api/session_token.dart';
 import 'screens/home_screen.dart';
@@ -29,6 +30,8 @@ Future<void> main() async {
 SupabaseClient get supabase => Supabase.instance.client;
 
 final api = ApiClient(baseUrl: Uri.parse(apiUrl), accessToken: supabaseAccessToken);
+
+final activeRole = ActiveRole(api: api, supabase: supabase);
 
 class MusicSchoolApp extends StatelessWidget {
   const MusicSchoolApp({super.key});

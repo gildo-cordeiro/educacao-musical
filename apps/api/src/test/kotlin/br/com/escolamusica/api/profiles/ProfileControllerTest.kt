@@ -1,13 +1,17 @@
 package br.com.escolamusica.api.profiles
 
 import br.com.escolamusica.api.ApiTestBase
+import br.com.escolamusica.api.shared.security.UserToken
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.get
 import java.util.UUID
 
 class ProfileControllerTest : ApiTestBase() {
 
-    private fun getProfile(user: UUID) = mockMvc.get("/profile") { header("Authorization", "Bearer ${token(sub = user)}") }
+    private fun getProfile(user: UUID, role: String? = null) = mockMvc.get("/profile") {
+        header("Authorization", "Bearer ${token(sub = user)}")
+        if (role != null) header(UserToken.ROLE_HEADER, role)
+    }
 
     @Test
     fun `the owner gets their own profile`() {
@@ -15,6 +19,8 @@ class ProfileControllerTest : ApiTestBase() {
             status { isOk() }
             jsonPath("$.id") { value(OWNER.toString()) }
             jsonPath("$.role") { value("owner") }
+            jsonPath("$.roles.length()") { value(1) }
+            jsonPath("$.roles[0]") { value("owner") }
             jsonPath("$.schoolId") { isNumber() }
             jsonPath("$.schoolName") { value("Educação Musical") }
         }
@@ -55,5 +61,54 @@ class ProfileControllerTest : ApiTestBase() {
             status { isOk() }
             jsonPath("$.id") { value(TEACHER.toString()) }
         }
+    }
+
+    @Test
+    fun `a login with two roles gets both, and no active role until it picks one`() {
+        getProfile(OWNER_WHO_TEACHES).andExpect {
+            status { isOk() }
+            jsonPath("$.roles.length()") { value(2) }
+            jsonPath("$.roles[0]") { value("owner") }
+            jsonPath("$.roles[1]") { value("teacher") }
+            jsonPath("$.role") { doesNotExist() }
+            jsonPath("$.schoolName") { value("Educação Musical") }
+        }
+        getProfile(OWNER_WHO_TEACHES, "teacher").andExpect { jsonPath("$.role") { value("teacher") } }
+    }
+
+    @Test
+    fun `a role the login does not hold is not active, so the app asks again`() {
+        getProfile(TEACHER, "owner").andExpect {
+            status { isOk() }
+            jsonPath("$.role") { doesNotExist() }
+            jsonPath("$.roles.length()") { value(1) }
+            jsonPath("$.roles[0]") { value("teacher") }
+        }
+    }
+
+    @Test
+    fun `the administrator of another school gets their own school`() {
+        getProfile(OWNER_B).andExpect {
+            status { isOk() }
+            jsonPath("$.role") { value("owner") }
+            jsonPath("$.schoolName") { value("Escola B") }
+        }
+    }
+
+    @Test
+    fun `a login with no active role gets no role and no school`() {
+        for (user in listOf(ENDED, NO_SCHOOL)) {
+            getProfile(user).andExpect {
+                status { isOk() }
+                jsonPath("$.roles") { isEmpty() }
+                jsonPath("$.role") { doesNotExist() }
+                jsonPath("$.schoolId") { doesNotExist() }
+            }
+        }
+    }
+
+    @Test
+    fun `an unknown role in the header gets 400`() {
+        getProfile(OWNER, "admin").andExpect { status { isBadRequest() } }
     }
 }

@@ -68,11 +68,11 @@ declare
 begin
   assert current_school_id() = v.b, 'the owner of B is in B';
   insert into rooms (name) values ('Sala 1');
-  assert (select count(*) from rooms where lower(name) = 'sala 1') = 2, 'room names are unique per school, not overall';
+  assert (select count(*) from rooms where lower(name) = 'sala 1') = 1, 'room names are unique per school, not overall';
   assert pg_temp.error_of('insert into rooms (name) values (''sala 1 '')') like '%rooms_name_unique%',
     'room names are still unique within a school';
   insert into holidays (date, name) values ('2026-12-25', 'Natal');
-  assert (select count(*) from holidays where date = '2026-12-25') = 2, 'each school marks its own holidays';
+  assert (select count(*) from holidays where date = '2026-12-25') = 1, 'each school marks its own holidays';
 
   insert into instruments (name) values ('Flauta');
   insert into plans (name, classes_per_week, drums_price, standard_price) values ('Mensal', 1, 100, 100);
