@@ -71,7 +71,7 @@ cd apps/api && ./gradlew build                            # API build and tests 
 - Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
 - One branch per issue, from an up-to-date `main`. Reference the issue in commits.
   Branch names are `type/issue-number-short-description-in-english`, with type `feat`, `fix`, `chore`, `docs`,
-  `refactor` or `test` (e.g. `feat/79-create-new-school`). Every PR follows the repository's PR template, written in Brazilian Portuguese.
+  `refactor` or `test` (e.g. `feat/79-create-new-school`). Every PR follows `.github/pull_request_template.md`, written in Brazilian Portuguese.
 - Before pushing: `flutter analyze` clean; test SQL changes against a local PostgreSQL when possible;
   `./gradlew build` in `apps/api/` when the API or the migrations change.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
