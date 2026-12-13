@@ -62,7 +62,12 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
    **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`
    (`EditNameDialog`); this does not change the teacher's row in `teachers`.
-4. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
+4. The password fields can show what was typed (`PasswordField`). **Esqueci a senha** (`ForgotPasswordScreen`) e-mails a
+   reset link to an e-mail login, from the web app only (the web app uses Supabase's implicit flow, so the link works in any
+   browser; the Android app keeps PKCE); when the web app opens with that link, `main.dart` sets `recoveringPassword` and
+   `AuthGate` shows `SetPasswordScreen` (ADR 0043). A phone login is told to ask an administrator for a code
+   (**Gerar código para nova senha**, [edge-functions.md](edge-functions.md)). Setup: [production.md](production.md).
+5. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
    a one-time code by WhatsApp (`InviteCodeDialog`), the teacher types it in `AcceptInviteScreen`, and while the user's
    metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
 

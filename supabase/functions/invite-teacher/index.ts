@@ -35,7 +35,7 @@ function databaseError(error: { code?: string; message: string }): Error {
 }
 
 async function invite(req: Request) {
-  const { teacher_id: teacherId, email: rawEmail } = await req.json().catch(() => ({}));
+  const { teacher_id: teacherId, email: rawEmail, reset } = await req.json().catch(() => ({}));
   const email = String(rawEmail ?? '').trim().toLowerCase();
   if (!Number.isInteger(teacherId) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     throw new UserError('Informe o celular com DDD.');
@@ -92,11 +92,14 @@ async function invite(req: Request) {
     if (error) throw new Error(`metadata: ${error.message}`);
   }
 
-  const { error: linkError } = await asCaller.rpc('link_teacher_login', {
-    p_teacher_id: teacherId,
-    p_email: email,
-  });
-  if (linkError) throw databaseError(linkError);
+  const resetOwnLogin = reset === true && previous?.email === email;
+  if (!resetOwnLogin) {
+    const { error: linkError } = await asCaller.rpc('link_teacher_login', {
+      p_teacher_id: teacherId,
+      p_email: email,
+    });
+    if (linkError) throw databaseError(linkError);
+  }
 
   // Confirmed already. One who used the invite but never created a password gets a recovery code,
   // which leads back to the password screen. One with a password, such as the owner who also teaches, is just linked.
@@ -109,6 +112,14 @@ async function invite(req: Request) {
     if (pending) {
       const { data: recovery, error: recoveryError } = await admin.auth.admin.generateLink({ type: 'recovery', email });
       if (recoveryError) throw new Error(`recovery: ${recoveryError.message}`);
+      code = recovery.properties.email_otp;
+    } else if (resetOwnLogin && email.endsWith(phoneLoginDomain)) {
+      const { data: recovery, error: recoveryError } = await admin.auth.admin.generateLink({ type: 'recovery', email });
+      if (recoveryError) throw new Error(`recovery: ${recoveryError.message}`);
+      const { error } = await admin.auth.admin.updateUserById(recovery.user.id, {
+        user_metadata: { ...recovery.user.user_metadata, needs_password: true },
+      });
+      if (error) throw new Error(`metadata: ${error.message}`);
       code = recovery.properties.email_otp;
     }
   }

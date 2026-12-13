@@ -10,6 +10,21 @@ void main() {
     expect(message, contains('Recebi um convite'));
   });
 
+  test('the new password message has the code and where to type it', () {
+    final message = passwordResetMessage('Ana', '12345678');
+    expect(message, startsWith('Olá, Ana!'));
+    expect(message, contains('nova senha'));
+    expect(message, contains('código: 12345678'));
+    expect(message, contains('Recebi um convite'));
+  });
+
+  testWidgets('a new password code has its own title', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: InviteCodeDialog(name: 'Ana', phone: null, code: '1', reset: true)),
+    ));
+    expect(find.text('Código para nova senha'), findsOneWidget);
+  });
+
   Future<void> pumpDialog(WidgetTester tester, String? phone) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
