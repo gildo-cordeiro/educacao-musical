@@ -10,7 +10,7 @@ class ProfileService(
     private val db: UserDatabase,
     private val repository: ProfileRepository,
 ) {
-    fun me(token: UserToken): Profile = db.asUser(token) { sql ->
+    fun ofCaller(token: UserToken): Profile = db.asUser(token) { sql ->
         repository.findCaller(sql) ?: throw NotFoundException("Seu login não tem um perfil no app.")
     }
 }

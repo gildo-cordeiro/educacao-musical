@@ -58,7 +58,7 @@ jobs:
       - name: Health is open and everything else needs a token
         run: |
           health="$(curl -s http://localhost:8080/actuator/health)"
-          me="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/me)"
-          echo "health: $health, /me without token: $me"
+          profile="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/profile)"
+          echo "health: $health, /profile without token: $profile"
           test "$health" = '{"status":"UP"}'
-          test "$me" = 401
+          test "$profile" = 401

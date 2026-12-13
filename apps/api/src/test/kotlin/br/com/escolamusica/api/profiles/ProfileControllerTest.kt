@@ -7,11 +7,11 @@ import java.util.UUID
 
 class ProfileControllerTest : ApiTestBase() {
 
-    private fun getMe(user: UUID) = mockMvc.get("/me") { header("Authorization", "Bearer ${token(sub = user)}") }
+    private fun getProfile(user: UUID) = mockMvc.get("/profile") { header("Authorization", "Bearer ${token(sub = user)}") }
 
     @Test
     fun `the owner gets their own profile`() {
-        getMe(OWNER).andExpect {
+        getProfile(OWNER).andExpect {
             status { isOk() }
             jsonPath("$.id") { value(OWNER.toString()) }
             jsonPath("$.role") { value("owner") }
@@ -22,7 +22,7 @@ class ProfileControllerTest : ApiTestBase() {
 
     @Test
     fun `a teacher gets their own profile`() {
-        getMe(TEACHER).andExpect {
+        getProfile(TEACHER).andExpect {
             status { isOk() }
             jsonPath("$.id") { value(TEACHER.toString()) }
             jsonPath("$.name") { value("Ana") }
@@ -33,7 +33,7 @@ class ProfileControllerTest : ApiTestBase() {
 
     @Test
     fun `another teacher gets their own profile, not the first teacher's`() {
-        getMe(OTHER_TEACHER).andExpect {
+        getProfile(OTHER_TEACHER).andExpect {
             status { isOk() }
             jsonPath("$.id") { value(OTHER_TEACHER.toString()) }
             jsonPath("$.name") { value("Bia") }
@@ -43,9 +43,17 @@ class ProfileControllerTest : ApiTestBase() {
 
     @Test
     fun `a login without a profile gets 404 with a message`() {
-        getMe(UUID.fromString("00000000-0000-0000-0000-0000000000ff")).andExpect {
+        getProfile(UUID.fromString("00000000-0000-0000-0000-0000000000ff")).andExpect {
             status { isNotFound() }
             jsonPath("$.message") { value("Seu login não tem um perfil no app.") }
+        }
+    }
+
+    @Test
+    fun `the old path still answers, for app versions that call it`() {
+        mockMvc.get("/me") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect {
+            status { isOk() }
+            jsonPath("$.id") { value(TEACHER.toString()) }
         }
     }
 }
