@@ -177,6 +177,14 @@ jobs:
 
       - name: Deploy a new revision with no traffic
         run: |
+          secrets="DATABASE_URL=api-database-url:latest,DATABASE_USER=api-database-user:latest,DATABASE_PASSWORD=api-database-password:latest"
+          for pair in SUPABASE_SECRET_KEY=api-supabase-secret-key JOBS_TOKEN=api-jobs-token; do
+            if gcloud secrets describe "${pair#*=}" > /dev/null 2>&1; then
+              secrets="$secrets,${pair%%=*}=${pair#*=}:latest"
+            else
+              echo "::warning::Secret ${pair#*=} not found: the endpoints that need it answer with an error. See apps/api/docs/deploy.md."
+            fi
+          done
           if gcloud run services describe "$SERVICE" --region "$REGION" > /dev/null 2>&1; then
             traffic=--no-traffic
           else
@@ -192,7 +200,7 @@ jobs:
             --memory 512Mi \
             --cpu 1 \
             --set-env-vars "SUPABASE_URL=$SUPABASE_URL" \
-            --set-secrets "DATABASE_URL=api-database-url:latest,DATABASE_USER=api-database-user:latest,DATABASE_PASSWORD=api-database-password:latest" \
+            --set-secrets "$secrets" \
             --tag candidate \
             $traffic \
             --quiet

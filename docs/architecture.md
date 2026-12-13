@@ -4,15 +4,15 @@
 Phone / browser (Flutter app)  ──HTTPS──>  Supabase
           │                                ├─ Auth (password; owners by e-mail or phone, teachers by phone)
           │                                ├─ PostgreSQL (tables, rules, functions)
-          │                                └─ Edge Functions invite-teacher, push-notifications
+          │                                └─ Edge Functions (invite-teacher, push-notifications: no longer called, ADR 0049)
           └──HTTPS──>  API (apps/api/, Kotlin)  ──pooler──>  Supabase PostgreSQL
                         checks the Supabase token
 ```
 
 Today the app talks directly to Supabase, and the database itself enforces
 who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
-The exceptions need Supabase's secret key and so run in Edge Functions: inviting a teacher
-([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)).
+Inviting a teacher ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)) need
+Supabase's secret key and used to run in Edge Functions; they now run in the API ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
 
 Our own API, in `apps/api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
 Supabase stays the database and the login, the app sends its Supabase token to the API (`apps/mobile/lib/api/`), and the API runs each
@@ -36,7 +36,7 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 | `lib/screens/` | One screen per file (`login_screen.dart`, `home_screen.dart`, `students_screen.dart`, …). Shared screen widgets live here too (e.g. `delete_button.dart`, `school_logo.dart`, the school's logo or a placeholder, the edit screens' *Excluir* action, and `invite_code_dialog.dart`). |
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `apps/api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034), on a shared foundation for tokens, the user transaction, errors and DTOs (ADR 0040): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../apps/api/README.md). |
-| `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
+| `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` (no longer called by the app, ADR 0049; [notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
 | `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. A test in `supabase/tests/migrations/` named after a migration (`0022_schools_test.sql`) starts from the migrations before it, loads data in the old shape, runs that migration and checks the data it moved. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). `school_isolation_test.sql` checks that two schools can't see, change or link each other's rows and the active role cases (ADR 0042); add a case there for a new table or `security definer` function. |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |

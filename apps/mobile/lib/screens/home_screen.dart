@@ -36,7 +36,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<_Session> _session = _load();
   String? _savedName;
-  final _push = WebPush(supabase);
+  final _push = WebPush(api);
 
   Future<_Session> _load() async {
     final userId = supabase.auth.currentUser?.id;

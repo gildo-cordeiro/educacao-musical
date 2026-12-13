@@ -10,6 +10,7 @@ import com.nimbusds.jose.jwk.gen.ECKeyGenerator
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.sun.net.httpserver.HttpServer
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
@@ -35,6 +36,11 @@ abstract class ApiTestBase {
     @Autowired
     lateinit var jdbc: JdbcClient
 
+    @BeforeEach
+    fun connectFakeLogin() {
+        FakeGoTrue.jdbc = jdbc
+    }
+
     companion object {
         val OWNER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
         val TEACHER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000002")
@@ -48,6 +54,8 @@ abstract class ApiTestBase {
         val THIRD_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000e")
         val FOURTH_NEW_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-000000000010")
         val SAME_CNPJ_LOGIN: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000f")
+
+        const val JOBS_TOKEN = "job-secret"
 
         val signingKey: ECKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
         private val jwks: HttpServer = startJwksServer()
@@ -67,6 +75,8 @@ abstract class ApiTestBase {
             registry.add("spring.datasource.username", postgres::getUsername)
             registry.add("spring.datasource.password", postgres::getPassword)
             registry.add("supabase.url") { supabaseUrl }
+            registry.add("supabase.secret-key") { "test-secret" }
+            registry.add("jobs.token") { JOBS_TOKEN }
             registry.add("spring.datasource.hikari.maximum-pool-size") { 1 }
         }
 
@@ -98,6 +108,7 @@ abstract class ApiTestBase {
                     exchange.sendResponseHeaders(200, body.size.toLong())
                     exchange.responseBody.use { it.write(body) }
                 }
+                createContext("/auth/v1/admin", FakeGoTrue::handle)
                 start()
             }
         }

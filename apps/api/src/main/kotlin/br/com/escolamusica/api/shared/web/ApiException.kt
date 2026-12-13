@@ -13,3 +13,5 @@ class ForbiddenException(message: String) : ApiException(HttpStatus.FORBIDDEN, m
 class ConflictException(message: String) : ApiException(HttpStatus.CONFLICT, message)
 
 class BusinessRuleException(message: String) : ApiException(HttpStatus.UNPROCESSABLE_ENTITY, message)
+
+class ServiceUnavailableException(message: String) : ApiException(HttpStatus.SERVICE_UNAVAILABLE, message)

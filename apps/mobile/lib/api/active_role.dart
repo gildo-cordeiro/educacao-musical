@@ -18,12 +18,11 @@ class ActiveRole {
 
   void use(String? role) {
     api.role = role;
-    for (final headers in [supabase.rest.headers, supabase.functions.headers]) {
-      if (role == null) {
-        headers.remove(roleHeader);
-      } else {
-        headers[roleHeader] = role;
-      }
+    final headers = supabase.rest.headers;
+    if (role == null) {
+      headers.remove(roleHeader);
+    } else {
+      headers[roleHeader] = role;
     }
   }
 

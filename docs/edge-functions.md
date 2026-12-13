@@ -1,5 +1,9 @@
 # Edge Functions and teacher invites
 
+**The app no longer calls the two Edge Functions**: since [ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md) the API does both
+(`POST /teachers/{id}/invite` and the push endpoints). They stay deployed, with their SQL functions, only until the new app is in
+production; a follow-up removes them. The steps below also describe what the API does, in its `teachers/` package.
+
 An Edge Function is a small piece of server code that runs on Supabase. This page is about
 [`invite-teacher`](../supabase/functions/invite-teacher/index.ts), which creates a teacher's login and returns an invite code
 that the owner sends by WhatsApp ([ADR 0015](adr/0015-teacher-logins-by-invite.md)). It needs Supabase's secret key,
@@ -12,8 +16,8 @@ The other function, `push-notifications`, sends the owner's daily summary ([noti
    Teachers log in with that phone. Supabase logins need an e-mail, so the app turns the phone into one that is never mailed
    (`5584999990000@tel.invalid`, `apps/mobile/lib/domain/phone.dart`). Gildo's owner login is an e-mail; the school owner's is his phone (ADR 0031),
    so don't invite a teacher with the school owner's phone.
-2. The function checks in the database that the caller is an administrator of the teacher's school, using the role
-   picked in the app (the `X-Role` header, which the function passes on with the caller's token, ADR 0042), and that the
+2. The API checks that the caller is an administrator of the teacher's school, using the role
+   picked in the app (the `X-Role` header, ADR 0042), and that the
    phone isn't another teacher's; then it creates the login, links it to the teacher and returns a one-time code. The list
    shows "Convite pendente".
 3. The app shows **Convite pronto**: **Enviar pelo WhatsApp** opens a chat with the phone on the teacher's form and a ready

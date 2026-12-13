@@ -76,16 +76,14 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     return login == widget.loginEmail ? null : login;
   }
 
-  // The Edge Function creates the login (or reuses an existing one), links it to the teacher and
+  // The API creates the login (or reuses an existing one), links it to the teacher and
   // returns a one-time code for the owner to send; no code when the login already has a password.
   Future<void> _invite(int teacherId, String email, {bool reset = false}) async {
-    final response = await supabase.functions
-        .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email, if (reset) 'reset': true});
-    final data = response.data as Map;
+    final data = await api.postJson('/teachers/$teacherId/invite', {'email': email, if (reset) 'reset': true});
     final code = data['code'] as String?;
     if (!mounted) return;
     if (code == null) {
-      final message = data['phone_changed'] == true
+      final message = data['phoneChanged'] == true
           ? 'Celular atualizado. O professor entra com o novo número e a mesma senha.'
           : 'Esse celular já tinha login no app e foi ligado ao professor.';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));

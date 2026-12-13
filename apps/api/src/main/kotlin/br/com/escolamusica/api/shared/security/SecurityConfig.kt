@@ -2,6 +2,7 @@ package br.com.escolamusica.api.shared.security
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
+import org.springframework.http.HttpMethod
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
@@ -27,6 +28,7 @@ class SecurityConfig {
         http {
             authorizeHttpRequests {
                 authorize("/actuator/health", permitAll)
+                authorize(HttpMethod.POST, "/jobs/daily-summary", permitAll)
                 authorize(anyRequest, authenticated)
             }
             cors { }

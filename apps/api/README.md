@@ -14,7 +14,9 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `POST /schools` | yes, no school needed | Creates a school (`name` and `cnpj`, a valid CNPJ with or without the mask, stored as 14 digits) and makes the caller its administrator ([ADR 0045](../../docs/adr/0045-creating-a-school.md)); 201 with `id` and `name`. 409 if the login already has a role in a school, 400 if the name is blank or the CNPJ is missing or invalid, 409 if another school has the CNPJ. |
 | `GET /school`, `PUT /school` | administrator only (403 for teachers) | The caller's school settings: `name`, `cnpj` (14 digits, required and valid on save, 409 if another school has it), `city`, `phone` (10 or 11 digits with area code), `pixKey` and `defaultPayoutPercentage` (0 to 100, the starting value for new teachers) and `accentColor` (`#RRGGBB`, optional; the app's highlight color, [ADR 0047](../../docs/adr/0047-school-accent-color.md)). The write uses `ServiceDatabase.run` because RLS lets no login update `schools`, and it only touches the caller's own school ([ADR 0045](../../docs/adr/0045-creating-a-school.md)). |
 | `GET /school/logo`, `PUT /school/logo`, `DELETE /school/logo` | read: any role in the school; write and delete: administrator only (403 for teachers) | The school's logo, stored in `schools.logo` (`bytea`) with its `logo_content_type` ([ADR 0046](../../docs/adr/0046-neutral-brand-and-school-logo.md)). `GET` answers the image, or 204 when the school has none; the app reads it with the user's token, so it can't be an `<img>` link. `PUT` takes the image itself as the body (`Content-Type` PNG, JPEG or WebP, checked against the file's first bytes; up to 256 KB; 400 with a message otherwise) and answers 204. Writes use `ServiceDatabase.run`, like `PUT /school`. |
-
+| `POST /teachers/{id}/invite` | administrator only | Creates (or reuses) the login for the teacher's phone, links it to the teacher and answers `code` (one-time, to send by WhatsApp) and `phoneChanged`; body `email` (the `<digits>@tel.invalid` login) and optional `reset`. 404 for a teacher of another school, 409 if the phone is another teacher's login ([ADR 0049](../../docs/adr/0049-invites-and-daily-summary-in-the-api.md)). |
+| `GET /push/public-key`, `PUT /push/subscription`, `DELETE /push/subscription?endpoint=` | any login | The Web Push key the browser subscribes with (created on first use), and saving or removing the caller's browser. |
+| `POST /jobs/daily-summary` | no token; header `X-Job-Token` | Creates the month's missing invoices and sends each school's administrators their money summary. 403 with a wrong token, 503 when the API has no `JOBS_TOKEN`. Called every morning by the **Daily summary** workflow. |
 | `GET /invoices?month=2027-03` | owner | The month's invoices with `status` (`paid`, `overdue`, `due_soon`, `open`, computed from the due date), student, guardian and instrument. |
 | `POST /invoices/generate?month=2027-03` | owner | Creates the month's missing invoices for active enrollments (`created`). Repeatable. |
 | `POST /invoices/{id}/payment` | owner | Records a payment (`paidOn`, `method` pix/cash/card, `cardFee`); 204. 409 if already paid. |
@@ -47,6 +49,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 | `invoices/`, `payouts/` | Monthly fees and teacher payouts ([ADR 0044](../../docs/adr/0044-billing-in-the-api.md)). Teachers get 403 on all of it. The payout itself is created by the `trg_create_payout` trigger when an invoice becomes paid. |
+| `teachers/`, `notifications/` | Teacher invites and Web Push (subscriptions, VAPID keys, the daily summary, `webpush/` with the RFC 8291 encryption). `shared/supabase/AuthAdmin.kt` talks to Supabase's admin API with `SUPABASE_SECRET_KEY`; `shared/jobs/JobGuard.kt` checks `X-Job-Token` against `JOBS_TOKEN`. |
 | `profiles/` | `GET /profile`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
 
 A new area, step by step:
@@ -154,6 +157,9 @@ Set these environment variables, then `./gradlew bootRun` (port 8080):
 | `DATABASE_USER` | `postgres.<project-ref>` |
 | `DATABASE_PASSWORD` | The database password. Never commit it. |
 | `DATABASE_POOL_SIZE` | Optional, default 5. |
+| `SUPABASE_SECRET_KEY` | Optional. The Supabase secret key (`sb_secret_...`); without it `POST /teachers/{id}/invite` answers 503. |
+| `JOBS_TOKEN` | Optional. What `POST /jobs/daily-summary` expects in `X-Job-Token`; without it the endpoint answers 503. |
+| `PUSH_CONTACT` | Optional. The contact address in the Web Push signature; default the web app's address. |
 | `CORS_ALLOWED_ORIGINS` | Optional. Sites whose pages may call the API from the browser, separated by commas; `*` matches any part. Default: the web app (`https://educacao-musical.pages.dev`) and `http://localhost:[*]` (any local port, for `flutter run -d chrome`). |
 
 `prepareThreshold=0` is needed because the transaction-mode pooler can hand each transaction a different server

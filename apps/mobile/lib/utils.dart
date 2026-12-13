@@ -50,13 +50,8 @@ bool isNetworkError(Object error) =>
     error is ClientException || error is TimeoutException || error is AuthRetryableFetchException;
 
 // P0001 is `raise exception` in our own SQL, whose messages are already in Portuguese.
-// The invite-teacher Edge Function answers {error: <Portuguese message>}.
 String friendlyError(Object error) {
   if (isNetworkError(error)) return noConnectionMessage;
-  if (error is FunctionException) {
-    final details = error.details;
-    if (details is Map && details['error'] is String) return details['error'];
-  }
   if (error is ApiException) return _apiMessage(error);
   if (error is AuthWeakPasswordException) return 'Senha fraca: use pelo menos 6 caracteres.';
   if (error is PostgrestException) {

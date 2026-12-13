@@ -146,6 +146,7 @@ In the repository, **Settings > Secrets and variables > Actions > New repository
 | `GCP_PROJECT_ID` | The project ID |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | The first line printed by step 5 |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | The second line printed by step 5 |
+| `API_JOBS_TOKEN` | The daily summary's token, made in step 8 (add it then) |
 
 Then **Actions > Deploy > Run workflow** on `main`, target `api`. The run's summary shows the service URL.
 
@@ -153,6 +154,33 @@ Then **Actions > Deploy > Run workflow** on `main`, target `api`. The run's summ
 
 The API accepts only tokens signed with asymmetric keys (ADR 0033). In the Supabase dashboard,
 **Settings > JWT Keys** must show ES256 or RS256 as the current key. Without it, every request with a token gets 401.
+
+### 8. Secrets for teacher invites and the daily summary
+
+Two more secrets, read by the API when they exist (the deploy warns and goes on without them; the invite then answers 503
+and `POST /jobs/daily-summary` answers 503). Made like the database ones in step 3:
+
+```
+read -rs KEY && printf '%s' "$KEY" | gcloud secrets create api-supabase-secret-key --data-file -
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets create api-jobs-token --data-file -
+gcloud secrets versions access latest --secret api-jobs-token
+
+for s in api-supabase-secret-key api-jobs-token; do
+  gcloud secrets add-iam-policy-binding $s \
+    --member serviceAccount:api-runtime@$PROJECT_ID.iam.gserviceaccount.com --role roles/secretmanager.secretAccessor
+done
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+  --member serviceAccount:api-deploy@$PROJECT_ID.iam.gserviceaccount.com --role roles/secretmanager.viewer
+```
+
+- `api-supabase-secret-key`: the Supabase secret key (**Settings > API Keys > Secret keys**, `sb_secret_...`). It creates
+  and changes teacher logins. It never leaves the API.
+- `api-jobs-token`: a random value that proves a call to `/jobs/*` comes from our scheduler. The `gcloud secrets versions access`
+  line prints it once: add the same value as the GitHub secret `API_JOBS_TOKEN` (step 6's table), which the **Daily summary**
+  workflow sends.
+- `secretmanager.viewer` lets the deploy check which secrets exist.
+
+Then run **API deploy** by hand so a new revision reads them.
 
 ## If Cloud Run stops being a fit
 

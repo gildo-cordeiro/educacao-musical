@@ -41,7 +41,7 @@ Without these two secrets the `web` job fails at the publish step. The first pub
    the address is in the run's summary.
 
 In Supabase, **Esqueci a senha** e-mails a link that opens the web app: set **Site URL** and **Redirect URLs** to this
-address ([production.md](../../../docs/production.md), ADR 0043). Supabase and the `invite-teacher` function accept calls
+address ([production.md](../../../docs/production.md), ADR 0043). Supabase and the API accept calls
 from any site. Sign-up is on, with e-mail confirmation ([edge-functions.md](../../../docs/edge-functions.md#2-sign-up-adr-0045), ADR 0045); a login without a school sees no data.
 
 Our API (`apps/api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.

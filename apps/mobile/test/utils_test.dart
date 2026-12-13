@@ -98,11 +98,6 @@ void main() {
     });
   });
 
-  test('friendlyError shows the message sent by our Edge Function', () {
-    const error = FunctionException(status: 400, details: {'error': 'Informe um e-mail válido.'});
-    expect(friendlyError(error), 'Informe um e-mail válido.');
-  });
-
   test('friendlyError explains a weak password', () {
     final error = AuthWeakPasswordException(message: 'weak', statusCode: '422', reasons: []);
     expect(friendlyError(error), startsWith('Senha fraca'));

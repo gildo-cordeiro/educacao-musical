@@ -17,8 +17,9 @@ notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-d
    permission and saves this phone in the database (`push_subscriptions`). In a Safari tab, the card explains how to add the
    app to the home screen instead, because iPhones only allow notifications there.
 2. The workflow [.github/workflows/daily-summary.yml](../.github/workflows/daily-summary.yml) runs every day at 08:00
-   (GitHub may start it a few minutes late) and calls the Edge Function `push-notifications`.
-3. The function asks the database what to say (`daily_notifications()`, migration 0024) and sends each school's summary
+   (GitHub may start it a few minutes late) and calls the API's `POST /jobs/daily-summary` with the secret `API_JOBS_TOKEN`
+   ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
+3. The API (`apps/api/.../notifications/`) creates the month's missing invoices, works out each school's summary and sends it
    to each saved phone of that school's active administrators. Phones that no longer accept notifications (the app was removed from the home screen,
 for example) are taken off the list.
 
@@ -26,9 +27,10 @@ Signing out removes this phone from the list, so the next person who logs in on 
 
 ## Setup
 
-None beyond merging: the migration and the function are applied by their workflows, and the daily workflow reuses the
-`SUPABASE_ACCESS_TOKEN` secret ([migrations.md](migrations.md)). The keys that sign the notifications are created by the
-function the first time someone taps **Ativar avisos**.
+Once, by Gildo: the API's two secrets and the GitHub secret `API_JOBS_TOKEN`
+([apps/api/docs/deploy.md](../apps/api/docs/deploy.md), step 8). The keys that sign the notifications are created by the
+API the first time someone taps **Ativar avisos** and kept in `push_keys` (the same ones the Edge Function made, so phones already
+subscribed keep working).
 
 ## Trying it
 
@@ -44,11 +46,12 @@ If sending fails that morning, it isn't retried; the next one comes the followin
 
 ## If something fails
 
-- **Daily summary** fails with "Could not read the secret key": the `SUPABASE_ACCESS_TOKEN` can't read API keys.
-  Generate a new token at https://supabase.com/dashboard/account/tokens and replace the secret's value on GitHub.
+- **Daily summary** fails with "Missing the API_JOBS_TOKEN secret": add it (deploy.md, step 8). With 403 the value differs from
+  the API's `api-jobs-token`; with 503 the API has no token yet (run **API deploy** after creating the secret).
 - The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Notare** > allow.
-- "Não foi possível concluir" when tapping **Ativar avisos**: open Supabase > **Edge Functions > push-notifications > Logs**
+- "Não foi possível concluir" when tapping **Ativar avisos**: open **Cloud Run > music-school-api > Logs**
   and copy the latest error into the chat.
 - "Este navegador não deixou ativar os avisos" or another error that isn't in the function's Logs: the problem was on the
   phone. Close the app (swipe it away), open it again from the icon and retry; if it repeats, send the message in the chat.
+- A phone saved before this change keeps working: the notification is encrypted the same way, only the sender changed.
 - If the summary stops arriving, check **Actions > Daily summary**: each morning should have a green run.

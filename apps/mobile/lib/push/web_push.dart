@@ -1,13 +1,12 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
+import '../api/api_client.dart';
 import '../domain/push_prompt.dart';
 import 'browser_push_stub.dart' if (dart.library.js_interop) 'browser_push_web.dart';
 
 /// Web Push for the app opened in a browser, such as the owner's iPhone (ADR 0030).
 /// On Android the app has no Web Push, and [prompt] is always [PushPrompt.hidden].
 class WebPush {
-  WebPush(this._client);
-  final SupabaseClient _client;
+  WebPush(this._api);
+  final ApiClient _api;
   final _browser = BrowserPush();
 
   Future<PushPrompt> prompt() async {
@@ -24,26 +23,23 @@ class WebPush {
   /// Returns false when the user said no.
   Future<bool> enable() async {
     if (!await _browser.requestPermission()) return false;
-    final response = await _client.functions.invoke('push-notifications', body: {'action': 'public-key'});
-    final key = (response.data as Map)['public_key'] as String;
+    final body = await _api.getJson('/push/public-key');
+    final key = body['publicKey'] as String;
     await _save(await _browser.subscribe(key));
     return true;
   }
 
-  Future<void> _save(BrowserSubscription s) => _client.rpc('save_push_subscription', params: {
-        'p_endpoint': s.endpoint,
-        'p_p256dh': s.p256dh,
-        'p_auth': s.auth,
-      });
+  Future<void> _save(BrowserSubscription s) =>
+      _api.putJson('/push/subscription', {'endpoint': s.endpoint, 'p256dh': s.p256dh, 'auth': s.auth});
 
   /// On sign-out, so the next login on this phone doesn't get the previous one's notifications.
   Future<void> disable() async {
     if (!_browser.pushApi) return;
     final s = await _browser.subscription();
     if (s == null) return;
-    // Browser first: offline, the row stays, but the push service refuses the next send and the function drops it.
+    // Browser first: offline, the row stays, but the push service refuses the next send and the API drops it.
     await _browser.unsubscribe();
-    await _client.rpc('delete_push_subscription', params: {'p_endpoint': s.endpoint});
+    await _api.deleteJson('/push/subscription?endpoint=${Uri.encodeQueryComponent(s.endpoint)}');
   }
 }
 

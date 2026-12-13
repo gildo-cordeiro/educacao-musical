@@ -1,6 +1,6 @@
 # 0015. Teacher logins are created by an invite code from an Edge Function
 
-- Status: Proposed
+- Status: Accepted, partly superseded by [ADR 0049](0049-invites-and-daily-summary-in-the-api.md)
 - Date: 2026-12-06
 
 ## Context
