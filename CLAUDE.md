@@ -31,9 +31,9 @@ cd apps/api && ./gradlew build                            # API build and tests 
   If a run fails, or its one-time setup isn't done yet, point Gildo to `docs/migrations.md`.
 - Never tell Gildo to run a migration by hand in the Supabase SQL Editor (the read-only check script
   in `docs/migrations.md` is fine).
-- Edge Functions (`supabase/functions/`) are deployed by another Action on merge into `main` (ADR 0015, `docs/edge-functions.md`).
-  They hold the secret key: keep authorization in SQL functions called with the caller's token
-  (`push-notifications` also accepts the secret key itself, from the daily-summary workflow; ADR 0030, `docs/notifications.md`).
+- Edge Functions (`supabase/functions/`) are deployed by the Deploy workflow on merge into `main` (ADR 0015, `docs/edge-functions.md`).
+  `invite-teacher` and `push-notifications` are no longer called: the API does both (ADR 0049) and they stay only until a follow-up removes them.
+  The Supabase secret key lives in the API (Secret Manager), never in the app.
 
 ## Conventions
 
