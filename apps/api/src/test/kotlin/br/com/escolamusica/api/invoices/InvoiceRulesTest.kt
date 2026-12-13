@@ -1,10 +1,17 @@
 package br.com.escolamusica.api.invoices
 
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.test.assertEquals
 
 class InvoiceRulesTest {
+
+    @Test
+    fun `the school keeps the amount minus the card fee and the teacher payout`() {
+        assertEquals(0, BigDecimal("96.50").compareTo(InvoiceRules.schoolNet(BigDecimal("200"), BigDecimal("3.50"), BigDecimal("100"))))
+        assertEquals(0, BigDecimal("150").compareTo(InvoiceRules.schoolNet(BigDecimal("150"), BigDecimal.ZERO, null)))
+    }
 
     private val march = LocalDate.of(2027, 3, 1)
 

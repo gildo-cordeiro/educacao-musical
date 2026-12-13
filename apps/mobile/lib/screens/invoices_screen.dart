@@ -237,12 +237,16 @@ class _TotalsCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          total('Previsto', totals.expected, theme.colorScheme.onSurface),
-          const SizedBox(width: 8),
-          total('Recebido', totals.received, theme.colorScheme.primary),
-          const SizedBox(width: 8),
-          total('Pendente', totals.pending, theme.colorScheme.error),
+        child: Column(children: [
+          Row(children: [
+            total('Previsto', totals.expected, theme.colorScheme.onSurface),
+            const SizedBox(width: 8),
+            total('Recebido', totals.received, theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            total('Pendente', totals.pending, theme.colorScheme.error),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [total('Fica para a escola', totals.schoolNet, theme.colorScheme.primary)]),
         ]),
       ),
     );

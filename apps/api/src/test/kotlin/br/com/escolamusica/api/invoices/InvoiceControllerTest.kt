@@ -77,6 +77,7 @@ class InvoiceControllerTest : ApiTestBase() {
             jsonPath("$.invoices[?(@.id == $invoice)].status") { value("paid") }
             jsonPath("$.invoices[?(@.id == $invoice)].paymentMethod") { value("card") }
             jsonPath("$.invoices[?(@.id == $invoice)].cardFee") { value(3.5) }
+            jsonPath("$.invoices[?(@.id == $invoice)].schoolNet") { value(96.5) }
         }
         pay(OWNER, invoice, """{"paidOn":"$today","method":"pix"}""").andExpect {
             status { isConflict() }

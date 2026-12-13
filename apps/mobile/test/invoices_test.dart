@@ -16,6 +16,15 @@ void main() {
     expect(totals.pending, 300.5);
   });
 
+  test('monthTotals: schoolNet adds only what paid invoices leave for the school', () {
+    final totals = monthTotals([
+      invoice('Ana', 'paid', amount: 200, schoolNet: 96.5),
+      invoice('Bia', 'paid', amount: 100, schoolNet: 50),
+      invoice('Caio', 'open', amount: 100),
+    ]);
+    expect(totals.schoolNet, 146.5);
+  });
+
   test('filterInvoices by status and accent-insensitive name, unpaid first by due date', () {
     final list = [
       invoice('João', 'paid', due: '2027-03-01'),
@@ -63,6 +72,11 @@ void main() {
     expect(paymentSummary(invoice('Ana', 'paid')), 'Paga em 05/03/2027 · Pix');
     expect(paymentSummary(invoice('Ana', 'paid', paymentMethod: 'card', cardFee: 3.5)),
         'Paga em 05/03/2027 · Cartão (taxa ${formatCurrency(3.5)})');
+  });
+
+  test('paymentSummary shows what is left for the school when the API sends it', () {
+    expect(paymentSummary(invoice('Ana', 'paid', schoolNet: 75)),
+        'Paga em 05/03/2027 · Pix · Escola fica com ${formatCurrency(75)}');
   });
 
   test('cardFeeError accepts empty or a fee below the amount', () {
