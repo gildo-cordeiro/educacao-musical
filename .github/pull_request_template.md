@@ -1,5 +1,9 @@
 Resolve #
 
+## Modelo do Claude
+
+Modelo usado no desenvolvimento (ex.: Claude Sonnet 5.5). Apague se não houve uso do Claude.
+
 ## O que muda
 
 -
