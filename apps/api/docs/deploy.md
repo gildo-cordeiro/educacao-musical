@@ -5,8 +5,8 @@ The API (`apps/api/`) runs on Google Cloud Run in São Paulo (`southamerica-east
 | What | Value |
 |------|-------|
 | Service | `music-school-api` |
-| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run. The app's copy is in `apps/mobile/config.example.json`, `android-apk.yml` and `web-app.yml`; if the address changes (e.g. a new project), update all three. |
-| Deploys | [.github/workflows/api-deploy.yml](../../../.github/workflows/api-deploy.yml), on every merge into `main` that changes `apps/api/` (but not only its README or `docs/`) or the deploy workflow, or by hand: **Actions > API deploy > Run workflow** |
+| URL | Shown by **Cloud Run > music-school-api** and in the summary of each deploy run. The app's copy is in `apps/mobile/config.example.json`, `android-apk.yml` and `deploy.yml`; if the address changes (e.g. a new project), update all three. |
+| Deploys | The `api` job of [.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml), on every merge into `main` that changes `apps/api/` (but not only its README or `docs/`) or the deploy workflow, after the migrations of the same merge, or by hand: **Actions > Deploy > Run workflow**, target `api` |
 | Image | Native (GraalVM), built from [Dockerfile](../Dockerfile), kept in Artifact Registry under the commit's SHA |
 | Scale | 0 to 2 instances, 512 MiB, 1 CPU. With no requests nothing runs. |
 
@@ -147,7 +147,7 @@ In the repository, **Settings > Secrets and variables > Actions > New repository
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | The first line printed by step 5 |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | The second line printed by step 5 |
 
-Then **Actions > API deploy > Run workflow** on `main`. The run's summary shows the service URL.
+Then **Actions > Deploy > Run workflow** on `main`, target `api`. The run's summary shows the service URL.
 
 ### 7. Before the app uses it
 

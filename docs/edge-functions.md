@@ -44,14 +44,13 @@ A teacher who already logs in with a real e-mail (made in the dashboard before t
 
 ## How it reaches Supabase
 
-The workflow [.github/workflows/supabase-functions.yml](../.github/workflows/supabase-functions.yml) deploys every function in
-`supabase/functions/` when a change to that folder is merged into `main`, after `deno lint` and `deno check` pass.
-On pull requests, and when started by hand from another branch, it only runs the checks. You can also start it by hand:
-**Actions > Supabase Edge Functions > Run workflow**.
+The `functions` job of [.github/workflows/deploy.yml](../.github/workflows/deploy.yml) deploys every function in
+`supabase/functions/` when a change to that folder is merged into `main`. [.github/workflows/supabase-functions.yml](../.github/workflows/supabase-functions.yml)
+runs `deno lint` and `deno check` on pull requests. You can also start the deploy by hand:
+**Actions > Deploy > Run workflow**, target `functions`.
 Per-function settings, such as `verify_jwt`, are in `supabase/config.toml`; a change to that file alone doesn't start
 the workflow, so run it by hand afterwards.
-It runs separately from the migrations workflow, so on the merge that adds both, the function can go live a minute
-before its migration and fail in the meantime; just wait for both runs to finish.
+The job waits for the migrations of the same merge, so a function never goes live before the migration it needs.
 
 ## One-time setup
 

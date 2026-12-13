@@ -6,10 +6,11 @@ like an installed app, with the school's logo. The decision is in [ADR 0029](../
 
 ## How it works
 
-The workflow [.github/workflows/web-app.yml](../../../.github/workflows/web-app.yml) runs when a change to the app
+The `web` job of [.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml) runs when a change to the app
 (`apps/mobile/` code: `lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL,
-publishable key and API address (`API_URL`) as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes;
-a newer merge cancels an older run. It can also be started by hand: **Actions > Web app > Run workflow** (on `main`).
+publishable key and API address (`API_URL`) as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes.
+It waits for the migrations of the same merge ([ADR 0048](../../../docs/adr/0048-deploys-in-one-ordered-workflow.md)).
+It can also be started by hand: **Actions > Deploy > Run workflow** (on `main`), target `web`.
 
 The address is `https://educacao-musical.pages.dev`. If Cloudflare already had a site with that name, it adds a few letters to
 the end: the run's summary and Cloudflare (**Workers & Pages > educacao-musical**) show the real address.
@@ -18,8 +19,7 @@ GitHub Pages wasn't used because the repository is private, and GitHub Pages for
 
 ## One-time setup
 
-Until these two secrets exist, the workflow skips publishing and shows a yellow warning on the run's page in **Actions**; nothing fails.
-Steps 1 to 4 can be done before or after this change is merged: if the secrets exist when it is merged, the site is published by itself.
+Without these two secrets the `web` job fails at the publish step. The first publish creates the Cloudflare Pages project by itself.
 
 1. Create a free account at https://dash.cloudflare.com/sign-up and confirm the e-mail. No domain or card is needed.
 2. **Account ID**: after logging in, the browser's address starts with `https://dash.cloudflare.com/` followed by a
@@ -37,7 +37,7 @@ Steps 1 to 4 can be done before or after this change is merged: if the secrets e
    - `CLOUDFLARE_ACCOUNT_ID`: the code from step 2.
 
    The `SUPABASE_PUBLISHABLE_KEY` secret from the APK ([android-apk.md](android-apk.md)) is reused.
-5. If the secrets were added after the merge: **Actions > Web app > Run workflow**, branch `main`. When it is green,
+5. If the secrets were added after the merge: **Actions > Deploy > Run workflow**, branch `main`, target `web`. When it is green,
    the address is in the run's summary.
 
 In Supabase, **Esqueci a senha** e-mails a link that opens the web app: set **Site URL** and **Redirect URLs** to this
