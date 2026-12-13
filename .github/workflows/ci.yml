@@ -5,12 +5,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'lib/**'
-      - 'test/**'
-      - 'assets/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'analysis_options.yaml'
+      - 'apps/mobile/lib/**'
+      - 'apps/mobile/test/**'
+      - 'apps/mobile/assets/**'
+      - 'apps/mobile/pubspec.yaml'
+      - 'apps/mobile/pubspec.lock'
+      - 'apps/mobile/analysis_options.yaml'
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - '.github/workflows/ci.yml'
@@ -27,6 +27,9 @@ jobs:
   flutter:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

@@ -6,27 +6,28 @@ The app's screens are in Brazilian Portuguese.
 
 ## Quick start
 
-1. Set up Supabase: [docs/how-to-run.md](docs/how-to-run.md#1-supabase).
-2. Copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key (`API_URL` already points to the published API).
+1. Set up Supabase: [apps/mobile/docs/how-to-run.md](apps/mobile/docs/how-to-run.md#1-supabase).
+2. In `apps/mobile/`, copy `config.example.json` to `config.json` and fill in your Supabase URL and publishable key (`API_URL` already points to the published API).
 3. Run:
 
    ```
+   cd apps/mobile
    flutter pub get
    flutter run -d chrome --dart-define-from-file=config.json
    ```
 
 ## Documentation
 
-- [How to run](docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, tests (app, database, API), common problems.
+- [How to run](apps/mobile/docs/how-to-run.md): Supabase setup, running on Chrome or on a phone over USB, tests (app, database, API), common problems.
 - [Architecture](docs/architecture.md): folders, how login works, database rules.
 - [Workflow](docs/workflow.md): branches, reviewing before a pull request, git cheat sheet.
 - [Database migrations](docs/migrations.md): how migrations reach Supabase, GitHub secrets, adding a migration.
-- [Android APK](docs/android-apk.md): the APK built by GitHub Actions, the signing key, downloading and installing it on a phone.
-- [Web app (iPhone)](docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
+- [Android APK](apps/mobile/docs/android-apk.md): the APK built by GitHub Actions, the signing key, downloading and installing it on a phone.
+- [Web app (iPhone)](apps/mobile/docs/web-app.md): the web version published to Cloudflare Pages, one-time setup, adding it to an iPhone's home screen.
 - [Notifications](docs/notifications.md): the owner's daily money summary on the phone, trying it, what to do if it stops.
 - [Production](docs/production.md): the Supabase project, owner login, free plan limits, weekly backups.
-- [API deploy](docs/api-deploy.md): the API on Google Cloud Run, one-time Google Cloud setup, deploys and rollback.
-- [API](api/README.md): our own server in `api/` (Kotlin, Spring Boot), its endpoints, running its tests and running it against Supabase.
+- [API deploy](apps/api/docs/deploy.md): the API on Google Cloud Run, one-time Google Cloud setup, deploys and rollback.
+- [API](apps/api/README.md): our own server in `apps/api/` (Kotlin, Spring Boot), its endpoints, running its tests and running it against Supabase.
 - [Edge Functions and teacher invites](docs/edge-functions.md): inviting a teacher with a code sent by WhatsApp, deploying functions, one-time setup.
 - Architecture Decision Records (why things are the way they are; new ones start from [the template](docs/adr/template.md)):
   - [0001 Record architecture decisions](docs/adr/0001-record-architecture-decisions.md)
@@ -64,6 +65,7 @@ The app's screens are in Brazilian Portuguese.
   - [0035 Authorization moves to the API; RLS policies are dropped at the end of the migration](docs/adr/0035-authorization-in-the-api.md)
   - [0036 The API runs on Google Cloud Run in São Paulo, as a native image](docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)
   - [0037 The API's error messages are shown to users as they come](docs/adr/0037-api-error-messages-shown-to-users.md)
+  - [0038 Each application lives in `apps/`, with its own docs](docs/adr/0038-applications-in-apps-folder.md)
 
 ## Glossary
 
@@ -79,7 +81,7 @@ The app's screens are in Brazilian Portuguese.
 | Supabase | Hosted PostgreSQL database plus login, used as the app's backend. |
 | RLS (Row Level Security) | Database rules that decide which rows each logged-in user can see or change. |
 | Migration | A SQL file in `supabase/migrations/` that creates or changes the database. |
-| Web Push / service worker | How a browser receives notifications: `web/sw.js` is the small script that shows them, even with the app closed. VAPID keys sign each notification (ADR 0030). |
+| Web Push / service worker | How a browser receives notifications: `apps/mobile/web/sw.js` is the small script that shows them, even with the app closed. VAPID keys sign each notification (ADR 0030). |
 | Edge Function | Small server code that runs on Supabase (`supabase/functions/`), for what the app can't do itself, such as inviting a teacher or sending notifications. |
 | Owner / Teacher | The two user roles (dono / professor in the app). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |

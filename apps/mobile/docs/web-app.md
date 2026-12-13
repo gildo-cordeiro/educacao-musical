@@ -2,12 +2,12 @@
 
 The school's owner uses an iPhone, and the Android APK doesn't install there. The same Flutter app is also built for the web
 and published as a site. On the iPhone, Safari's **Adicionar à Tela de Início** turns it into an icon that opens full screen,
-like an installed app, with the school's logo. The decision is in [ADR 0029](adr/0029-web-app-on-cloudflare-pages.md).
+like an installed app, with the school's logo. The decision is in [ADR 0029](../../../docs/adr/0029-web-app-on-cloudflare-pages.md).
 
 ## How it works
 
-The workflow [.github/workflows/web-app.yml](../.github/workflows/web-app.yml) runs when a change to the app
-(`lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL,
+The workflow [.github/workflows/web-app.yml](../../../.github/workflows/web-app.yml) runs when a change to the app
+(`apps/mobile/` code: `lib/`, `web/`, `assets/`, `pubspec.*`) is merged into `main`. It builds the web version with the same Supabase URL,
 publishable key and API address (`API_URL`) as the APK and uploads it to **Cloudflare Pages**, a free static host. A run takes about 5 minutes;
 a newer merge cancels an older run. It can also be started by hand: **Actions > Web app > Run workflow** (on `main`).
 
@@ -42,11 +42,11 @@ Steps 1 to 4 can be done before or after this change is merged: if the secrets e
 
 Nothing changes in Supabase. Logins use password or a typed code, never a link, so no redirect URL is needed, and Supabase
 and the `invite-teacher` function accept calls from any site. Keep **Allow new users to sign up** turned off
-([edge-functions.md](edge-functions.md#2-turn-off-public-sign-up-important)): the login page is now public.
+([edge-functions.md](../../../docs/edge-functions.md#2-turn-off-public-sign-up-important)): the login page is now public.
 
-Our API (`api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.
+Our API (`apps/api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.
 If the real address is different (see above), add it to the default of `cors.allowed-origins` in
-`api/src/main/resources/application.yml` and merge. Setting `CORS_ALLOWED_ORIGINS` by hand in Cloud Run doesn't last: each
+`apps/api/src/main/resources/application.yml` and merge. Setting `CORS_ALLOWED_ORIGINS` by hand in Cloud Run doesn't last: each
 deploy sets the service's environment variables again.
 
 ## Installing on the iPhone
@@ -67,4 +67,4 @@ remove the icon and add it again from Safari.
 
 - WhatsApp buttons open WhatsApp, sometimes through a Safari page first.
 - Being a site, it needs internet to open (the Android app needs it too, to reach Supabase).
-- Notifications work only here, not in the APK yet: the owner's daily money summary ([notifications.md](notifications.md)).
+- Notifications work only here, not in the APK yet: the owner's daily money summary ([notifications.md](../../../docs/notifications.md)).

@@ -22,7 +22,7 @@ The repository is private, so every run spends GitHub Actions minutes from a lim
   out of the repo as a GitHub secret (ADR 0006).
 - Until #22, the release build is signed with the build machine's debug key.
 
-How to set it up and install: [docs/android-apk.md](../android-apk.md).
+How to set it up and install: [apps/mobile/docs/android-apk.md](../../apps/mobile/docs/android-apk.md).
 
 ## Consequences
 

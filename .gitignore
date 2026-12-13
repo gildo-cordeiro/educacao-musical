@@ -22,22 +22,22 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
-/coverage/
+/apps/mobile/build/
+/apps/mobile/coverage/
 
 app.*.symbols
 
 app.*.map.json
 
-/android/app/debug
-/android/app/profile
-/android/app/release
+/apps/mobile/android/app/debug
+/apps/mobile/android/app/profile
+/apps/mobile/android/app/release
 
 .widget_preview/
 
 config.json
 supabase/.temp/
 
-# Release signing key (docs/android-apk.md): never commit it.
+# Release signing key (apps/mobile/docs/android-apk.md): never commit it.
 *.jks
 *.keystore

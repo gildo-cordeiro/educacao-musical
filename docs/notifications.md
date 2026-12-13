@@ -8,7 +8,7 @@ Every morning at 8:00 (Brasília), the owner gets a notification on the phone wi
 > Repasses a pagar: 3 (R$ 225,00)
 
 Days with nothing due, overdue or to pay send nothing. It works in the web app opened from the iPhone's home screen
-icon (iOS 16.4 or newer; [web-app.md](web-app.md)), and in Chrome on a computer or Android. The Android APK has no
+icon (iOS 16.4 or newer; [apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md)), and in Chrome on a computer or Android. The Android APK has no
 notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-daily-summary.md).
 
 ## How it works

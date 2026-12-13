@@ -1,8 +1,8 @@
 # Android APK from GitHub Actions
 
 GitHub Actions builds the Android app, so no computer needs to run Gradle.
-The workflow is [.github/workflows/android-apk.yml](../.github/workflows/android-apk.yml)
-and the decision is in [ADR 0014](adr/0014-apk-built-by-github-actions.md).
+The workflow is [.github/workflows/android-apk.yml](../../../.github/workflows/android-apk.yml)
+and the decision is in [ADR 0014](../../../docs/adr/0014-apk-built-by-github-actions.md).
 
 ## How it works
 
@@ -11,7 +11,7 @@ The workflow runs only when started by hand, to save GitHub Actions minutes:
 
 1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
 2. `flutter build apk --release`, signed with the school's key if its secrets exist
-   ([below](#one-time-setup-the-signing-key)), with the Supabase URL, the publishable key and the API's address written to `config.json` and passed with
+   ([below](#one-time-setup-the-signing-key)), with the Supabase URL, the publishable key and the API's address written to `apps/mobile/config.json` and passed with
    `--dart-define-from-file`, as when running locally.
 3. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
    (e.g. `escola-musica-main-1a2b3c4.apk`).
@@ -73,7 +73,7 @@ to the real one.
 ## One-time setup: the signing key
 
 Android only installs an update if it is signed with the same key as the installed app
-([ADR 0027](adr/0027-release-apk-signed-with-a-kept-key.md)). The key is a file (a *keystore*) plus a password.
+([ADR 0027](../../../docs/adr/0027-release-apk-signed-with-a-kept-key.md)). The key is a file (a *keystore*) plus a password.
 It lives in two places: in GitHub secrets, where the workflow uses it, and in a backup that you keep.
 It is never committed (`*.jks` is in `.gitignore`).
 

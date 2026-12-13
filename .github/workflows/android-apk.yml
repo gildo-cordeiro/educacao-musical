@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 30
     env:
       ANDROID_KEY_ALIAS: escola-musica
+    defaults:
+      run:
+        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +47,7 @@ jobs:
           API_URL: https://music-school-api-330427851494.southamerica-east1.run.app
         run: |
           if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Missing the SUPABASE_PUBLISHABLE_KEY secret. See docs/android-apk.md." >&2
+            echo "::error::Missing the SUPABASE_PUBLISHABLE_KEY secret. See apps/mobile/docs/android-apk.md." >&2
             exit 1
           fi
           jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" --arg api "$API_URL" \
@@ -58,14 +61,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            echo "::warning::No signing key secrets: this APK is signed with a temporary debug key. See docs/android-apk.md."
+            echo "::warning::No signing key secrets: this APK is signed with a temporary debug key. See apps/mobile/docs/android-apk.md."
             echo "Signed with a temporary debug key (no signing key secrets)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           path="$RUNNER_TEMP/release.jks"
           printf %s "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$path"
           if ! keytool -list -keystore "$path" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null; then
-            echo "::error::The signing key secrets don't open a key named $ANDROID_KEY_ALIAS. See docs/android-apk.md." >&2
+            echo "::error::The signing key secrets don't open a key named $ANDROID_KEY_ALIAS. See apps/mobile/docs/android-apk.md." >&2
             exit 1
           fi
           echo "path=$path" >> "$GITHUB_OUTPUT"
@@ -87,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
-          path: ${{ steps.apk.outputs.name }}
+          path: apps/mobile/${{ steps.apk.outputs.name }}
           retention-days: 14
 
   release:

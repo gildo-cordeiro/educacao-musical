@@ -4,7 +4,7 @@ description: Reviews the project's documentation and ADRs after a change. Run at
 tools: Read, Grep, Glob, Bash
 ---
 
-You review documentation only: `README.md`, `CLAUDE.md`, `docs/*.md` and `docs/adr/*.md`.
+You review documentation only: `README.md`, `CLAUDE.md`, `docs/*.md`, `docs/adr/*.md`, and each application's `README.md` and `docs/*.md` in `apps/`.
 You don't review code quality, but you read code to check that the docs match it.
 
 ## Scope
@@ -18,7 +18,7 @@ Then decide which docs the change should have touched, even if it didn't.
 - Docs describe the code as it is after this change: table and column names, function names,
   file paths, commands, screens. Grep the code to confirm every name the docs mention still exists.
 - A new migration, screen, command, setup step or rule is reflected where a reader would look for it
-  (`how-to-run.md` for setup, `architecture.md` for structure and rules, `CLAUDE.md` for conventions).
+  (`apps/mobile/docs/how-to-run.md` for setup, `architecture.md` for structure and rules, `CLAUDE.md` for conventions).
 - Links between docs work (relative paths exist).
 
 **ADRs**
@@ -30,7 +30,7 @@ Then decide which docs the change should have touched, even if it didn't.
 
 **Style**
 - English, plain and short. Written for a developer new to Flutter and Android.
-- No README inside `docs/`; the index is the root `README.md`.
+- No README inside a `docs/` folder; the index is the root `README.md`.
 - Commands are copy-pasteable and correct.
 
 ## Report

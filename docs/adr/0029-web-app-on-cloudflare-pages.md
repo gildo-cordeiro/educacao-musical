@@ -24,7 +24,7 @@ The repository is private, so GitHub Pages would need a paid GitHub plan.
   CanvasKit is served by the site itself instead of Google's CDN.
 - Without the Cloudflare secrets, the workflow skips publishing with a warning, so merges don't fail before setup.
 
-Setup and installing on the phone: [docs/web-app.md](../web-app.md).
+Setup and installing on the phone: [apps/mobile/docs/web-app.md](../../apps/mobile/docs/web-app.md).
 
 ## Consequences
 

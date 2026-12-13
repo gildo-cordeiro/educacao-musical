@@ -4,7 +4,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'api/**'
+      - 'apps/api/**'
+      - '!apps/api/README.md'
+      - '!apps/api/docs/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/auth_stub.sql'
       - '.github/workflows/api.yml'
@@ -23,7 +25,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: api
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -38,7 +40,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t music-school-api:check api
+      - run: docker build -t music-school-api:check apps/api
       - name: Start the image
         run: |
           docker run -d --name api -p 8080:8080 \
