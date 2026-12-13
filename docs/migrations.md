@@ -69,6 +69,8 @@ If the run is red, open the failed step, copy the error and ask in the chat. The
 undone; the ones before it stay applied.
 If `0020_school_owner_login.sql` fails with "Login of the school owner ... not found", create his login first
 ([production.md](production.md#before-the-school-starts-using-it)), then run the workflow again by hand.
+If `0025_gildo_teaches_with_email_login.sql` fails with "Professor ligado ao login de celular ... não encontrado", no teacher
+is linked to the login `5584991044155@tel.invalid`, or Gildo's e-mail login is missing. Don't change it by hand; ask in the chat.
 
 ## Adding a migration
 
