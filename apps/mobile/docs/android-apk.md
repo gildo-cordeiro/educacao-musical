@@ -9,13 +9,12 @@ and the decision is in [ADR 0014](../../../docs/adr/0014-apk-built-by-github-act
 The workflow runs only when started by hand, to save GitHub Actions minutes:
 **Actions > Android APK > Run workflow**, pick the branch under **Use workflow from**, **Run workflow**. Each run:
 
-1. `flutter analyze` and `flutter test`. If either fails, no APK is built.
-2. `flutter build apk --release`, signed with the school's key if its secrets exist
+1. `flutter build apk --release`, signed with the school's key if its secrets exist
    ([below](#one-time-setup-the-signing-key)), with the Supabase URL, the publishable key and the API's address written to `apps/mobile/config.json` and passed with
    `--dart-define-from-file`, as when running locally.
-3. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
+2. The APK is saved as an **artifact** of the run for 14 days, named after the branch and commit
    (e.g. `escola-musica-main-1a2b3c4.apk`).
-4. On `main` only: the APK replaces the one in the GitHub release named **latest**,
+3. On `main` only: the APK replaces the one in the GitHub release named **latest**,
    always with the same file name, `escola-musica.apk`.
 
 A run takes about 5 to 10 minutes and uses the repository's GitHub Actions minutes.

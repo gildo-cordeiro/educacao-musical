@@ -1,24 +1,25 @@
 # Database migrations
 
 Migrations (the numbered files in `supabase/migrations/`) are applied to Supabase by GitHub Actions,
-not by hand. The workflow is [.github/workflows/supabase-migrations.yml](../.github/workflows/supabase-migrations.yml)
-and the decision is in [ADR 0013](adr/0013-migrations-applied-by-github-actions.md).
+not by hand. They run in the `database-tests` and `migrations` jobs of [.github/workflows/deploy.yml](../.github/workflows/deploy.yml),
+which runs them before anything else it deploys ([ADR 0048](adr/0048-deploys-in-one-ordered-workflow.md)).
+The decision to apply them from GitHub Actions is in [ADR 0013](adr/0013-migrations-applied-by-github-actions.md).
 
 ## How it works
 
-Every merge into `main` that changes `supabase/migrations/` starts the workflow:
+Every merge into `main` that changes `supabase/migrations/` (or the database tests) starts the workflow:
 
-1. **test**: runs the database tests (`supabase/tests/run.sh`) on a throwaway PostgreSQL.
+1. **database-tests**: runs the database tests (`supabase/tests/run.sh`) on a throwaway PostgreSQL.
    If they fail, nothing touches Supabase.
-2. **deploy**: the Supabase CLI connects to the project and runs `supabase db push`,
+2. **migrations**: the Supabase CLI connects to the project and runs `supabase db push`,
    which applies only the migrations not applied yet. Supabase keeps the list of applied ones
    in the table `supabase_migrations.schema_migrations`.
 
 Each migration runs in a transaction: if one fails, its changes are undone and the later ones are not run.
 The run shows up red in the repository's **Actions** tab, and GitHub e-mails whoever merged (if notifications are on).
 
-You can also start it by hand: **Actions > Supabase migrations > Run workflow** (from `main` only;
-runs from other branches only test).
+The Edge Functions, the API and the web app of the same merge start only after this finishes, and not at all if it fails.
+You can also start it by hand: **Actions > Deploy > Run workflow**, target `migrations` (from `main` only).
 
 ## One-time setup
 

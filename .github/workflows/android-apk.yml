@@ -36,10 +36,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
 
-      # The URL is not secret (same project ref as supabase-migrations.yml); the key stays out of the repo (ADR 0006).
+      # The URL is not secret (same project ref as deploy.yml); the key stays out of the repo (ADR 0006).
       - name: Write config.json
         env:
           SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co

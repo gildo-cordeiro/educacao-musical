@@ -120,12 +120,12 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 - The native image is only started, never sent a real token, in the checks: a problem on the token path shows on the first request with one.
 - `server.port` reads `PORT` because Cloud Run says which port to listen on through it.
 
-**Deploy (`.github/workflows/api-deploy.yml`)**
-- The `secrets` job only decides whether to deploy, like `web-app.yml`: without the Google Cloud secrets, or off `main`, the deploy is skipped with a warning instead of failing.
+**Deploy (the `api` job of `.github/workflows/deploy.yml`)**
+- It waits for the migrations of the same merge, and doesn't run if they fail (ADR 0048).
 - Deploys don't cancel each other (`cancel-in-progress: false`), so a deploy is never stopped halfway.
 - The new revision gets no traffic until its checks pass at its `candidate` tag address; `--to-latest` then also undoes an earlier rollback. The first deploy creates the service, where `--no-traffic` isn't allowed.
 - A change only to `apps/api/README.md` or `apps/api/docs/` doesn't deploy.
-- The Supabase URL is written in the workflow like in `web-app.yml` and `android-apk.yml`; it isn't a secret. The database settings are, and Cloud Run reads them from Secret Manager.
+- The Supabase URL is written in the workflow like in the web app's job and in `android-apk.yml`; it isn't a secret. The database settings are, and Cloud Run reads them from Secret Manager.
 - Images are tagged with the commit's SHA, so each revision shows exactly which code it runs.
 
 ## Tests

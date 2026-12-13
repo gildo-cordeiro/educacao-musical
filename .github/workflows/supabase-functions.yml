@@ -1,9 +1,8 @@
-name: Supabase Edge Functions
+name: Supabase Edge Functions checks
+
+# Checks only; the deploy is in deploy.yml, after the migrations.
 
 on:
-  push:
-    branches: [main]
-    paths: ['supabase/functions/**']
   pull_request:
     paths: ['supabase/functions/**']
   workflow_dispatch:
@@ -25,17 +24,3 @@ jobs:
           deno-version: v2.x
       - run: deno lint supabase/functions
       - run: deno check supabase/functions/*/index.ts
-
-  deploy:
-    needs: check
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.5.0
-      - run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes

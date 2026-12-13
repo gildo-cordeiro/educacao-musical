@@ -1,0 +1,255 @@
+name: Deploy
+
+# Everything that reaches production on merge into main, in one run and in order (ADR 0048):
+# the migrations first, then Edge Functions, API and web app, which may depend on them.
+# Each part runs only when its files changed since the last successful run, or when picked by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'supabase/scripts/**'
+      - 'supabase/functions/**'
+      - 'apps/api/**'
+      - '!apps/api/README.md'
+      - '!apps/api/docs/**'
+      - 'apps/mobile/lib/**'
+      - 'apps/mobile/web/**'
+      - 'apps/mobile/assets/**'
+      - 'apps/mobile/pubspec.yaml'
+      - 'apps/mobile/pubspec.lock'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which part to deploy
+        type: choice
+        options: [all, migrations, functions, api, web]
+        default: all
+
+permissions:
+  contents: read
+
+# Runs wait for each other, never in parallel: two migrations or two revisions at once could clash.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
+  SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co
+  API_URL: https://music-school-api-330427851494.southamerica-east1.run.app
+
+jobs:
+  changes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      migrations: ${{ steps.pick.outputs.migrations }}
+      functions: ${{ steps.pick.outputs.functions }}
+      api: ${{ steps.pick.outputs.api }}
+      web: ${{ steps.pick.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The base is the last run that succeeded, so a part whose run failed or was replaced by a newer one is retried.
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set_all() { for k in migrations functions api web; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            for k in migrations functions api web; do
+              if [ "$TARGET" = all ] || [ "$TARGET" = "$k" ]; then echo "$k=true" >> "$GITHUB_OUTPUT"; else echo "$k=false" >> "$GITHUB_OUTPUT"; fi
+            done
+            exit 0
+          fi
+          base="$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2> /dev/null; then
+            echo "No earlier successful run to compare with: deploying everything."
+            set_all
+            exit 0
+          fi
+          files="$(git diff --name-only "$base" "$GITHUB_SHA")"
+          echo "Changed since $base:"; echo "$files"
+          has() { printf '%s\n' "$files" | grep -Eq "$1"; }
+          workflow=false; has '^\.github/workflows/deploy\.yml$' && workflow=true
+          out() { if [ "$2" = true ] || [ "$workflow" = true ]; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
+          m=false; has '^supabase/(migrations|tests|scripts)/' && m=true
+          echo "migrations=$m" >> "$GITHUB_OUTPUT"
+          f=false; has '^supabase/functions/' && f=true; out functions $f
+          a=false; printf '%s\n' "$files" | grep -E '^apps/api/' | grep -Evq '^apps/api/(README\.md|docs/)' && a=true
+          out api $a
+          w=false; has '^apps/mobile/(lib/|web/|assets/|pubspec\.yaml$|pubspec\.lock$)' && w=true; out web $w
+
+  database-tests:
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: supabase/tests/run.sh
+
+  migrations:
+    needs: database-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: supabase link "$SUPABASE_PROJECT_REF"
+      - name: Mark migrations run by hand as applied
+        run: supabase/scripts/mark_applied_by_hand.sh
+      - run: supabase migration list --remote
+      - run: supabase db push --remote --yes
+      - run: supabase migration list --remote
+
+  functions:
+    needs: [changes, migrations]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.functions == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+
+  api:
+    needs: [changes, migrations]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.api == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGION: southamerica-east1
+      SERVICE: music-school-api
+      REPOSITORY: api
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" apps/api
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy a new revision with no traffic
+        run: |
+          if gcloud run services describe "$SERVICE" --region "$REGION" > /dev/null 2>&1; then
+            traffic=--no-traffic
+          else
+            traffic=
+          fi
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE" \
+            --region "$REGION" \
+            --service-account "api-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --min-instances 0 \
+            --max-instances 2 \
+            --memory 512Mi \
+            --cpu 1 \
+            --set-env-vars "SUPABASE_URL=$SUPABASE_URL" \
+            --set-secrets "DATABASE_URL=api-database-url:latest,DATABASE_USER=api-database-user:latest,DATABASE_PASSWORD=api-database-password:latest" \
+            --tag candidate \
+            $traffic \
+            --quiet
+
+      - name: Check the new revision
+        run: |
+          url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format json | jq -r '.status.traffic[] | select(.tag == "candidate") | .url')"
+          health="$(curl -s --retry 3 "$url/actuator/health")"
+          profile="$(curl -s --retry 3 -o /dev/null -w '%{http_code}' "$url/profile")"
+          echo "health: $health, /profile without token: $profile"
+          test "$health" = '{"status":"UP"}'
+          test "$profile" = 401
+
+      - name: Send all traffic to the new revision
+        run: |
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" --to-latest --quiet
+          url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')"
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    needs: [changes, migrations]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: educacao-musical
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Write config.json
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Missing the SUPABASE_PUBLISHABLE_KEY secret. See apps/mobile/docs/android-apk.md." >&2
+            exit 1
+          fi
+          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" --arg api "$API_URL" \
+            '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key, API_URL: $api}' > config.json
+
+      - name: Build the web app
+        run: flutter build web --release --no-wasm-dry-run --dart-define-from-file=config.json
+
+      - name: Publish
+        run: |
+          npx --yes wrangler@4 pages deploy build/web --project-name="$PROJECT" --branch=main \
+            --commit-hash="$GITHUB_SHA" --commit-message="${GITHUB_SHA::7}"
+          echo "Published: https://$PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
