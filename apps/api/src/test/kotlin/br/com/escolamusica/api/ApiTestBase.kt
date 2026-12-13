@@ -38,6 +38,7 @@ abstract class ApiTestBase {
     companion object {
         val OWNER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
         val TEACHER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000002")
+        val OTHER_TEACHER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000003")
 
         val signingKey: ECKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
         private val jwks: HttpServer = startJwksServer()
@@ -103,6 +104,7 @@ abstract class ApiTestBase {
             migrations.sortedBy { it.name }.forEach { psql("-f", "/supabase/migrations/${it.name}") }
             psql("-c", "insert into auth.users (id, email) values ('$OWNER', 'dono@example.com')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$TEACHER', 'prof@example.com', '{\"name\": \"Ana\"}')")
+            psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$OTHER_TEACHER', 'prof2@example.com', '{\"name\": \"Bia\"}')")
         }
     }
 }

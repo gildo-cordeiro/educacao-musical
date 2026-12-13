@@ -1,4 +1,4 @@
-package br.com.escolamusica.api
+package br.com.escolamusica.api.shared.security
 
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals

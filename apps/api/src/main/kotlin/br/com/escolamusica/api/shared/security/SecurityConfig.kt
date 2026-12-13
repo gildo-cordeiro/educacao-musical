@@ -1,4 +1,4 @@
-package br.com.escolamusica.api
+package br.com.escolamusica.api.shared.security
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -17,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import java.util.UUID
 
 @Configuration
 class SecurityConfig {
@@ -56,9 +57,12 @@ class SecurityConfig {
             DelegatingOAuth2TokenValidator(
                 JwtValidators.createDefaultWithIssuer(supabase.issuer),
                 JwtClaimValidator<Any?>(JwtClaimNames.AUD) { aud -> aud == "authenticated" || (aud is Collection<*> && "authenticated" in aud) },
-                JwtClaimValidator<String?>(JwtClaimNames.SUB) { !it.isNullOrBlank() },
+                JwtClaimValidator<String?>(JwtClaimNames.SUB) { isUuid(it) },
             ),
         )
         return decoder
     }
+
+    private fun isUuid(value: String?): Boolean =
+        value != null && runCatching { UUID.fromString(value) }.getOrNull()?.toString() == value.lowercase()
 }

@@ -2,9 +2,11 @@ package br.com.escolamusica.api
 
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.ECDSASigner
 import com.nimbusds.jose.crypto.MACSigner
 import com.nimbusds.jose.jwk.Curve
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator
+import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.PlainJWT
 import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Test
@@ -60,6 +62,14 @@ class TokenValidationTest : ApiTestBase() {
     @Test
     fun `a token without a subject is refused`() {
         getMe(token(sub = null)).andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `a token whose subject is not a user id is refused`() {
+        val claims = JWTClaimsSet.Builder(SignedJWT.parse(token()).jwtClaimsSet).subject("service").build()
+        val jwt = SignedJWT(JWSHeader.Builder(JWSAlgorithm.ES256).keyID(signingKey.keyID).build(), claims)
+        jwt.sign(ECDSASigner(signingKey))
+        getMe(jwt.serialize()).andExpect { status { isUnauthorized() } }
     }
 
     @Test

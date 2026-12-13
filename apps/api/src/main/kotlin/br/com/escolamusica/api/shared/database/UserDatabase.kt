@@ -1,11 +1,10 @@
-package br.com.escolamusica.api
+package br.com.escolamusica.api.shared.database
 
+import br.com.escolamusica.api.shared.security.UserToken
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
-import java.util.Base64
 
 @Component
 class UserDatabase(
@@ -13,7 +12,7 @@ class UserDatabase(
     private val transactions: TransactionTemplate,
 ) {
     @Suppress("UNCHECKED_CAST")
-    fun <T> asUser(jwt: Jwt, work: (JdbcClient) -> T): T {
+    fun <T> asUser(token: UserToken, work: (UserSql) -> T): T {
         check(!TransactionSynchronizationManager.isActualTransactionActive()) { "asUser must start its own transaction" }
         return transactions.execute {
             jdbc.sql("set local role authenticated").update()
@@ -21,14 +20,16 @@ class UserDatabase(
             jdbc.sql(
                 "select set_config('request.jwt.claims', :claims, true), set_config('request.jwt.claim.sub', :sub, true)",
             )
-                .param("claims", claimsJson(jwt))
-                .param("sub", jwt.subject)
+                .param("claims", token.claimsJson)
+                .param("sub", token.userId.toString())
                 .query()
                 .singleRow()
-            work(jdbc)
+            val sql = UserSql(jdbc)
+            try {
+                work(sql)
+            } finally {
+                sql.close()
+            }
         } as T
     }
-
-    private fun claimsJson(jwt: Jwt): String =
-        String(Base64.getUrlDecoder().decode(jwt.tokenValue.split('.')[1]))
 }
