@@ -24,6 +24,11 @@ Future<void> main() async {
     SystemChrome.setSystemUIOverlayStyle(appSystemUiStyle);
   }
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
+  supabase.auth.onAuthStateChange.listen((state) {
+    if (state.event == AuthChangeEvent.passwordRecovery) {
+      supabase.auth.updateUser(UserAttributes(data: {'needs_password': true}));
+    }
+  });
   runApp(const MusicSchoolApp());
 }
 

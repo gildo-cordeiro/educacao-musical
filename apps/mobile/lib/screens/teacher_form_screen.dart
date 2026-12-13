@@ -54,9 +54,9 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
   // The Edge Function creates the login (or reuses an existing one), links it to the teacher and
   // returns a one-time code for the owner to send; no code when the login already has a password.
-  Future<void> _invite(int teacherId, String email) async {
+  Future<void> _invite(int teacherId, String email, {bool reset = false}) async {
     final response = await supabase.functions
-        .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email});
+        .invoke('invite-teacher', body: {'teacher_id': teacherId, 'email': email, if (reset) 'reset': true});
     final data = response.data as Map;
     final code = data['code'] as String?;
     if (!mounted) return;
@@ -74,6 +74,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
         name: _name.text.trim(),
         phone: emptyToNull(_phone.text),
         code: code,
+        reset: reset,
       ),
     );
   }
@@ -105,7 +106,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   Future<void> _resendInvite() async {
     setState(() => _saving = true);
     try {
-      await _invite(_teacherId!, widget.loginEmail!);
+      await _invite(_teacherId!, widget.loginEmail!, reset: !widget.invitePending);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _resendInvite);
     } finally {
@@ -169,13 +170,13 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
               return normalizePhone(v) == null ? 'Informe o celular com DDD' : null;
             },
           ),
-          if (widget.invitePending && _newLogin == null && !_hasEmailLogin)
+          if (widget.loginEmail != null && _newLogin == null && !_hasEmailLogin)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _saving ? null : _resendInvite,
                 icon: const Icon(Icons.forward_to_inbox),
-                label: const Text('Gerar novo convite'),
+                label: Text(widget.invitePending ? 'Gerar novo convite' : 'Gerar código para nova senha'),
               ),
             ),
           const SizedBox(height: 12),

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 import '../utils.dart';
+import 'password_field.dart';
 
 // Shown to a teacher who signed in with an invite code and has no password yet.
 class SetPasswordScreen extends StatefulWidget {
@@ -56,23 +57,21 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       body: Form(
         key: _form,
         child: AutofillGroup(child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Bem-vindo! Crie a senha que você vai usar para entrar no app com o seu celular.'),
+          const Text('Crie a senha que você vai usar para entrar no app.'),
           const SizedBox(height: 16),
-          TextFormField(
+          PasswordField(
             controller: _password,
-            obscureText: true,
+            label: 'Senha',
             autofillHints: const [AutofillHints.newPassword],
-            decoration: const InputDecoration(labelText: 'Senha'),
             validator: (v) => (v == null || v.length < 6) ? 'Use pelo menos 6 caracteres' : null,
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          PasswordField(
             controller: _confirmation,
-            obscureText: true,
+            label: 'Repita a senha',
             autofillHints: const [AutofillHints.newPassword],
-            decoration: const InputDecoration(labelText: 'Repita a senha'),
             validator: (v) => v != _password.text ? 'As senhas não são iguais' : null,
-            onFieldSubmitted: (_) => _save(),
+            onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 24),
           FilledButton.icon(

@@ -6,6 +6,8 @@ import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 import 'accept_invite_screen.dart';
+import 'forgot_password_screen.dart';
+import 'password_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -79,10 +81,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: const InputDecoration(labelText: 'E-mail ou celular'),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                PasswordField(
                   controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Senha'),
+                  label: 'Senha',
+                  autofillHints: const [AutofillHints.password],
                   onSubmitted: (_) => _signIn(),
                 ),
                 if (_error != null) ...[
@@ -105,6 +107,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     MaterialPageRoute<void>(builder: (_) => const AcceptInviteScreen()),
                   ),
                   child: const Text('Recebi um convite'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => ForgotPasswordScreen(login: _email.text)),
+                  ),
+                  child: const Text('Esqueci a senha'),
                 ),
               ],
             ),

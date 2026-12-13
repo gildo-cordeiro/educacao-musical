@@ -1,4 +1,5 @@
 import 'package:escola_musica/screens/accept_invite_screen.dart';
+import 'package:escola_musica/screens/forgot_password_screen.dart';
 import 'package:escola_musica/screens/login_screen.dart';
 import 'package:escola_musica/utils.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +16,28 @@ void main() {
     expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
     expect(find.text('Recebi um convite'), findsOneWidget);
+    expect(find.text('Esqueci a senha'), findsOneWidget);
   });
 
-  testWidgets('hides the password', (tester) async {
+  testWidgets('hides the password, and shows it on request', (tester) async {
     await pumpScreen(tester);
-    final password = tester.widget<TextField>(find.widgetWithText(TextField, 'Senha'));
-    expect(password.obscureText, isTrue);
+    TextField password() => tester.widget<TextField>(find.widgetWithText(TextField, 'Senha'));
+    expect(password().obscureText, isTrue);
+    await tester.tap(find.byTooltip('Mostrar senha'));
+    await tester.pump();
+    expect(password().obscureText, isFalse);
+    await tester.tap(find.byTooltip('Ocultar senha'));
+    await tester.pump();
+    expect(password().obscureText, isTrue);
+  });
+
+  testWidgets('opens the forgot password screen with the login typed', (tester) async {
+    await pumpScreen(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'E-mail ou celular'), 'dono@escola.com');
+    await tester.tap(find.text('Esqueci a senha'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'dono@escola.com'), findsOneWidget);
   });
 
   testWidgets('shows a generic error when signing in fails unexpectedly', (tester) async {

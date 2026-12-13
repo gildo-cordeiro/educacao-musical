@@ -57,6 +57,9 @@ void main() {
   });
 
   testWidgets('a teacher with a login cannot have the phone erased', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpForm(tester, phone: '(84) 99999-0000', loginEmail: anaLogin);
     await tester.enterText(phoneField(), '');
     await tester.tap(find.text('Salvar'));
@@ -73,6 +76,13 @@ void main() {
     await tester.pump();
     expect(find.text('Gerar novo convite'), findsNothing);
     expect(find.text(inviteHelp), findsOneWidget);
+  });
+
+  testWidgets('a teacher who already logs in can get a code for a new password', (tester) async {
+    await pumpForm(tester, phone: '(84) 99999-0000', loginEmail: anaLogin);
+    expect(find.text('Já entra no app com este celular'), findsOneWidget);
+    expect(find.text('Gerar código para nova senha'), findsOneWidget);
+    expect(find.text('Gerar novo convite'), findsNothing);
   });
 
   testWidgets('the same phone typed differently is not a new login', (tester) async {
