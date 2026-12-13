@@ -39,6 +39,10 @@ abstract class ApiTestBase {
         val OWNER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
         val TEACHER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000002")
         val OTHER_TEACHER: UUID = UUID.fromString("00000000-0000-0000-0000-000000000003")
+        val OWNER_WHO_TEACHES: UUID = UUID.fromString("00000000-0000-0000-0000-000000000004")
+        val ENDED: UUID = UUID.fromString("00000000-0000-0000-0000-000000000005")
+        val NO_SCHOOL: UUID = UUID.fromString("00000000-0000-0000-0000-000000000006")
+        val OWNER_B: UUID = UUID.fromString("00000000-0000-0000-0000-00000000000b")
 
         val signingKey: ECKey = ECKeyGenerator(Curve.P_256).keyID("test-key").generate()
         private val jwks: HttpServer = startJwksServer()
@@ -105,6 +109,15 @@ abstract class ApiTestBase {
             psql("-c", "insert into auth.users (id, email) values ('$OWNER', 'dono@example.com')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$TEACHER', 'prof@example.com', '{\"name\": \"Ana\"}')")
             psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$OTHER_TEACHER', 'prof2@example.com', '{\"name\": \"Bia\"}')")
+            psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$OWNER_WHO_TEACHES', 'gil@example.com', '{\"name\": \"Gil\"}')")
+            psql("-c", "insert into user_roles (school_id, user_id, role) select school_id, user_id, 'owner' from user_roles where user_id = '$OWNER_WHO_TEACHES'")
+            psql("-c", "insert into auth.users (id, email) values ('$ENDED', 'saiu@example.com')")
+            psql("-c", "update user_roles set left_at = now() where user_id = '$ENDED'")
+            psql("-c", "insert into schools (name) values ('Escola B')")
+            psql("-c", "insert into auth.users (id, email, raw_user_meta_data) values ('$OWNER_B', 'dono-b@example.com', '{\"name\": \"Bruno\"}')")
+            psql("-c", "insert into user_roles (school_id, user_id, role) select id, '$OWNER_B', 'owner' from schools where name = 'Escola B'")
+            psql("-c", "insert into rooms (name, school_id) select 'Sala B', id from schools where name = 'Escola B'")
+            psql("-c", "insert into auth.users (id, email) values ('$NO_SCHOOL', 'sem-escola@example.com')")
         }
     }
 }

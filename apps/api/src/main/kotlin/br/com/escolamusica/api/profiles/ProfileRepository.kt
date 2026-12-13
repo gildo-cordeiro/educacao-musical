@@ -8,22 +8,28 @@ import java.util.UUID
 @Repository
 class ProfileRepository {
 
-    fun findCaller(sql: UserSql): Profile? =
+    fun findCaller(sql: UserSql): ProfileRow? =
         sql.sql(
             """
-            select p.id, p.name, p.role::text as role, s.id as school_id, s.name as school_name
+            select p.id, p.name, s.id as school_id, s.name as school_name,
+                   array(select r.role::text from user_roles r
+                          where r.user_id = p.id and r.left_at is null order by r.role) as roles
               from profiles p left join schools s on s.id = current_school_id()
              where p.id = auth.uid()
             """,
         )
             .query { rs, _ ->
-                Profile(
+                @Suppress("UNCHECKED_CAST")
+                val roles = (rs.getArray("roles").array as Array<String>).map(Role::of).toSet()
+                ProfileRow(
                     id = rs.getObject("id", UUID::class.java),
                     name = rs.getString("name"),
-                    role = Role.of(rs.getString("role")),
+                    roles = roles,
                     school = rs.getLong("school_id").takeUnless { rs.wasNull() }?.let { School(it, rs.getString("school_name")) },
                 )
             }
             .optional()
             .orElse(null)
 }
+
+data class ProfileRow(val id: UUID, val name: String, val roles: Set<Role>, val school: School?)

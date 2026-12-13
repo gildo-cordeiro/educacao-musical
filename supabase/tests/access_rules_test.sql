@@ -106,7 +106,7 @@ begin
    where n.nspname = 'public' and p.prosecdef
      and p.prorettype <> 'trigger'::regtype
      and has_function_privilege('authenticated', p.oid, 'execute')
-     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot', 'current_school_id',
+     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot', 'current_school_id', 'is_in_my_school',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
        'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup',

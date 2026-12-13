@@ -1,6 +1,6 @@
 # Notifications (daily money summary)
 
-Every morning at 8:00 (Brasília), the owner gets a notification on the phone with what needs attention, for example:
+Every morning at 8:00 (Brasília), each school's administrators get a notification on the phone with what needs attention in their school, for example:
 
 > **Resumo do dia**
 > Vencem hoje: 2 mensalidades (R$ 300,00)

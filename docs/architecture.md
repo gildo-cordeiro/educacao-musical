@@ -50,7 +50,10 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 ## Login and roles
 
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
-2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
+2. `HomeScreen` asks the API for the profile (`GET /profile`): the login's active roles in its school (`roles`). With one
+   role it shows that role's menu (administrator or teacher); with more, `RolePickerScreen` asks which one to use. The
+   choice is remembered on the device per login (`ActiveRole`, `lib/api/active_role.dart`), sent as `X-Role` to the API
+   and to Supabase, and can be changed with **Trocar perfil** on the home screen (ADR 0042).
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`;
    migration 0020 makes the school owner's phone login an owner too (ADR 0031). While there is only one school, the same
    trigger adds the login to it in `user_roles` with that role; linking a login to a teacher gives it the teacher role in the
@@ -67,10 +70,11 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 
 Every school's data is in the same database ([ADR 0039](adr/0039-schools-in-one-database.md), migration 0022): `schools`
 has one row per school, and every business table below has a required `school_id`. `user_roles` gives each login
-its roles in its one school, one row per role, with `left_at` once a role ends (ADR 0041, migration 0023). A login belongs to one school, and the school always keeps an active administrator (`owner`). Today `profiles.role` still decides access; changing it ends the old role in `user_roles` and starts the new one. The app never sends `school_id`:
+its roles in its one school, one row per role, with `left_at` once a role ends (ADR 0041, migration 0023). A login belongs to one school, and the school always keeps an active administrator (`owner`). Access comes from `user_roles` and the active role (`active_role()`, ADR 0042), not from `profiles.role`; changing `profiles.role` still ends the old role in `user_roles` and starts the new one. The app never sends `school_id`:
 the trigger `set_school_id` fills it from the caller's school (`current_school_id()`), or from the row it belongs to
 (invoice from enrollment, payout from invoice, lesson from teacher, attendance from lesson, `teacher_instruments` and
-`enrollment_slots` from their teacher or enrollment), and refuses to change it. Educação Musical is the only school so far.
+`enrollment_slots` from their teacher or enrollment), and refuses to change it. The trigger `verify_same_school` refuses a
+row that points to another school's row. Educação Musical is the only school so far.
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
@@ -202,12 +206,12 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
 - **Leads**: a lead can only be `enrolled` once linked to a student. A teacher sees only the leads
   whose trial class is theirs and can change only the result (attended, gave up), not the rest of
   the lead ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md)).
-- **Access**: the owner sees everything; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
+- **Access**: the owner sees everything in their school; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
   Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
   Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
   A login reads its own `user_roles` rows and its school; nobody writes either directly (roles come from the
-  login trigger, `link_teacher_login`, `save_teacher` and changes to `profiles.role`). The roles and what each may do are in [ADR 0041](adr/0041-school-roles.md). RLS doesn't filter by school yet (issue #78, ADR 0039), and the functions that open a month's invoices or a day's lessons, the daily summary and the teacher invite still act on every school, so a second school must not be created before #78.
+  login trigger, `link_teacher_login`, `save_teacher` and changes to `profiles.role`). The roles and what each may do are in [ADR 0041](adr/0041-school-roles.md). Every policy and `security definer` function acts only on the caller's school, with the caller's active role only ([ADR 0042](adr/0042-active-role-and-school-isolation.md), migration 0024); `school_isolation_test.sql` checks it with two schools.
   Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
   `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
   (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).

@@ -32,6 +32,20 @@ void main() {
     expect(me, {'name': 'Gildo', 'role': 'owner'});
   });
 
+  test('sends the active role when there is one', () async {
+    final headers = <String?>[];
+    final api = clientWith(MockClient((request) async {
+      headers.add(request.headers['X-Role']);
+      return http.Response('{}', 200);
+    }));
+
+    await api.getJson('/profile');
+    api.role = 'teacher';
+    await api.getJson('/profile');
+
+    expect(headers, [null, 'teacher']);
+  });
+
   test('reads accents in the answer as UTF-8', () async {
     final api = clientWith(MockClient((_) async => http.Response.bytes(utf8.encode('{"name":"João"}'), 200)));
     expect(await api.getJson('/profile'), {'name': 'João'});

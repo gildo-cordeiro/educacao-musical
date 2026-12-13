@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.shared.security
 
+import br.com.escolamusica.api.shared.web.BadRequestException
 import org.springframework.core.MethodParameter
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
@@ -22,6 +23,12 @@ class UserTokenArgumentResolver : HandlerMethodArgumentResolver {
     ): UserToken {
         val authentication = SecurityContextHolder.getContext().authentication
         check(authentication is JwtAuthenticationToken) { "endpoint without a checked token" }
-        return UserToken.from(authentication.token)
+        val header = webRequest.getHeader(UserToken.ROLE_HEADER)?.trim()?.takeIf { it.isNotEmpty() }
+        val role = header?.let { Role.parse(it) ?: throw BadRequestException(UNKNOWN_ROLE) }
+        return UserToken.from(authentication.token, role)
+    }
+
+    companion object {
+        const val UNKNOWN_ROLE = "Perfil desconhecido. Saia e entre de novo no app."
     }
 }

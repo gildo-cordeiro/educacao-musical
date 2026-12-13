@@ -26,6 +26,7 @@ class ApiClient {
   final AccessToken accessToken;
   final Duration timeout;
   final http.Client _client;
+  String? role;
 
   Future<Map<String, dynamic>> getJson(String path) async {
     final body = await _send('GET', path);
@@ -45,6 +46,7 @@ class ApiClient {
   Future<http.Response> _request(String method, String path, String? token) {
     final request = http.Request(method, baseUrl.resolve(path));
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    if (role != null) request.headers['X-Role'] = role!;
     return _client.send(request).then(http.Response.fromStream).timeout(timeout);
   }
 

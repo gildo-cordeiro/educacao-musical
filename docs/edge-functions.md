@@ -12,8 +12,10 @@ The other function, `push-notifications`, sends the owner's daily summary ([noti
    Teachers log in with that phone. Supabase logins need an e-mail, so the app turns the phone into one that is never mailed
    (`5584999990000@tel.invalid`, `apps/mobile/lib/domain/phone.dart`). Gildo's owner login is an e-mail; the school owner's is his phone (ADR 0031),
    so don't invite a teacher with the school owner's phone.
-2. The function checks in the database that the caller is the owner and the phone isn't another teacher's,
-   creates the login, links it to the teacher and returns a one-time code. The list shows "Convite pendente".
+2. The function checks in the database that the caller is an administrator of the teacher's school, using the role
+   picked in the app (the `X-Role` header, which the function passes on with the caller's token, ADR 0042), and that the
+   phone isn't another teacher's; then it creates the login, links it to the teacher and returns a one-time code. The list
+   shows "Convite pendente".
 3. The app shows **Convite pronto**: **Enviar pelo WhatsApp** opens a chat with the phone on the teacher's form and a ready
    message with the steps and the code; **Copiar mensagem** copies it to paste anywhere
    (the only option when the form has no phone).

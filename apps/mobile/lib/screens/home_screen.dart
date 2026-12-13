@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../domain/profile_name.dart';
+import '../domain/roles.dart';
 import '../main.dart';
 import '../push/web_push.dart';
 import '../utils.dart';
@@ -14,6 +15,7 @@ import 'leads_screen.dart';
 import 'lessons_screen.dart';
 import 'notifications_card.dart';
 import 'payouts_screen.dart';
+import 'role_picker_screen.dart';
 import 'slots_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
@@ -26,11 +28,31 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<Map<String, dynamic>> _profile = _loadProfile();
+  late Future<_Session> _session = _load();
   String? _savedName;
   final _push = WebPush(supabase);
 
-  Future<Map<String, dynamic>> _loadProfile() => api.getJson('/profile');
+  Future<_Session> _load() async {
+    final userId = supabase.auth.currentUser?.id;
+    final saved = userId == null ? null : await activeRole.saved(userId);
+    activeRole.use(saved);
+    final profile = await api.getJson('/profile');
+    final roles = rolesOf(profile);
+    final role = chooseRole(roles, saved);
+    activeRole.use(role);
+    return _Session(profile, roles, role);
+  }
+
+  Future<void> _pick(_Session session, String role) async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId != null) await activeRole.choose(userId, role);
+    if (mounted) setState(() => _session = Future.value(session.withRole(role)));
+  }
+
+  void _switchRole(_Session session) {
+    activeRole.use(null);
+    setState(() => _session = Future.value(session.withRole(null)));
+  }
 
   Future<void> _editName(String? current) async {
     final saved = await showDialog<String>(
@@ -46,32 +68,44 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       // Signing out must work offline too.
     }
+    activeRole.use(null);
     await supabase.auth.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _profile,
+    return FutureBuilder<_Session>(
+      future: _session,
       builder: (context, snap) {
         if (snap.hasError) {
-          return _ErrorView(error: snap.error!, onRetry: () => setState(() => _profile = _loadProfile()));
+          return _ErrorView(error: snap.error!, onRetry: () => setState(() => _session = _load()));
         }
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        final profile = snap.data!;
-        final isOwner = profile['role'] == 'owner';
+        final session = snap.data!;
+        final role = session.role;
+        if (session.roles.isEmpty) {
+          return _ErrorView(
+            error: 'Seu login não tem um perfil ativo na escola. Fale com o administrador da escola.',
+            onRetry: () => setState(() => _session = _load()),
+          );
+        }
+        if (role == null) {
+          return RolePickerScreen(roles: session.roles, onPick: (r) => _pick(session, r), onSignOut: _signOut);
+        }
+        final isOwner = role == ownerRole;
         final items = isOwner ? _ownerMenu : _teacherMenu;
         return Scaffold(
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
               HomeHeader(
-                name: greetingName(_savedName ?? profile['name'], supabase.auth.currentUser?.email),
+                name: greetingName(_savedName ?? session.profile['name'], supabase.auth.currentUser?.email),
                 isOwner: isOwner,
                 onEditName: _editName,
                 onSignOut: _signOut,
+                onSwitchRole: session.roles.length > 1 ? () => _switchRole(session) : null,
               ),
               const SizedBox(height: 24),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
@@ -88,6 +122,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _Session {
+  const _Session(this.profile, this.roles, this.role);
+  final Map<String, dynamic> profile;
+  final List<String> roles;
+  final String? role;
+
+  _Session withRole(String? role) => _Session(profile, roles, role);
+}
+
 /// [name] is null when the profile has no real name yet; the user is then asked for one
 /// instead of being greeted by their login.
 class HomeHeader extends StatelessWidget {
@@ -97,11 +140,13 @@ class HomeHeader extends StatelessWidget {
     required this.isOwner,
     required this.onEditName,
     required this.onSignOut,
+    this.onSwitchRole,
   });
   final String? name;
   final bool isOwner;
   final void Function(String? current) onEditName;
   final VoidCallback onSignOut;
+  final VoidCallback? onSwitchRole;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +173,12 @@ class HomeHeader extends StatelessWidget {
           tooltip: 'Mudar meu nome',
           icon: const Icon(Icons.edit),
           onPressed: () => onEditName(name),
+        ),
+      if (onSwitchRole != null)
+        IconButton(
+          tooltip: 'Trocar perfil',
+          icon: const Icon(Icons.switch_account),
+          onPressed: onSwitchRole,
         ),
       IconButton(
         tooltip: 'Sair',
@@ -262,8 +313,10 @@ class _ErrorView extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
-              isNetworkError(error) || error is ApiException
-                  ? friendlyError(error)
+              error is String
+                  ? error as String
+                  : isNetworkError(error) || error is ApiException
+                      ? friendlyError(error)
                   : 'Não foi possível carregar seu perfil. Verifique a internet e tente de novo.',
               textAlign: TextAlign.center,
             ),

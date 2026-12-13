@@ -2,11 +2,10 @@ package br.com.escolamusica.api.shared.database
 
 import br.com.escolamusica.api.shared.security.Caller
 import br.com.escolamusica.api.shared.security.Role
-import br.com.escolamusica.api.shared.web.ForbiddenException
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
 
-class UserSql internal constructor(private val jdbc: JdbcClient) {
+class UserSql internal constructor(private val jdbc: JdbcClient, private val userId: UUID, private val requestedRole: Role?) {
 
     private var open = true
 
@@ -20,15 +19,12 @@ class UserSql internal constructor(private val jdbc: JdbcClient) {
     }
 
     val caller: Caller by lazy {
-        sql("select p.id, p.role::text as role, current_school_id() as school_id from profiles p where p.id = auth.uid()")
-            .query { rs, _ ->
-                Caller(
-                    userId = rs.getObject("id", UUID::class.java),
-                    role = Role.of(rs.getString("role")),
-                    schoolId = rs.getLong("school_id").takeUnless { rs.wasNull() },
-                )
-            }
-            .optional()
-            .orElseThrow { ForbiddenException("Seu login não tem um perfil no app.") }
+        val held = sql("select role::text from user_roles where user_id = auth.uid() and left_at is null")
+            .query(String::class.java)
+            .list()
+            .map(Role::of)
+            .toSet()
+        val school = sql("select current_school_id() as id").query { rs, _ -> rs.getLong("id").takeUnless { rs.wasNull() } }.list().firstOrNull()
+        Caller.resolve(userId, held, school, requestedRole)
     }
 }

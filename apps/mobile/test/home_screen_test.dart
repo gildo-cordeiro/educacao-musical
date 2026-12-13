@@ -60,4 +60,20 @@ void main() {
     await tester.tap(find.text('Informe seu nome'));
     expect(asked, isTrue);
   });
+
+  testWidgets('offers to switch role only to a login with more than one', (tester) async {
+    var switched = false;
+    await tester.pumpWidget(MaterialApp(
+      theme: appTheme,
+      home: Scaffold(
+        body: HomeHeader(
+            name: 'Gildo', isOwner: true, onEditName: (_) {}, onSignOut: () {}, onSwitchRole: () => switched = true),
+      ),
+    ));
+    await tester.tap(find.byTooltip('Trocar perfil'));
+    expect(switched, isTrue);
+
+    await pumpHeader(tester, 'Gildo', (_) {});
+    expect(find.byTooltip('Trocar perfil'), findsNothing);
+  });
 }
