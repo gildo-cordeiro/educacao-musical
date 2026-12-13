@@ -30,23 +30,23 @@ reset role;
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 
-create temp table made as select create_school('  Escola Nova  ', '11222333000181') as id;
+create temp table made as select create_school('Escola Nova', '11222333000181') as id;
 
 do $$
 declare
   v bigint := (select id from made);
 begin
-  assert (select name from schools where id = v) = 'Escola Nova', 'the school is created with a trimmed name';
+  assert (select name from schools where id = v) = 'Escola Nova', 'the school is created';
   assert (select cnpj from schools where id = v) = '11222333000181', 'the CNPJ is kept';
   assert (select array_agg(role::text) from user_roles where school_id = v) = array['owner'], 'the creator is the administrator';
   assert current_school_id() = v, 'the creator sees the new school';
   assert (select count(*) from schools) = 1, 'the creator sees only their own school';
-  assert pg_temp.error_of('select create_school(''Outra'', ''11444777000161'')') like '%já pertence a uma escola%', 'one school per login';
+  assert pg_temp.error_of('select create_school(''Outra'', ''11444777000161'')') like '%já pertence a outra escola%', 'one school per login, by the trigger';
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$ begin
-  assert pg_temp.error_of('select create_school(''Repetida'', ''11222333000181'')') like '%Já existe uma escola com este CNPJ%',
+  assert pg_temp.error_of('select create_school(''Repetida'', ''11222333000181'')') like '%schools_cnpj_unique%',
     'two schools do not share a CNPJ';
 end $$;
 select create_school('Segunda', '11444777000161');

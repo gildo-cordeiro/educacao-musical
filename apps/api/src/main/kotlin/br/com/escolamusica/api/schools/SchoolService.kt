@@ -4,6 +4,7 @@ import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.ConflictException
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 
 @Service
@@ -16,6 +17,11 @@ class SchoolService(
         if (repository.hasAnyRole(sql)) throw ConflictException("Seu login já pertence a uma escola.")
         val clean = name.trim()
         val cnpj = Cnpj.digitsOf(cnpj)
-        NewSchool(repository.create(sql, clean, cnpj), clean, cnpj)
+        val id = try {
+            repository.create(sql, clean, cnpj)
+        } catch (e: DuplicateKeyException) {
+            throw ConflictException("Já existe uma escola com este CNPJ.")
+        }
+        NewSchool(id, clean, cnpj)
     }
 }

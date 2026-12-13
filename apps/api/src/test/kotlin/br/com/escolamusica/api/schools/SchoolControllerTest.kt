@@ -76,7 +76,7 @@ class SchoolControllerTest : ApiTestBase() {
     fun `a CNPJ already used by another school gets a message`() {
         create(THIRD_NEW_LOGIN, """{"name": "Primeira", "cnpj": "27865757000102"}""").andExpect { status { isCreated() } }
         create(SAME_CNPJ_LOGIN, """{"name": "Segunda", "cnpj": "27.865.757/0001-02"}""").andExpect {
-            status { isUnprocessableEntity() }
+            status { isConflict() }
             jsonPath("$.message") { value("Já existe uma escola com este CNPJ.") }
         }
     }
