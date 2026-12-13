@@ -1,14 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/billing_api.dart';
 import '../domain/invoices.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'record_payment_dialog.dart';
-
-const _invoiceSelect = '*, enrollment:enrollments(instrument:instruments(name), '
-    'student:students(name, phone, guardian:guardians(name, phone)))';
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
@@ -31,12 +28,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     setState(() => _invoices = _load(_month));
   }
 
-  // ADR 0010: opening a month is what creates its invoices.
-  Future<List<Map<String, dynamic>>> _load(DateTime month) async {
-    final reference = toDbDate(month);
-    await supabase.rpc('generate_invoices', params: {'p_month': reference});
-    return supabase.from('invoices_with_status').select(_invoiceSelect).eq('reference_month', reference);
-  }
+  Future<List<Map<String, dynamic>>> _load(DateTime month) => loadInvoices(month);
 
   void _changeMonth(int months) {
     _month = addMonths(_month, months);
@@ -105,7 +97,7 @@ class InvoicesView extends StatefulWidget {
   /// Passed to [RecordPaymentDialog]; replaced in tests.
   final SavePayment? savePayment;
 
-  /// Defaults to the `undo_payment` SQL function, which answers whether the payout was kept; replaced in tests.
+  /// Defaults to the API's undo, which answers whether the payout was kept; replaced in tests.
   final Future<bool> Function(Map<String, dynamic> invoice)? undoPayment;
 
   @override
@@ -152,7 +144,7 @@ class _InvoicesViewState extends State<InvoicesView> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final undo = widget.undoPayment ??
-          (i) async => await supabase.rpc('undo_payment', params: {'p_invoice': i['id']}) as bool;
+          (i) => undoInvoicePayment(i['id'] as int);
       final payoutKept = await undo(invoice);
       messenger.showSnackBar(SnackBar(
         content: Text(payoutKept

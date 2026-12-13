@@ -1,15 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/billing_api.dart';
 import '../domain/payouts.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'mark_payouts_paid_dialog.dart';
-
-const _payoutSelect = 'id, amount, status, paid_on, teacher:teachers(id, name, pix_key), '
-    'invoice:invoices!inner(reference_month, enrollment:enrollments(student:students(name), '
-    'instrument:instruments(name)))';
 
 class PayoutsScreen extends StatefulWidget {
   const PayoutsScreen({super.key});
@@ -40,15 +36,15 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
 
   // A payout belongs to the month of the fee it comes from, as on the monthly fees screen.
   Future<List<Map<String, dynamic>>> _load(DateTime month) =>
-      supabase.from('payouts').select(_payoutSelect).eq('invoice.reference_month', toDbDate(month));
+      loadPayouts(month);
 
   Future<void> _markPaid(List<int> ids, DateTime paidOn) async {
-    await supabase.rpc('mark_payouts_paid', params: {'p_ids': ids, 'p_paid_on': toDbDate(paidOn)});
+    await markPayoutsPaid(ids, paidOn);
     if (mounted) _reload();
   }
 
   Future<void> _undo(int id) async {
-    await supabase.rpc('undo_payout_payment', params: {'p_id': id});
+    await undoPayoutPayment(id);
     if (mounted) _reload();
   }
 
