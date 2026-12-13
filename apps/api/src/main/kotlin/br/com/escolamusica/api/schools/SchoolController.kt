@@ -17,5 +17,5 @@ class SchoolController(private val schools: SchoolService) {
     @PostMapping("/schools")
     @ResponseStatus(HttpStatus.CREATED)
     fun create(token: UserToken, @Valid @RequestBody request: CreateSchoolRequest): SchoolResponse =
-        schools.create(token, request.name).toResponse()
+        schools.create(token, request.name, request.taxId).toResponse()
 }

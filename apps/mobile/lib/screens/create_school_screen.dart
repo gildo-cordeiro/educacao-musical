@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/cnpj.dart';
+import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
 
-typedef CreateSchool = Future<void> Function(String name);
+typedef CreateSchool = Future<void> Function(String name, String taxId);
 
-Future<void> createSchoolWithApi(String name) async {
-  await api.postJson('/schools', {'name': name});
+Future<void> createSchoolWithApi(String name, String taxId) async {
+  await api.postJson('/schools', {'name': name, 'taxId': taxId});
 }
 
 class CreateSchoolScreen extends StatefulWidget {
@@ -28,13 +30,14 @@ class CreateSchoolScreen extends StatefulWidget {
 class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _taxId = TextEditingController();
   bool _saving = false;
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await widget.create(_name.text.trim());
+      await widget.create(_name.text.trim(), _taxId.text);
       if (mounted) widget.onCreated();
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -46,6 +49,7 @@ class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _taxId.dispose();
     super.dispose();
   }
 
@@ -67,6 +71,15 @@ class _CreateSchoolScreenState extends State<CreateSchoolScreen> {
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(labelText: 'Nome da escola'),
             validator: (v) => (v == null || v.trim().isEmpty) ? 'Informe o nome da escola' : null,
+            onFieldSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _taxId,
+            keyboardType: TextInputType.number,
+            inputFormatters: cnpjInputFormatters,
+            decoration: const InputDecoration(labelText: 'CNPJ da escola'),
+            validator: (v) => (v == null || !isValidCnpj(v)) ? 'Informe um CNPJ válido' : null,
             onFieldSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 24),
