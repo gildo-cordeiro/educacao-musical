@@ -59,4 +59,19 @@ class SchoolRepository {
             .param("percentage", settings.defaultPayoutPercentage)
             .update()
     }
+
+    fun findLogo(sql: UserSql, schoolId: Long): SchoolLogo? =
+        sql.sql("select logo, logo_content_type from schools where id = :id and logo is not null")
+            .param("id", schoolId)
+            .query { rs, _ -> SchoolLogo(rs.getString("logo_content_type"), rs.getBytes("logo")) }
+            .optional()
+            .orElse(null)
+
+    fun saveLogo(sql: ServiceSql, schoolId: Long, logo: SchoolLogo?) {
+        sql.sql("update schools set logo = :logo, logo_content_type = :contentType where id = :id")
+            .param("id", schoolId)
+            .param("logo", logo?.bytes)
+            .param("contentType", logo?.contentType)
+            .update()
+    }
 }

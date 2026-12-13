@@ -46,7 +46,7 @@ If sending fails that morning, it isn't retried; the next one comes the followin
 
 - **Daily summary** fails with "Could not read the secret key": the `SUPABASE_ACCESS_TOKEN` can't read API keys.
   Generate a new token at https://supabase.com/dashboard/account/tokens and replace the secret's value on GitHub.
-- The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Educação Musical** > allow.
+- The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Notare** > allow.
 - "Não foi possível concluir" when tapping **Ativar avisos**: open Supabase > **Edge Functions > push-notifications > Logs**
   and copy the latest error into the chat.
 - "Este navegador não deixou ativar os avisos" or another error that isn't in the function's Logs: the problem was on the

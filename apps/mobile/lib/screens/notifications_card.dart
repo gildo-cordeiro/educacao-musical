@@ -66,7 +66,7 @@ class _NotificationsCardState extends State<NotificationsCard> {
         ),
       PushPrompt.blocked => (
           'Avisos bloqueados',
-          'Para receber o resumo diário, ative em Ajustes > Notificações > Educação Musical.',
+          'Para receber o resumo diário, ative em Ajustes > Notificações > Notare.',
         ),
     };
     if (_prompt == PushPrompt.hidden) return const SizedBox.shrink();

@@ -29,3 +29,5 @@ The app used Flutter's default purple theme, which had nothing to do with the sc
   a vector or transparent PNG version of the logo, the login image and icons should be regenerated from it.
   Files to replace: `assets/images/logo.jpg`, `android/app/src/main/res/mipmap-*/ic_launcher.png`,
   `web/favicon.png`, `web/icons/*.png` (including `apple-touch-icon.png`); the background `#0A0A0A` is also in `web/index.html` and `web/manifest.json`.
+
+Update (ADR 0046): the app is now called Notare and is not the school's. The palette stays as it is, now as the product's; the first school's logo is no longer in the app.

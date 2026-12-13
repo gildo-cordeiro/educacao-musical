@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "br.com.escolamusica.escola_musica"
+    namespace = "br.app.notare"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "br.com.escolamusica.escola_musica"
+        applicationId = "br.app.notare"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

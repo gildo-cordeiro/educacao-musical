@@ -99,12 +99,9 @@ void main() {
     });
   });
 
-  testWidgets('login screen shows the school logo', (tester) async {
+  testWidgets('login screen shows the product brand', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: appTheme, home: const LoginScreen()));
-    expect(
-      find.bySemanticsLabel('Educação Musical: desperte o músico que existe em você'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Notare: gestão para escolas de música'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
   });
 

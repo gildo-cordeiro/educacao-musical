@@ -64,14 +64,25 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    'assets/images/logo.jpg',
-                    height: 180,
-                    fit: BoxFit.cover,
-                    semanticLabel: 'Educação Musical: desperte o músico que existe em você',
-                  ),
+                Semantics(
+                  label: 'Notare: gestão para escolas de música',
+                  excludeSemantics: true,
+                  child: Column(children: [
+                    Text(
+                      'Notare',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Gestão para escolas de música',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ]),
                 ),
                 const SizedBox(height: 32),
                 TextField(

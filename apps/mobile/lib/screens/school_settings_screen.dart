@@ -1,10 +1,15 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/cnpj.dart';
+import '../domain/logo.dart';
 import '../domain/phone.dart';
 import '../formatters.dart';
 import '../main.dart';
 import '../utils.dart';
+import 'school_logo.dart';
 
 typedef LoadSchoolSettings = Future<Map<String, dynamic>> Function();
 typedef SaveSchoolSettings = Future<Map<String, dynamic>> Function(Map<String, dynamic> settings);
@@ -13,15 +18,46 @@ Future<Map<String, dynamic>> loadSchoolSettingsFromApi() => api.getJson('/school
 
 Future<Map<String, dynamic>> saveSchoolSettingsWithApi(Map<String, dynamic> settings) => api.putJson('/school', settings);
 
+typedef LoadLogo = Future<Uint8List?> Function();
+typedef PickLogo = Future<Uint8List?> Function();
+typedef SaveLogo = Future<void> Function(Uint8List bytes, String contentType);
+typedef RemoveLogo = Future<void> Function();
+
+Future<Uint8List?> loadLogoFromApi() => api.getBytes('/school/logo');
+
+Future<Uint8List?> pickLogoFromGallery() async {
+  final picked = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 512,
+    maxHeight: 512,
+    imageQuality: 85,
+  );
+  return picked?.readAsBytes();
+}
+
+Future<void> saveLogoWithApi(Uint8List bytes, String contentType) => api.putBytes('/school/logo', bytes, contentType);
+
+Future<void> removeLogoWithApi() async {
+  await api.deleteJson('/school/logo');
+}
+
 class SchoolSettingsScreen extends StatefulWidget {
   const SchoolSettingsScreen({
     super.key,
     this.load = loadSchoolSettingsFromApi,
     this.save = saveSchoolSettingsWithApi,
+    this.loadLogo = loadLogoFromApi,
+    this.pickLogo = pickLogoFromGallery,
+    this.saveLogo = saveLogoWithApi,
+    this.removeLogo = removeLogoWithApi,
   });
 
   final LoadSchoolSettings load;
   final SaveSchoolSettings save;
+  final LoadLogo loadLogo;
+  final PickLogo pickLogo;
+  final SaveLogo saveLogo;
+  final RemoveLogo removeLogo;
 
   @override
   State<SchoolSettingsScreen> createState() => _SchoolSettingsScreenState();
@@ -37,8 +73,40 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
   final _payout = TextEditingController();
   late Future<void> _loaded = _load();
   bool _saving = false;
+  bool _savingLogo = false;
+  Uint8List? _logo;
+
+  Future<void> _changeLogo() async {
+    final bytes = await widget.pickLogo();
+    if (bytes == null) return;
+    final type = logoContentType(bytes);
+    if (type == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Use um logo em PNG, JPEG ou WebP.')));
+      return;
+    }
+    if (bytes.length > maxLogoBytes) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('O logo pode ter até 256 KB. Escolha uma imagem menor.')));
+      return;
+    }
+    await _updateLogo(() => widget.saveLogo(bytes, type), bytes);
+  }
+
+  Future<void> _deleteLogo() => _updateLogo(widget.removeLogo, null);
+
+  Future<void> _updateLogo(Future<void> Function() action, Uint8List? bytes) async {
+    setState(() => _savingLogo = true);
+    try {
+      await action();
+      if (mounted) setState(() => _logo = bytes);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _savingLogo = false);
+    }
+  }
 
   Future<void> _load() async {
+    _logo = await widget.loadLogo().catchError((_) => null);
     final settings = await widget.load();
     _name.text = settings['name'] as String? ?? '';
     _cnpj.text = formatCnpj(settings['cnpj'] as String? ?? '');
@@ -100,6 +168,22 @@ class _SchoolSettingsScreenState extends State<SchoolSettingsScreen> {
           return Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(16), children: [
+              Row(children: [
+                SchoolLogo(bytes: _logo, size: 72),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Wrap(spacing: 8, children: [
+                    OutlinedButton.icon(
+                      onPressed: _savingLogo ? null : _changeLogo,
+                      icon: const Icon(Icons.image),
+                      label: Text(_logo == null ? 'Escolher logo' : 'Trocar logo'),
+                    ),
+                    if (_logo != null)
+                      TextButton(onPressed: _savingLogo ? null : _deleteLogo, child: const Text('Remover')),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,

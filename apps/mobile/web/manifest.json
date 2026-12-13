@@ -1,8 +1,8 @@
 {
     "id": "./",
-    "name": "Educação Musical",
-    "short_name": "Educação Musical",
-    "description": "Gestão da escola Educação Musical",
+    "name": "Notare",
+    "short_name": "Notare",
+    "description": "Gestão para escolas de música",
     "lang": "pt-BR",
     "start_url": "./",
     "scope": "./",

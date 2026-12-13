@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -17,6 +19,7 @@ import 'lessons_screen.dart';
 import 'notifications_card.dart';
 import 'payouts_screen.dart';
 import 'role_picker_screen.dart';
+import 'school_logo.dart';
 import 'school_settings_screen.dart';
 import 'slots_screen.dart';
 import 'students_screen.dart';
@@ -42,7 +45,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final roles = rolesOf(profile);
     final role = chooseRole(roles, saved);
     activeRole.use(role);
-    return _Session(profile, roles, role);
+    final logo = roles.isEmpty ? null : await _loadLogo();
+    return _Session(profile, roles, role, logo);
+  }
+
+  Future<Uint8List?> _loadLogo() async {
+    try {
+      return await api.getBytes('/school/logo');
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _pick(_Session session, String role) async {
@@ -106,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 name: greetingName(_savedName ?? session.profile['name'], supabase.auth.currentUser?.email),
                 isOwner: isOwner,
                 schoolName: session.profile['schoolName'] as String?,
+                logo: session.logo,
                 onEditName: _editName,
                 onSignOut: _signOut,
                 onSwitchRole: session.roles.length > 1 ? () => _switchRole(session) : null,
@@ -126,12 +139,13 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Session {
-  const _Session(this.profile, this.roles, this.role);
+  const _Session(this.profile, this.roles, this.role, this.logo);
   final Map<String, dynamic> profile;
   final List<String> roles;
   final String? role;
+  final Uint8List? logo;
 
-  _Session withRole(String? role) => _Session(profile, roles, role);
+  _Session withRole(String? role) => _Session(profile, roles, role, logo);
 }
 
 /// [name] is null when the profile has no real name yet; the user is then asked for one
@@ -142,6 +156,7 @@ class HomeHeader extends StatelessWidget {
     required this.name,
     required this.isOwner,
     this.schoolName,
+    this.logo,
     required this.onEditName,
     required this.onSignOut,
     this.onSwitchRole,
@@ -149,6 +164,7 @@ class HomeHeader extends StatelessWidget {
   final String? name;
   final bool isOwner;
   final String? schoolName;
+  final Uint8List? logo;
   final void Function(String? current) onEditName;
   final VoidCallback onSignOut;
   final VoidCallback? onSwitchRole;
@@ -157,6 +173,10 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(children: [
+      if (logo != null) ...[
+        SchoolLogo(bytes: logo),
+        const SizedBox(width: 12),
+      ],
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(isOwner ? (schoolName ?? 'Minha escola') : 'Área do professor',

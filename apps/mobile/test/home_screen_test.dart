@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:escola_musica/screens/home_screen.dart';
+import 'package:escola_musica/screens/school_logo.dart';
 import 'package:escola_musica/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,5 +78,26 @@ void main() {
 
     await pumpHeader(tester, 'Gildo', (_) {});
     expect(find.byTooltip('Trocar perfil'), findsNothing);
+  });
+
+  testWidgets('shows the school logo next to its name only when it has one', (tester) async {
+    Future<void> pump(Uint8List? logo) => tester.pumpWidget(MaterialApp(
+          theme: appTheme,
+          home: Scaffold(
+            body: HomeHeader(
+              name: 'Gildo',
+              isOwner: true,
+              schoolName: 'Escola Nova',
+              logo: logo,
+              onEditName: (_) {},
+              onSignOut: () {},
+            ),
+          ),
+        ));
+    await pump(null);
+    expect(find.byType(SchoolLogo), findsNothing);
+    await pump(Uint8List.fromList([1, 2, 3]));
+    expect(find.byType(SchoolLogo), findsOneWidget);
+    expect(find.text('Escola Nova'), findsOneWidget);
   });
 }
