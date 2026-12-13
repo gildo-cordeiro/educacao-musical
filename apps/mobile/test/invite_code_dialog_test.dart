@@ -10,6 +10,12 @@ void main() {
     expect(message, contains('Recebi um convite'));
   });
 
+  test('the invite names the school when it is known', () {
+    expect(teacherInviteMessage('Ana', '1', schoolName: 'Escola Nova'), contains('app da escola Escola Nova.'));
+    expect(passwordResetMessage('Ana', '1', schoolName: 'Escola Nova'), contains('app da escola Escola Nova.'));
+    expect(teacherInviteMessage('Ana', '1'), contains('app da escola.'));
+  });
+
   test('the new password message has the code and where to type it', () {
     final message = passwordResetMessage('Ana', '12345678');
     expect(message, startsWith('Olá, Ana!'));

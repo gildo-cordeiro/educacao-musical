@@ -35,6 +35,8 @@ class ApiClient {
 
   Future<Map<String, dynamic>> postJson(String path, [Map<String, dynamic>? body]) => _sendJson('POST', path, body);
 
+  Future<Map<String, dynamic>> putJson(String path, Map<String, dynamic> body) => _sendJson('PUT', path, body);
+
   Future<Map<String, dynamic>> deleteJson(String path) => _sendJson('DELETE', path);
 
   Future<Map<String, dynamic>> _sendJson(String method, String path, [Map<String, dynamic>? body]) async {

@@ -24,4 +24,39 @@ class SchoolRepository {
         sql.sql("update profiles set role = 'owner' where id = :user").param("user", userId).update()
         return school
     }
+
+    fun find(sql: UserSql, schoolId: Long): SchoolSettings? =
+        sql.sql("select id, name, cnpj, city, phone, pix_key, default_payout_percentage from schools where id = :id")
+            .param("id", schoolId)
+            .query { rs, _ ->
+                SchoolSettings(
+                    id = rs.getLong("id"),
+                    name = rs.getString("name"),
+                    cnpj = rs.getString("cnpj"),
+                    city = rs.getString("city"),
+                    phone = rs.getString("phone"),
+                    pixKey = rs.getString("pix_key"),
+                    defaultPayoutPercentage = rs.getBigDecimal("default_payout_percentage"),
+                )
+            }
+            .optional()
+            .orElse(null)
+
+    fun update(sql: ServiceSql, schoolId: Long, settings: SchoolSettings) {
+        sql.sql(
+            """
+            update schools set name = :name, cnpj = :cnpj, city = :city, phone = :phone, pix_key = :pixKey,
+                   default_payout_percentage = :percentage
+             where id = :id
+            """,
+        )
+            .param("id", schoolId)
+            .param("name", settings.name)
+            .param("cnpj", settings.cnpj)
+            .param("city", settings.city)
+            .param("phone", settings.phone)
+            .param("pixKey", settings.pixKey)
+            .param("percentage", settings.defaultPayoutPercentage)
+            .update()
+    }
 }

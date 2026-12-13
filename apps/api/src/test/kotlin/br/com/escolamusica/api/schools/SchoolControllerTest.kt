@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.util.UUID
 
 class SchoolControllerTest : ApiTestBase() {
@@ -85,5 +86,82 @@ class SchoolControllerTest : ApiTestBase() {
     fun `without a token it gets 401`() {
         mockMvc.post("/schools") { contentType = MediaType.APPLICATION_JSON; content = """{"name": "X", "cnpj": "11444777000161"}""" }
             .andExpect { status { isUnauthorized() } }
+    }
+
+    private fun update(user: UUID, body: String) = mockMvc.put("/school") {
+        header("Authorization", "Bearer ${token(sub = user)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun settings(user: UUID) = mockMvc.get("/school") { header("Authorization", "Bearer ${token(sub = user)}") }
+
+    @Test
+    fun `the administrator edits only their own school's settings`() {
+        update(
+            OWNER_B,
+            """{"name": "  Escola B ", "cnpj": "45.723.174/0001-10", "city": " Recife ", "phone": "81999990000",
+                "pixKey": "escola@b.com", "defaultPayoutPercentage": 40.5}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Escola B") }
+            jsonPath("$.cnpj") { value("45723174000110") }
+            jsonPath("$.city") { value("Recife") }
+        }
+        settings(OWNER_B).andExpect {
+            status { isOk() }
+            jsonPath("$.pixKey") { value("escola@b.com") }
+            jsonPath("$.defaultPayoutPercentage") { value(40.5) }
+        }
+        settings(OWNER).andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Educação Musical") }
+            jsonPath("$.pixKey") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `a teacher cannot read or edit the school settings`() {
+        settings(TEACHER).andExpect { status { isForbidden() } }
+        update(TEACHER, """{"name": "X", "cnpj": "11444777000161", "defaultPayoutPercentage": 50}""")
+            .andExpect { status { isForbidden() } }
+        update(OTHER_TEACHER, """{"name": "X", "cnpj": "11444777000161", "defaultPayoutPercentage": 50}""")
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `invalid settings get 400 with a message`() {
+        update(OWNER, """{"name": "Escola", "cnpj": "123", "defaultPayoutPercentage": 50}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("CNPJ inválido. Confira os 14 números.") }
+        }
+        update(OWNER, """{"name": "Escola", "cnpj": "11444777000161", "defaultPayoutPercentage": 101}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("O repasse padrão deve ficar entre 0 e 100.") }
+        }
+        update(OWNER, """{"name": "Escola", "cnpj": "11444777000161"}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Informe o percentual de repasse padrão.") }
+        }
+        update(OWNER, """{"name": "Escola", "cnpj": "11444777000161", "phone": "abc", "defaultPayoutPercentage": 50}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Informe o telefone com DDD, só números.") }
+        }
+    }
+
+    @Test
+    fun `a CNPJ used by another school cannot be saved`() {
+        create(FOURTH_NEW_LOGIN, """{"name": "Outra Escola", "cnpj": "34028316000103"}""").andExpect { status { isCreated() } }
+        update(OWNER, """{"name": "Educação Musical", "cnpj": "34028316000103", "defaultPayoutPercentage": 50}""").andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("Já existe uma escola com este CNPJ.") }
+        }
+    }
+
+    @Test
+    fun `the administrator of a school without CNPJ can fill it in`() {
+        update(OWNER, """{"name": "Educação Musical", "cnpj": "12.345.678/0001-95", "defaultPayoutPercentage": 50}""")
+            .andExpect { status { isOk() } }
+        settings(OWNER).andExpect { jsonPath("$.cnpj") { value("12345678000195") } }
     }
 }
