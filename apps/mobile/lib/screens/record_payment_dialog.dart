@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/billing_api.dart';
 import '../domain/invoices.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 
 typedef SavePayment = Future<void> Function({
@@ -16,7 +16,7 @@ class RecordPaymentDialog extends StatefulWidget {
   const RecordPaymentDialog({super.key, required this.invoice, this.save});
   final Map<String, dynamic> invoice;
 
-  /// Defaults to the `record_payment` SQL function; replaced in tests.
+  /// Defaults to the API's payment endpoint; replaced in tests.
   final SavePayment? save;
 
   @override
@@ -32,13 +32,8 @@ class _RecordPaymentDialogState extends State<RecordPaymentDialog> {
 
   num get _amount => widget.invoice['amount'] as num;
 
-  Future<void> _saveToDb({required DateTime paidOn, required String method, required num cardFee}) =>
-      supabase.rpc('record_payment', params: {
-        'p_invoice': widget.invoice['id'],
-        'p_paid_on': toDbDate(paidOn),
-        'p_method': method,
-        'p_card_fee': cardFee,
-      });
+  Future<void> _saveToApi({required DateTime paidOn, required String method, required num cardFee}) =>
+      recordInvoicePayment(widget.invoice['id'] as int, paidOn: paidOn, method: method, cardFee: cardFee);
 
   Future<void> _pickDate() async {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -54,7 +49,7 @@ class _RecordPaymentDialogState extends State<RecordPaymentDialog> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final save = widget.save ?? _saveToDb;
+    final save = widget.save ?? _saveToApi;
     try {
       await save(
         paidOn: _paidOn,

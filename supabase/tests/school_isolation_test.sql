@@ -127,9 +127,8 @@ begin
     'nor changes or deletes them';
 
   assert (select count(*) from teacher_emails()) = 1, 'teacher_emails lists only the teachers of B';
-  assert mark_payouts_paid(array[v.a_payout], current_date) = 0, 'a payout of A is not paid from B';
-  assert pg_temp.error_of(format('select undo_payout_payment(%s)', v.a_payout)) = 'Repasse não encontrado.',
-    'nor undone';
+  assert pg_temp.affected(format('update payouts set status = ''paid'', paid_on = current_date where id = %s', v.a_payout)) = 0,
+    'a payout of A is not paid from B';
   assert pg_temp.error_of(format('select * from check_teacher_invite(%s, ''x@test'')', v.ana)) = 'Professor não encontrado',
     'a teacher of A cannot be invited from B';
   assert pg_temp.error_of(format('select link_teacher_login(%s, ''bia@test'')', v.ana)) = 'Professor não encontrado',

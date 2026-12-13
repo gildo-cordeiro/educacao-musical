@@ -12,6 +12,14 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `GET /profile` | yes | The signed-in user's `id` and `name` (from `profiles`, through RLS), their active roles in their school (`roles`, from `user_roles`), the active role (`role`: the `X-Role` header's if the login holds it, otherwise its only role, otherwise null) and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login has no active role in a school, ADR 0041); 404 if the login has no profile. It never refuses a role the login doesn't hold (an unknown value still gets 400), because the app calls it to choose one. The app's home screen loads the profile from here. |
 | `GET /me` | yes | The old path of `GET /profile`, same answer, kept for app versions already installed (below). |
 
+| `GET /invoices?month=2027-03` | owner | The month's invoices with `status` (`paid`, `overdue`, `due_soon`, `open`, computed from the due date), student, guardian and instrument. |
+| `POST /invoices/generate?month=2027-03` | owner | Creates the month's missing invoices for active enrollments (`created`). Repeatable. |
+| `POST /invoices/{id}/payment` | owner | Records a payment (`paidOn`, `method` pix/cash/card, `cardFee`); 204. 409 if already paid. |
+| `DELETE /invoices/{id}/payment` | owner | Reopens a paid invoice; answers `payoutKept` (the teacher was already paid). |
+| `GET /payouts?month=2027-03` | owner | The month's payouts, by the month of their invoice. |
+| `POST /payouts/paid` | owner | Marks payouts as paid on a date (`ids`, `paidOn`); answers `marked`. |
+| `DELETE /payouts/{id}/payment` | owner | Puts a paid payout back to pending (removed if its invoice is unpaid); 204. |
+
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 
 **Active role** ([ADR 0042](../../docs/adr/0042-active-role-and-school-isolation.md)): the app sends `X-Role: owner` or
@@ -35,6 +43,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/web/ApiException.kt` | What services throw to refuse a request: `BadRequestException` (400), `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
+| `invoices/`, `payouts/` | Monthly fees and teacher payouts ([ADR 0044](../../docs/adr/0044-billing-in-the-api.md)). Teachers get 403 on all of it. The payout itself is created by the `trg_create_payout` trigger when an invoice becomes paid. |
 | `profiles/` | `GET /profile`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |
 
 A new area, step by step:

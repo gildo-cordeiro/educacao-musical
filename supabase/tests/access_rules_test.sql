@@ -109,7 +109,7 @@ begin
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot', 'current_school_id', 'is_in_my_school',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
-       'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup',
+       'schedule_makeup', 'unschedule_makeup',
        'save_push_subscription', 'delete_push_subscription', 'vapid_public_key');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
@@ -133,7 +133,6 @@ begin
   assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
     'anon cannot read the teacher views';
   assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
-  assert pg_temp.denied('select mark_payouts_paid(array[1], current_date)'), 'anon cannot pay teachers';
   assert pg_temp.denied('select schedule_makeup(1, 1, current_date, ''10:00'', 1)')
      and pg_temp.denied('select unschedule_makeup(1, 1)'), 'anon cannot schedule make-ups';
   assert pg_temp.denied('select * from push_subscriptions') and pg_temp.denied('select * from push_keys')
@@ -246,9 +245,6 @@ begin
     'link_teacher_login is owner-only';
   assert pg_temp.error_of(format('select check_teacher_invite(%s, ''new@test'')', v.beto)) like 'Só o dono%',
     'check_teacher_invite is owner-only';
-  assert pg_temp.error_of('select mark_payouts_paid(array(select id from payouts), current_date)') like 'Só o dono%',
-    'mark_payouts_paid is owner-only';
-  assert pg_temp.error_of('select undo_payout_payment(1)') like 'Só o dono%', 'undo_payout_payment is owner-only';
   assert pg_temp.error_of(format('select save_teacher(%s, ''Beto'', null, ''mine'', 100, true, null, null)', v.beto))
     like 'Só o dono%', 'save_teacher is owner-only';
 end $$;

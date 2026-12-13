@@ -163,9 +163,10 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   - Changing an enrollment's teacher, student or status re-checks the slots it keeps, so an ended enrollment can't be
     reactivated into a slot that filled up meanwhile (`trg_check_enrollment_change`).
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
-  - `generate_invoices('2027-01-01')` creates that month's invoices for active enrollments. It is idempotent,
-    and the monthly fees screen (`lib/screens/invoices_screen.dart`) calls it each time the owner opens a month.
-    Only the owner can call it.
+  - `POST /invoices/generate?month=2027-01` (API, `InvoiceService.generate`, [ADR 0044](adr/0044-billing-in-the-api.md))
+    creates that month's invoices for active enrollments. It is idempotent, and the monthly fees screen
+    (`lib/screens/invoices_screen.dart`) calls it each time the owner opens a month. Only the owner can call it.
+    `generate_invoices` stays in SQL only for `daily_notifications()`, which has no login.
   - Billing never starts before the month the enrollment was registered (`enrollments.created_at`), so
     back-dated enrollments (students already at the school) start in the current month.
   - A new active enrollment gets its first invoice right away, at the full monthly fee (no proration)
@@ -196,15 +197,15 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
     taken (`lesson_time_taken` checks the day's lessons and the weekly slots).
   - `unschedule_makeup(lesson, student)` deletes it; both refuse once the make-up has a mark or a report. An absence with a live
     make-up keeps its `absent_makeup` (`trg_check_makeup_absence`); a cancelled make-up doesn't count.
-- **Payments** (migration 0012): the owner records a payment from the monthly fees screen with
-  `record_payment(invoice, paid_on, method, card_fee)`: date (not in the future), Pix, cash or card, and the card
+- **Payments** (migration 0012; the API since migration 0026, ADR 0044): the owner records a payment from the monthly fees
+  screen with `POST /invoices/{id}/payment` (`InvoiceService.recordPayment`): date (not in the future), Pix, cash or card, and the card
   machine fee in reais, only for card and below the amount (`invoices_card_fee_valid`). A paid invoice always
-  has a date and method (`invoices_paid_details`). `undo_payment(invoice)` reopens it.
+  has a date and method (`invoices_paid_details`). `DELETE /invoices/{id}/payment` reopens it.
   Only open invoices can be paid and only paid ones undone; to fix a payment, undo it and record it again.
-- **Payouts** (migration 0014 for paying them): marking an invoice as paid creates the teacher's payout (50% by default); undoing the invoice payment removes the payout if it has not been paid to the teacher. A paid payout is kept, and `undo_payment` returns true so the screen can explain this.
+- **Payouts** (migration 0014 for paying them): marking an invoice as paid creates the teacher's payout (50% by default); undoing the invoice payment removes the payout if it has not been paid to the teacher. A paid payout is kept, and the undo answers `payoutKept: true` so the screen can explain this.
   The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
   grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
-  (`mark_payouts_paid`, never in the future) and can undo it (`undo_payout_payment`; the payout goes away if its
+  (`POST /payouts/paid`, never in the future) and can undo it (`DELETE /payouts/{id}/payment`; the payout goes away if its
   invoice is no longer paid). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
   The amount is a share of the full fee, before any card fee (open question in issue #24).
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
