@@ -35,6 +35,13 @@ After merging something into `main`, start a run on `main` to update the release
 
 Without the secret, the run fails at the **Write config.json** step with a message pointing here.
 
+## Lint of the release build
+
+`apps/mobile/android/build.gradle.kts` turns off the `lintVital*` tasks of every module. They are the release build's
+Android lint check, and with the current Android Gradle Plugin it crashes (`NoSuchMethodError` in `JavaDocParser`)
+while reading `ExifDataCopier.java` of the `image_picker_android` plugin, which failed every APK build. The app's code
+is still checked by `flutter analyze` and the tests on every pull request. If a later plugin or AGP update fixes the crash, remove the block and try a build.
+
 ## Downloading the APK on the phone
 
 The repository is private, so the phone's browser must be logged in to GitHub (or use the GitHub app).
