@@ -9,20 +9,20 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | Method and path | Login | What it does |
 |-----------------|-------|--------------|
 | `GET /actuator/health` | no | `{"status":"UP"}` when the API is running. It doesn't check the database. |
-| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS; 404 if the login has no profile. The app's home screen loads the profile from here. |
+| `GET /me` | yes | The signed-in user's row in `profiles` (`id`, `name`, `role`), read through RLS, and their school (`schoolId`, `schoolName`, from `current_school_id()`; null when the login belongs to no school or to more than one, ADR 0039); 404 if the login has no profile. The app's home screen loads the profile from here. |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 
 ## Code
 
 How new code is organized (one package per business area, controller, service and repository, plain SQL):
-[ADR 0034](../../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package: code shared by every area, plus the `GET /me` example.
+[ADR 0034](../../docs/adr/0034-api-organized-by-business-area.md). The files below are in the root package, code shared by every area, except `profiles/`.
 
 | File | What it is |
 |------|------------|
 | `SecurityConfig.kt` | Health is open, everything else needs a Supabase token. The token is checked with the project's public keys (JWKS): signature (ES256 or RS256), `exp`, `iss`, `aud = authenticated` and `sub`. |
 | `UserDatabase.kt` | `asUser(jwt) { sql -> ... }` runs the work in a transaction as the `authenticated` role, with the token's claims set like Supabase does (`request.jwt.claims`), so `auth.uid()` and RLS work, with the 8-second statement timeout Supabase gives that role. Use it for every query made for a user, and don't call it inside another transaction (it refuses). |
-| `MeController.kt` | `GET /me`, the smallest example of the two above together. |
+| `profiles/` | `GET /me`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction) and `ProfileRepository` (the query). |
 | `SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 
 ## Why the code is the way it is
@@ -54,7 +54,7 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 **Tests (`ApiTestBase.kt`)**
 - The database and the stand-in JWKS start once for all tests.
 - The pool has one connection, so a test can see whether a request left a role or claims behind on it.
-- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher.
+- The test users are inserted into `auth.users`, and the trigger there creates their profiles: the first login becomes the owner, the next a teacher, and each joins the school created by migration 0022 (Educação Musical).
 
 **Checks (`.github/workflows/api.yml`)**
 - They run on pull requests only, and only when the API or the schema it is tested against changes (ADRs 0025, 0033). Testcontainers uses the runner's Docker for PostgreSQL.

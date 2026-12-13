@@ -38,7 +38,7 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 | `supabase/migrations/` | Database schema in SQL, numbered in the order they must run. Applied to Supabase on merge into `main` ([migrations.md](migrations.md)). |
 | `apps/api/` | Our own API in Kotlin with Spring Boot 3 (ADR 0033), one package per business area with controller, service and repository and plain SQL (ADR 0034): token check, running queries as the signed-in user, tests on PostgreSQL in Docker built from `supabase/migrations/`. Its own [README](../apps/api/README.md). |
 | `supabase/functions/` | Edge Functions in TypeScript (Deno): `invite-teacher`, `push-notifications` ([notifications.md](notifications.md)). Deployed on merge into `main` ([edge-functions.md](edge-functions.md)). |
-| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
+| `supabase/tests/` | Database tests (RLS and functions) run on a local PostgreSQL by `run.sh`. A test in `supabase/tests/migrations/` named after a migration (`0022_schools_test.sql`) starts from the migrations before it, loads data in the old shape, runs that migration and checks the data it moved. `access_rules_test.sql` is the access matrix: what each role can read and change; add a case there for a new table or `security definer` function. `delete_rules_test.sql` covers what can be deleted (ADR 0032). |
 | `supabase/scripts/` | Helpers for the first automated push: `applied_by_hand.sql` finds migrations run by hand, `mark_applied_by_hand.sh` records them. |
 | `supabase/config.toml` | Minimal Supabase CLI config: pushing migrations, and `verify_jwt = false` for `push-notifications` (called with the secret key, ADR 0030). |
 | `.github/workflows/` | GitHub Actions: `ci.yml` runs analyze and tests on pull requests (ADR 0025); `api.yml` builds and tests the API, and builds and starts its native image, on pull requests that change `apps/api/` or the migrations (ADRs 0033, 0036); `api-deploy.yml` deploys the API to Cloud Run on merge into `main` ([apps/api/docs/deploy.md](../apps/api/docs/deploy.md)); `supabase-migrations.yml` applies migrations on merge into `main`; `supabase-functions.yml` deploys Edge Functions; `supabase-backup.yml` dumps the database weekly ([production.md](production.md#backups)); `android-apk.yml` runs analyze and tests and builds the signed APK when started by hand ([apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md)); `web-app.yml` builds the web app and publishes it to Cloudflare Pages on merge into `main` ([apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md)); `daily-summary.yml` sends the owner's money summary every morning ([notifications.md](notifications.md)). |
@@ -52,7 +52,9 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
 1. `AuthGate` (in `main.dart`) listens to Supabase auth: no session shows `LoginScreen`, a session shows `HomeScreen`.
 2. `HomeScreen` reads the user's row in `profiles` and shows the owner's or the teacher's menu, by `role`.
 3. A database trigger creates the `profiles` row when a login is created. The first one becomes `owner`;
-   migration 0020 makes the school owner's phone login an owner too (ADR 0031).
+   migration 0020 makes the school owner's phone login an owner too (ADR 0031). While there is only one school, the same
+   trigger adds the login to it in `school_members` with that role; linking a login to a teacher adds it to the
+   teacher's school (ADR 0039).
    Its `name` comes from the login's metadata (teachers: the name on the invite) or, if there is none, the part of the
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
    **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`
@@ -62,6 +64,13 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
    metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.
 
 ## Data model (main tables)
+
+Every school's data is in the same database ([ADR 0039](adr/0039-schools-in-one-database.md), migration 0022): `schools`
+has one row per school, and every business table below has a required `school_id`. `school_members` ties each login to
+its schools with a role (today it copies `profiles.role`, which still decides access). The app never sends `school_id`:
+the trigger `set_school_id` fills it from the caller's school (`current_school_id()`), or from the row it belongs to
+(invoice from enrollment, payout from invoice, lesson from teacher, attendance from lesson, `teacher_instruments` and
+`enrollment_slots` from their teacher or enrollment), and refuses to change it. Educação Musical is the only school so far.
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
@@ -128,7 +137,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
 - **Notifications** (ADR 0030, migration 0019): `push_subscriptions` has one row per browser, read only by its own login and written through `save_push_subscription` / `delete_push_subscription`. `push_keys` and `daily_summary_runs` have no policies: only the secret key reads them. `daily_notifications()` runs only for the secret key, opens the month with `generate_invoices`, and hands out at most one summary a day, once an owner has a phone saved.
 - **Monthly fee above zero**: check constraint `enrollments_monthly_fee_positive`.
 - **Instruments, rooms and plans** (owner edits them under *Instrumentos, salas e planos*): names can't be
-  blank (`*_name_not_blank`) or repeat, ignoring upper/lower case and spaces (`*_name_unique` indexes);
+  blank (`*_name_not_blank`) or repeat within a school, ignoring upper/lower case and spaces (`*_name_unique` indexes);
   plan prices must be above zero (`plans_prices_positive`). Plan prices are only a starting point: each enrollment keeps its own
   `monthly_fee` and each invoice its own `amount`, so changing a price never alters existing ones.
   The owner can delete one from its edit screen; one still in use is refused by its foreign keys (ADR 0032).
@@ -197,6 +206,8 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
   Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  A login reads its own `school_members` rows and its schools; nobody writes either directly (memberships come from the
+  login trigger, `link_teacher_login` and `save_teacher`). RLS doesn't filter by school yet (issue #78, ADR 0039), and the functions that open a month's invoices or a day's lessons, the daily summary and the teacher invite still act on every school, so a second school must not be created before #78.
   Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
   `security definer` functions skip RLS: each one checks the caller and is revoked from `anon`; helpers used only by triggers
   (e.g. `ensure_first_invoice`, migration 0011) are revoked from `public, anon, authenticated`. `access_rules_test.sql` enforces this (issue #19).

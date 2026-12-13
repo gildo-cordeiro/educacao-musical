@@ -79,7 +79,8 @@ begin
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'owner_all')
      -- Not school data: each login's own browsers, and tables only the push Edge Function (secret key) uses.
-     and c.relname not in ('push_subscriptions', 'push_keys', 'daily_summary_runs');
+     -- Schools and memberships change only through functions.
+     and c.relname not in ('push_subscriptions', 'push_keys', 'daily_summary_runs', 'schools', 'school_members');
   assert v_missing is null, 'tables without the owner policy: ' || v_missing;
 
   select string_agg(c.relname, ', ') into v_missing
@@ -105,7 +106,7 @@ begin
    where n.nspname = 'public' and p.prosecdef
      and p.prorettype <> 'trigger'::regtype
      and has_function_privilege('authenticated', p.oid, 'execute')
-     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot',
+     and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot', 'current_school_id',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
        'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
        'mark_payouts_paid', 'undo_payout_payment', 'schedule_makeup', 'unschedule_makeup',
@@ -126,6 +127,8 @@ begin
     execute format('select count(*) from %I', t) into n;
     assert n = 0, format('anon reads %s', t);
   end loop;
+  assert pg_temp.denied('select * from schools') and pg_temp.denied('select * from school_members')
+     and pg_temp.denied('select current_school_id()'), 'anon cannot read schools or memberships';
   assert pg_temp.denied('insert into rooms (name) values (''Sala anon'')'), 'anon cannot write';
   assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
     'anon cannot read the teacher views';
@@ -149,6 +152,12 @@ declare
 begin
   assert not is_owner(), 'Ana is a teacher';
 
+  assert (select array_agg(name) from schools) = '{"Educação Musical"}', 'a teacher reads their school';
+  assert (select array_agg(role::text) from school_members) = '{teacher}', 'a teacher reads only their own membership';
+  assert pg_temp.denied('insert into school_members (school_id, user_id, role) select school_id, user_id, ''owner'' from school_members')
+     and pg_temp.denied('update school_members set role = ''owner''') and pg_temp.denied('update schools set name = ''X''')
+     and pg_temp.denied('insert into schools (name) values (''Outra'')'), 'a teacher cannot change schools or memberships';
+
   assert (select count(*) from profiles) = 1, 'a teacher sees only their own profile';
   assert pg_temp.affected('update profiles set role = ''owner''') = 0, 'a teacher cannot promote themselves';
 
@@ -169,7 +178,7 @@ begin
   assert pg_temp.denied(format('insert into payouts (teacher_id, invoice_id, amount) values (%s, 1, 999)', v.ana)),
     'a teacher cannot create payouts';
   assert pg_temp.denied(format(
-    'select ensure_first_invoice(row(%s, 1, 1, %s, 1, 1, ''2030-01-01'', 10, ''active'', now())::enrollments)',
+    'select ensure_first_invoice(row(%s, 1, 1, %s, 1, 1, ''2030-01-01'', 10, ''active'', now(), 1)::enrollments)',
     v.ana_enrollment, v.ana)), 'a teacher cannot create invoices through the invoice helper';
 
   assert (select array_agg(name) from students) = '{Caio}', 'a teacher sees only their own students';
@@ -269,6 +278,9 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$
 begin
   assert is_owner(), 'the first login is the owner';
+  assert (select count(*) from school_members) = 1, 'not even the owner reads other logins'' memberships';
+  assert pg_temp.denied('update schools set name = ''X''') and pg_temp.denied('delete from school_members'),
+    'not even the owner changes schools or memberships directly';
   assert (select count(*) from profiles) = 4, 'the owner sees every profile';
   assert (select count(*) from teachers where pix_key is not null) = 2, 'the owner sees every Pix key';
   assert (select count(*) from students) = 2, 'the owner sees every student';
