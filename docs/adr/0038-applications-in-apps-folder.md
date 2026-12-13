@@ -26,3 +26,5 @@ how to run the app with how to deploy the API.
 - ADRs written before this one name paths from before the move: there, `lib/`, `test/`, `assets/`, `web/`,
   `android/`, `ios/`, `pubspec.yaml`, `analysis_options.yaml`, `config.example.json` and `config.json` are now under `apps/mobile/`, `api/` is `apps/api/`,
   and `docs/how-to-run.md`, `docs/android-apk.md`, `docs/web-app.md` and `docs/api-deploy.md` moved to the applications' `docs/`.
+- The root `README.md` only describes the layout and points to each application's docs and to `docs/`. It no longer lists the ADRs
+  (the `docs/adr/` folder does), and the glossary that older ADRs call the README glossary is now `docs/glossary.md`.
