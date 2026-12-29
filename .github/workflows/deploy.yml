@@ -295,6 +295,9 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           VITE_API_URL: ${{ env.API_URL }}
 
+      - name: Create the Pages project if it does not exist
+        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || echo "The project already exists."
+
       - name: Publish
         run: |
           npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main \
