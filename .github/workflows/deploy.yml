@@ -19,13 +19,14 @@ on:
       - 'apps/mobile/assets/**'
       - 'apps/mobile/pubspec.yaml'
       - 'apps/mobile/pubspec.lock'
+      - 'apps/web/**'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
     inputs:
       target:
         description: Which part to deploy
         type: choice
-        options: [all, migrations, functions, api, web]
+        options: [all, migrations, functions, api, web, react]
         default: all
 
 permissions:
@@ -54,6 +55,7 @@ jobs:
       functions: ${{ steps.pick.outputs.functions }}
       api: ${{ steps.pick.outputs.api }}
       web: ${{ steps.pick.outputs.web }}
+      react: ${{ steps.pick.outputs.react }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,9 +67,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target }}
         run: |
-          set_all() { for k in migrations functions api web; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
+          set_all() { for k in migrations functions api web react; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; }
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            for k in migrations functions api web; do
+            for k in migrations functions api web react; do
               if [ "$TARGET" = all ] || [ "$TARGET" = "$k" ]; then echo "$k=true" >> "$GITHUB_OUTPUT"; else echo "$k=false" >> "$GITHUB_OUTPUT"; fi
             done
             exit 0
@@ -89,6 +91,7 @@ jobs:
           a=false; printf '%s\n' "$files" | grep -E '^apps/api/' | grep -Evq '^apps/api/(README\.md|docs/)' && a=true
           out api $a
           w=false; has '^apps/mobile/(lib/|web/|assets/|pubspec\.yaml$|pubspec\.lock$)' && w=true; out web $w
+          r=false; has '^apps/web/' && r=true; out react $r
 
   database-tests:
     needs: changes
@@ -259,5 +262,41 @@ jobs:
       - name: Publish
         run: |
           npx --yes wrangler@4 pages deploy build/web --project-name="$PROJECT" --branch=main \
+            --commit-hash="$GITHUB_SHA" --commit-message="${GITHUB_SHA::7}"
+          echo "Published: https://$PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+
+  react-web:
+    needs: [changes, database-tests, migrations, api]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.react == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: notare
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_URL: ${{ env.API_URL }}
+
+      - name: Publish
+        run: |
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main \
             --commit-hash="$GITHUB_SHA" --commit-message="${GITHUB_SHA::7}"
           echo "Published: https://$PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
