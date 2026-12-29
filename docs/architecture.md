@@ -102,7 +102,7 @@ and picks one per class of the plan in the enrollment form, or creates one there
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
 
 Lessons are created from the slots when a day is opened (*Aulas do dia* for the owner, *Minhas aulas* and the home screen
-for teachers), by `POST /lessons/generate` (ADR 0050; was `generate_lessons`) ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
+for teachers), by `POST /lessons/generate` ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md), replaced by [ADR 0050](adr/0050-enrollments-slots-and-lessons-in-the-api.md)). The owner can cancel a lesson
 or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
 (`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
 `save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
@@ -140,8 +140,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   `block_enrollment_delete` refuses an enrollment with a paid invoice or a payout; `block_student_delete` refuses a
   student with a paid invoice, a payout, a marked attendance, or a lead pointing to them; `block_teacher_delete` refuses
   a teacher with a login. A deleted student's guardian goes too when no other student has them (`delete_orphan_guardian`).
-  Deleting a slot first removes its untouched lessons (`clear_untouched_lessons_of_slot`); a slot with students is still
-  refused by `trg_check_slot_change`. Anything else in use is refused by its foreign key, and the app shows the screen's
+  Deleting a slot first removes its untouched lessons and refuses a slot with students (`SlotService`, ADR 0050). Anything else in use is refused by its foreign key, and the app shows the screen's
   own message (`lib/screens/delete_button.dart`). A new table that references `students` or `enrollments` with
   `on delete cascade` must be checked against these triggers.
 - **Notifications** (ADR 0030, migrations 0019 and 0024): `push_subscriptions` has one row per browser, read only by its own login and written through `save_push_subscription` / `delete_push_subscription`. `push_keys` and `daily_summary_runs` have no policies: only the secret key reads them. `daily_notifications()` runs only for the secret key, opens the month with `generate_invoices`, and hands out at most one summary a day per school (`daily_summary_runs` by school and day), to that school's active administrators, once one has a phone saved (ADR 0042).
@@ -157,10 +156,10 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   - An active enrollment has exactly as many slots as its plan's classes per week (`EnrollmentService`).
   - A slot is individual with 1 spot or a group with 2 or more (`slots_capacity_matches_kind`); only active enrollments take a spot.
   - The slot must be the enrollment's teacher's, active, not full, and not clash with another class of the same student
-    (trigger `trg_check_enrollment_slot`).
-  - A slot with students can't change teacher, be deactivated, drop below its students or be deleted (`trg_check_slot_change`).
+    (`EnrollmentService`, with `SlotRules.overlaps` for the clash, ADR 0050).
+  - A slot with students can't change teacher, be deactivated, drop below its students or be deleted (`SlotService`, ADR 0050).
   - Changing an enrollment's teacher, student or status re-checks the slots it keeps, so an ended enrollment can't be
-    reactivated into a slot that filled up meanwhile (`trg_check_enrollment_change`).
+    reactivated into a slot that filled up meanwhile (`EnrollmentService` checks the slots on every save, ADR 0050).
 - **Invoices** ([ADR 0010](adr/0010-invoice-generation-on-demand.md), migration 0004):
   - `POST /invoices/generate?month=2027-01` (API, `InvoiceService.generate`, [ADR 0044](adr/0044-billing-in-the-api.md))
     creates that month's invoices for active enrollments. It is idempotent, and the monthly fees screen
@@ -179,7 +178,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   - `POST /lessons/generate?date=2026-12-07` (`LessonService`) creates the day's lessons for active slots with students on that date, with those students as
     unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
     removes unmarked ones who left and drops lessons left empty. Past days keep their students.
-  - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),
+  - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`SlotService` through `LessonRepository`, ADR 0050),
     which the next opening recreates.
   - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
     only the owner cancels lessons and marks `holidays`.

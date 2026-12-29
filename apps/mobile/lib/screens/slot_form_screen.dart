@@ -61,6 +61,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
   );
   late bool _active = widget.slot?['active'] ?? true;
   bool _saving = false;
+  int? _savedId;
 
   bool get _isEditing => widget.slot != null;
 
@@ -95,7 +96,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
     setState(() => _saving = true);
     try {
       final id = await saveSlot(
-        widget.slot?['id'],
+        widget.slot?['id'] ?? _savedId,
         teacherId: _teacherId!,
         roomId: _roomId!,
         weekday: _weekday!,
@@ -104,6 +105,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
         capacity: _kind == 'group' ? int.parse(_capacity.text.trim()) : 1,
         active: _active,
       );
+      _savedId = id;
       final saved = await supabase.from('slots').select(slotSelect).eq('id', id).single();
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
