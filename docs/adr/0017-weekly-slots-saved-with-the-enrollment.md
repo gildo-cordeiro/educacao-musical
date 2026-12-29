@@ -1,6 +1,6 @@
 # 0017. Weekly slots are saved together with the enrollment
 
-- Status: Accepted; slot deletion superseded by [0032](0032-delete-only-without-history.md)
+- Status: Accepted; slot deletion superseded by [0032](0032-delete-only-without-history.md); the SQL function and triggers by [0050](0050-enrollments-slots-and-lessons-in-the-api.md)
 - Date: 2026-12-07
 
 ## Context

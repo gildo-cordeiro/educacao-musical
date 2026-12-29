@@ -106,11 +106,6 @@ begin
   delete from teachers where name = 'Carla';
   assert not exists (select 1 from teachers where name = 'Carla'), 'a teacher with no history is deleted';
 
-  -- The slot with only an untouched lesson goes; the one with a held lesson stays.
-  delete from slots where weekday = 1;
-  assert not exists (select 1 from slots where weekday = 1), 'a slot with only untouched lessons is deleted';
-  perform pg_temp.expect_error('delete from slots where weekday = 2', '%foreign key%');
-  perform pg_temp.expect_error('delete from slots where weekday = 3', '%alunos matriculados%');
 
   perform pg_temp.expect_error('delete from instruments where id = 1', '%foreign key%');
   delete from instruments where name = 'Cavaquinho';

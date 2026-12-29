@@ -1,6 +1,6 @@
 # 0021. Lessons are generated when a day is opened
 
-- Status: Accepted
+- Status: Accepted; `generate_lessons` replaced by the API in [0050](0050-enrollments-slots-and-lessons-in-the-api.md)
 - Date: 2026-12-07
 
 ## Context

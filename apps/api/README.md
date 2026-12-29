@@ -24,6 +24,9 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `GET /payouts?month=2027-03` | owner | The month's payouts, by the month of their invoice. |
 | `POST /payouts/paid` | owner | Marks payouts as paid on a date (`ids`, `paidOn`); answers `marked`. |
 | `DELETE /payouts/{id}/payment` | owner | Puts a paid payout back to pending (removed if its invoice is unpaid); 204. |
+| `POST /slots`, `PUT /slots/{id}`, `DELETE /slots/{id}` | owner | Saves a weekly slot (`teacherId`, `roomId`, `weekday` 0-6, `startTime`, optional `durationMin`, `kind` individual/group, `capacity`, `active`); 201 or 200 with `id`, 204 on delete. A slot with students keeps its teacher, stays active and keeps enough spots (422); a busy room or teacher is 409. Moving it drops its untouched upcoming lessons ([ADR 0050](../../docs/adr/0050-enrollments-slots-and-lessons-in-the-api.md)). |
+| `POST /enrollments`, `PUT /enrollments/{id}` | owner | Saves an enrollment and its slots in one transaction (`studentId`, `instrumentId`, `teacherId`, `planId`, `monthlyFee`, `startDate`, `dueDay`, `status` active/ended, `slotIds`); answers `id`. 422 when the slots don't match the plan, are another teacher's, inactive or full, or the student has an overlapping class. |
+| `POST /lessons/generate?date=2027-03-01` | any role | Opens a day: creates the lessons of the caller's school for slots with students that day and brings their attendance up to date; answers `created`. Repeatable. |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.
 
@@ -48,6 +51,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/web/ApiException.kt` | What services throw to refuse a request: `BadRequestException` (400), `NotFoundException` (404), `ForbiddenException` (403), `ConflictException` (409), `BusinessRuleException` (422), each with a Portuguese message. |
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
+| `slots/`, `enrollments/`, `lessons/` | Weekly slots, enrollments and opening a day ([ADR 0050](../../docs/adr/0050-enrollments-slots-and-lessons-in-the-api.md)). Their write rules are in the services; the room and teacher conflict constraints stay in the database. |
 | `invoices/`, `payouts/` | Monthly fees and teacher payouts ([ADR 0044](../../docs/adr/0044-billing-in-the-api.md)). Teachers get 403 on all of it. The payout itself is created by the `trg_create_payout` trigger when an invoice becomes paid. |
 | `teachers/`, `notifications/` | Teacher invites and Web Push (subscriptions, VAPID keys, the daily summary, `webpush/` with the RFC 8291 encryption). `shared/supabase/AuthAdmin.kt` talks to Supabase's admin API with `SUPABASE_SECRET_KEY`; `shared/jobs/JobGuard.kt` checks `X-Job-Token` against `JOBS_TOKEN`. |
 | `profiles/` | `GET /profile`, the smallest example of an area: `ProfileController` (HTTP only), `ProfileService` (opens the `asUser` transaction, refuses with 404), `ProfileRepository` (the query, mapped to `Profile`) and `dto/ProfileResponse.kt` (the JSON). |

@@ -1,3 +1,4 @@
+import 'package:escola_musica/api/api_client.dart';
 import 'package:escola_musica/screens/delete_button.dart';
 import 'package:escola_musica/screens/room_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,14 @@ void main() {
 
   testWidgets('a record in use stays, with its own message', (tester) async {
     await open(tester, () async => throw const PostgrestException(message: 'fk', code: '23503'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sala em uso.'), findsOneWidget);
+    expect(find.byTooltip('Excluir'), findsOneWidget);
+  });
+
+  testWidgets('a record the API says is in use stays, with its own message', (tester) async {
+    await open(tester, () async => throw const ApiException(409));
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
     await tester.pumpAndSettle();
     expect(find.text('Sala em uso.'), findsOneWidget);

@@ -140,7 +140,7 @@ begin
   assert pg_temp.error_of(format('select unschedule_makeup(%s, %s)', v.a_lesson, v.a_student))
     = 'Aula não encontrada.', 'nor lose one';
 
-  perform generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
+  perform test_generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
   assert not exists (select 1 from lessons where date > school_today() and school_id <> v.b),
     'generating lessons from B creates none in A';
 end $$;
@@ -182,7 +182,7 @@ begin
   assert not is_owner() and my_teacher_id() is null, 'with two roles and no header there is no active role';
   assert (select count(*) from students) = 0 and (select count(*) from lessons) = 0, 'and nothing to read';
   assert pg_temp.error_of('select generate_invoices(current_date)') = 'Só o dono pode gerar mensalidades'
-     and pg_temp.error_of('select generate_lessons(current_date)') = 'Seu login não tem um perfil ativo nesta escola.',
+     and pg_temp.error_of('select test_generate_lessons(current_date)') = 'Seu login não tem um perfil ativo nesta escola.',
     'nor to do';
   assert current_school_id() = v.a, 'the school is still known';
 

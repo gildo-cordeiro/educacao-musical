@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/schedule_api.dart';
 import '../domain/pricing.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
@@ -173,20 +174,19 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final params = {
-      'p_id': widget.enrollment?['id'],
-      'p_student_id': _studentId,
-      'p_instrument_id': _instrumentId,
-      'p_teacher_id': _teacherId,
-      'p_plan_id': _planId,
-      'p_monthly_fee': parseDecimal(_monthlyFee.text),
-      'p_start_date': toDbDate(_startDate),
-      'p_due_day': _dueDay,
-      'p_status': _active ? 'active' : 'ended',
-      'p_slot_ids': _slotIds,
-    };
     try {
-      await supabase.rpc('save_enrollment', params: params);
+      await saveEnrollment(
+        widget.enrollment?['id'],
+        studentId: _studentId!,
+        instrumentId: _instrumentId!,
+        teacherId: _teacherId!,
+        planId: _planId!,
+        monthlyFee: parseDecimal(_monthlyFee.text)!,
+        startDate: _startDate,
+        dueDay: _dueDay,
+        active: _active,
+        slotIds: _slotIds,
+      );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);

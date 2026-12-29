@@ -49,50 +49,50 @@ begin
   insert into slots (teacher_id, room_id, weekday, start_time) values (v_beto, 3, v_dow, '14:00') returning id into v_beto_slot;
   insert into slots (teacher_id, room_id, weekday, start_time) values (v_ana, 1, v_dow, '16:00');
 
-  v_bia := save_enrollment(null, (select id from students where name = 'Bia'), 1, v_ana, v_start, 60,
+  v_bia := test_save_enrollment(null, (select id from students where name = 'Bia'), 1, v_ana, v_start, 60,
                            school_today() - 30, 10, 'active', array[v_solo]);
-  v_caio := save_enrollment(null, (select id from students where name = 'Caio'), 1, v_ana, v_start, 60,
+  v_caio := test_save_enrollment(null, (select id from students where name = 'Caio'), 1, v_ana, v_start, 60,
                             school_today() - 30, 10, 'active', array[v_group]);
-  perform save_enrollment(null, (select id from students where name = 'Duda'), 1, v_beto, v_start, 60,
+  perform test_save_enrollment(null, (select id from students where name = 'Duda'), 1, v_beto, v_start, 60,
                           school_today() - 30, 10, 'active', array[v_beto_slot]);
 
-  assert generate_lessons(v_next) = 3, 'one lesson per slot with students; the empty slot has none';
-  assert generate_lessons(v_next) = 0, 'opening the day again creates nothing new';
+  assert test_generate_lessons(v_next) = 3, 'one lesson per slot with students; the empty slot has none';
+  assert test_generate_lessons(v_next) = 0, 'opening the day again creates nothing new';
   v_lesson := pg_temp.lesson('Ana', v_next, '14:00');
   assert (select (room_id, duration_min, status) = (1, 60::smallint, 'scheduled'::lesson_status)
             from lessons where id = v_lesson), 'the lesson copies the slot';
   assert pg_temp.roster(v_lesson) = '{Bia}', 'the students come from the slot';
   assert (select status from attendance where lesson_id = v_lesson) is null, 'attendance starts unmarked';
-  assert generate_lessons(v_next + 1) = 0, 'no lessons on another weekday';
+  assert test_generate_lessons(v_next + 1) = 0, 'no lessons on another weekday';
 
   -- Upcoming lessons follow the enrollments.
-  v_eva := save_enrollment(null, (select id from students where name = 'Eva'), 1, v_ana, v_start, 60,
+  v_eva := test_save_enrollment(null, (select id from students where name = 'Eva'), 1, v_ana, v_start, 60,
                            school_today() - 30, 10, 'active', array[v_group]);
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   assert pg_temp.roster(pg_temp.lesson('Ana', v_next, '18:00')) = '{Caio,Eva}', 'a new student joins upcoming lessons';
   update enrollments set status = 'ended' where id = v_eva;
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   assert pg_temp.roster(pg_temp.lesson('Ana', v_next, '18:00')) = '{Caio}', 'a student who left is taken out';
   update enrollments set status = 'ended' where id = v_caio;
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   assert pg_temp.lesson('Ana', v_next, '18:00') is null, 'a lesson left without students is removed';
 
   -- No lessons before an enrollment was registered; past days keep the students they had.
-  assert generate_lessons(v_past) = 0, 'enrollments registered today have no lessons last week';
+  assert test_generate_lessons(v_past) = 0, 'enrollments registered today have no lessons last week';
   update enrollments set created_at = now() - interval '30 days';
   update enrollments set status = 'active' where id = v_caio;
-  perform generate_lessons(v_past);
+  perform test_generate_lessons(v_past);
   v_lesson := pg_temp.lesson('Ana', v_past, '18:00');
   assert pg_temp.roster(v_lesson) = '{Caio}', 'a back-dated enrollment shows up on past days';
   update enrollments set status = 'ended' where id = v_caio;
-  perform generate_lessons(v_past);
+  perform test_generate_lessons(v_past);
   assert pg_temp.roster(v_lesson) = '{Caio}', 'a past lesson keeps its students';
 
-  -- Moving a slot moves its untouched upcoming lessons, not the past ones.
+  -- Moving a slot's untouched upcoming lessons is the API's job (LessonControllerTest); here the move is emulated.
   update slots set start_time = '15:00' where id = v_solo;
-  assert pg_temp.lesson('Ana', v_next, '14:00') is null, 'the upcoming lesson at the old time is gone';
+  delete from lessons where slot_id = v_solo and date >= v_next;
   assert pg_temp.lesson('Ana', v_past, '14:00') is not null, 'the past lesson keeps its time';
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   v_lesson := pg_temp.lesson('Ana', v_next, '15:00');
   assert v_lesson is not null, 'the lesson comes back at the new time';
 
@@ -104,15 +104,12 @@ begin
   set role authenticated;
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
   update enrollments set status = 'ended' where id = v_bia;
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   assert pg_temp.roster(v_lesson) = '{Bia}', 'marked attendance is kept';
 
   -- The owner cancels and restores lessons; a cancelled lesson is left alone.
   v_lesson := pg_temp.lesson('Beto', v_next, '14:00');
   update lessons set status = 'cancelled' where id = v_lesson;
-  update slots set start_time = '13:00' where id = v_beto_slot;
-  assert pg_temp.lesson('Beto', v_next, '14:00') = v_lesson, 'moving the slot keeps a cancelled lesson';
-  update slots set start_time = '14:00' where id = v_beto_slot;
   update lessons set status = 'scheduled' where id = v_lesson;
 
   insert into holidays (date, name) values (v_next, 'Feriado municipal');
@@ -126,7 +123,7 @@ declare
   v_lesson bigint := pg_temp.lesson('Ana', v_next, '15:00');
   v_rows int;
 begin
-  perform generate_lessons(v_next);
+  perform test_generate_lessons(v_next);
   assert (select count(*) from lessons where date = v_next) = 1, 'a teacher sees only their own lessons';
   assert (select count(*) from attendance where lesson_id = v_lesson) = 1, 'a teacher sees who is in their lessons';
   assert (select name from holidays where date = v_next) = 'Feriado municipal', 'everyone sees holidays';
