@@ -22,7 +22,7 @@ push:
   contact: ${PUSH_CONTACT:https://educacao-musical.pages.dev}
 
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://educacao-musical.pages.dev,https://*.educacao-musical.pages.dev,http://localhost:[*]}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://educacao-musical.pages.dev,https://*.educacao-musical.pages.dev,https://educacao-musical-app.pages.dev,https://*.educacao-musical-app.pages.dev,http://localhost:[*]}
 
 management:
   endpoints:

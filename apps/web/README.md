@@ -22,3 +22,7 @@ Data only through the API; `supabase-js` is used for login only. Colors only fro
 ## Publishing
 
 Not published yet. The deploy will go to its own Cloudflare Pages project, and its address must be added to `cors.allowed-origins` of the API (`apps/api/docs/deploy.md`). The Flutter site keeps being served from `educacao-musical.pages.dev` until the switch.
+
+## Publishing (Cloudflare Pages)
+
+The `react-web` job of `.github/workflows/deploy.yml` builds `apps/web` and publishes it to the Cloudflare Pages project `educacao-musical-app` on every merge into `main` that changes `apps/web/` (or by hand: **Actions > Deploy > Run workflow**, target `react`). It reuses the `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `SUPABASE_PUBLISHABLE_KEY` secrets of the Flutter site; the first publish creates the project. The address is `https://educacao-musical-app.pages.dev` (the run's summary shows the real one if Cloudflare adds letters to it; then add it to the default of `cors.allowed-origins` in `apps/api/src/main/resources/application.yml`). Supabase's **Site URL** and **Redirect URLs** are not changed: the Flutter site keeps them.
