@@ -55,6 +55,9 @@ graalvmNative {
         named("main") {
             imageName = "music-school-api"
             buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:+StaticExecutableWithDynamicLibC", "--enable-https", "-march=compatibility")
+            if (providers.gradleProperty("quickBuild").isPresent) {
+                buildArgs.add("-Ob")
+            }
         }
     }
 }
