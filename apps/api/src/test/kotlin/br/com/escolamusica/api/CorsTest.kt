@@ -28,6 +28,26 @@ class CorsTest : ApiTestBase() {
     }
 
     @Test
+    fun `the address of a Cloudflare Pages deploy of the web app may call the API`() {
+        mockMvc.options("/profile") {
+            header(HttpHeaders.ORIGIN, "https://29c988ef.educacao-musical.pages.dev")
+            header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+            header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,x-role")
+        }.andExpect {
+            status { isOk() }
+            header { string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://29c988ef.educacao-musical.pages.dev") }
+        }
+    }
+
+    @Test
+    fun `a look-alike site may not`() {
+        mockMvc.options("/profile") {
+            header(HttpHeaders.ORIGIN, "https://educacao-musical.pages.dev.evil.example")
+            header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+        }.andExpect { status { isForbidden() } }
+    }
+
+    @Test
     fun `other sites may not`() {
         mockMvc.options("/profile") {
             header(HttpHeaders.ORIGIN, "https://evil.example")
