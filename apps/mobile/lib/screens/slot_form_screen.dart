@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/schedule_api.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
 import '../main.dart';
@@ -92,19 +93,18 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final row = {
-      'teacher_id': _teacherId,
-      'room_id': _roomId,
-      'weekday': _weekday,
-      'start_time': _startTime,
-      'kind': _kind,
-      'capacity': _kind == 'group' ? int.parse(_capacity.text.trim()) : 1,
-      'active': _active,
-    };
     try {
-      final saved = _isEditing
-          ? await supabase.from('slots').update(row).eq('id', widget.slot!['id']).select(slotSelect).single()
-          : await supabase.from('slots').insert(row).select(slotSelect).single();
+      final id = await saveSlot(
+        widget.slot?['id'],
+        teacherId: _teacherId!,
+        roomId: _roomId!,
+        weekday: _weekday!,
+        startTime: _startTime!,
+        kind: _kind,
+        capacity: _kind == 'group' ? int.parse(_capacity.text.trim()) : 1,
+        active: _active,
+      );
+      final saved = await supabase.from('slots').select(slotSelect).eq('id', id).single();
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -136,7 +136,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
           if (_isEditing)
             DeleteButton(
               what: 'este horário',
-              delete: deleteRow('slots', widget.slot!['id']),
+              delete: () => deleteSlot(widget.slot!['id']),
               inUseMessage: 'Este horário já tem aulas registradas e não pode ser excluído. Desligue "Horário ativo".',
               result: const <String, dynamic>{},
             ),

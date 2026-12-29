@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/schedule_api.dart';
 import '../domain/lessons.dart';
 import '../formatters.dart';
 import '../main.dart';
@@ -17,7 +18,7 @@ const lessonSelect =
 // ADR 0021: opening a day is what creates its lessons. RLS shows a teacher only their own.
 Future<LessonDay> loadLessonDay(DateTime day) async {
   final date = toDbDate(day);
-  await supabase.rpc('generate_lessons', params: {'p_date': date});
+  await generateLessons(date);
   final lessons = await supabase.from('lessons').select(lessonSelect).eq('date', date);
   await addMakeupOrigins(lessons);
   final holiday = await supabase.from('holidays').select().eq('date', date).maybeSingle();

@@ -81,10 +81,10 @@ begin
   insert into students (name) values ('Duda') returning id into v_student;
   insert into slots (teacher_id, room_id, weekday, start_time)
   values (v_teacher, (select id from rooms where name = 'Sala 1' and school_id = v.b), 1, '10:00');
-  v_enrollment := save_enrollment(null, v_student, (select id from instruments where name = 'Flauta'), v_teacher,
+  v_enrollment := test_save_enrollment(null, v_student, (select id from instruments where name = 'Flauta'), v_teacher,
     (select id from plans where name = 'Mensal'), 100, school_today() - 14, 10, 'active',
     array(select id from slots where teacher_id = v_teacher));
-  perform generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
+  perform test_generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
   update invoices set status = 'paid', paid_on = current_date, payment_method = 'pix' where enrollment_id = v_enrollment;
 
   assert (select school_id from teachers where id = v_teacher) = v.b

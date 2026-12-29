@@ -108,7 +108,7 @@ begin
      and has_function_privilege('authenticated', p.oid, 'execute')
      and p.proname not in ('is_owner', 'my_teacher_id', 'is_my_student', 'is_my_slot', 'current_school_id', 'is_in_my_school',
        'save_teacher', 'link_teacher_login', 'check_teacher_invite', 'teacher_emails',
-       'generate_invoices', 'save_enrollment', 'set_my_name', 'generate_lessons',
+       'generate_invoices', 'test_save_enrollment', 'set_my_name', 'test_generate_lessons',
        'schedule_makeup', 'unschedule_makeup',
        'save_push_subscription', 'delete_push_subscription', 'vapid_public_key');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
@@ -132,7 +132,7 @@ begin
   assert pg_temp.denied('insert into rooms (name) values (''Sala anon'')'), 'anon cannot write';
   assert pg_temp.denied('select * from teacher_enrollments') and pg_temp.denied('select * from teacher_guardians'),
     'anon cannot read the teacher views';
-  assert pg_temp.denied('select generate_lessons(current_date)'), 'anon cannot create lessons';
+  assert pg_temp.denied('select test_generate_lessons(current_date)'), 'anon cannot create lessons';
   assert pg_temp.denied('select schedule_makeup(1, 1, current_date, ''10:00'', 1)')
      and pg_temp.denied('select unschedule_makeup(1, 1)'), 'anon cannot schedule make-ups';
   assert pg_temp.denied('select * from push_subscriptions') and pg_temp.denied('select * from push_keys')
@@ -223,7 +223,7 @@ begin
   assert pg_temp.denied(format('insert into attendance (lesson_id, student_id) select %s, id from students', v.ana_lesson)),
     'a teacher cannot add students to their own lesson';
   -- Any login may open a day: it creates every teacher's lessons, and RLS still shows only their own.
-  perform generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
+  perform test_generate_lessons(school_today() + (8 - extract(isodow from school_today())::int));
   assert (select count(*) from lessons where date > school_today()) = 1, 'generate_lessons shows a teacher only their own';
 
   assert (select array_agg(name) from leads) = '{"Lead de Ana"}', 'a teacher sees only their own trial classes';
@@ -239,7 +239,7 @@ begin
 
   assert (select count(*) from teacher_emails()) = 0, 'teacher_emails is owner-only';
   assert pg_temp.error_of('select generate_invoices(current_date)') like 'Só o dono%', 'generate_invoices is owner-only';
-  assert pg_temp.error_of(format('select save_enrollment(null, %s, 1, %s, 1, 60, current_date, 10, ''active'', array[%s])',
+  assert pg_temp.error_of(format('select test_save_enrollment(null, %s, 1, %s, 1, 60, current_date, 10, ''active'', array[%s])',
     v.duda, v.ana, v.beto_slot)) like 'Só o dono%', 'save_enrollment is owner-only';
   assert pg_temp.error_of(format('select link_teacher_login(%s, ''new@test'')', v.beto)) like 'Só o dono%',
     'link_teacher_login is owner-only';

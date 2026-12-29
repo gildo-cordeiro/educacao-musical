@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../api/api_client.dart';
 import '../main.dart';
 import '../utils.dart';
 
@@ -55,7 +56,7 @@ class _DeleteButtonState extends State<DeleteButton> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      if (e is PostgrestException && e.code == '23503') {
+      if ((e is PostgrestException && e.code == '23503') || (e is ApiException && e.statusCode == 409)) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.inUseMessage)));
       } else {
         showError(context, e, onRetry: _confirmAndDelete);

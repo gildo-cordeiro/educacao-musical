@@ -98,11 +98,11 @@ the due day follows it, unless the owner already picked a different day.
 
 The owner creates weekly slots under *Horários* (teacher, room, weekday, start time, individual or group with N spots)
 and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
-`save_enrollment`, which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md)).
+`POST /enrollments` (`EnrollmentService`), which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), [ADR 0050](adr/0050-enrollments-slots-and-lessons-in-the-api.md)).
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
 
 Lessons are created from the slots when a day is opened (*Aulas do dia* for the owner, *Minhas aulas* and the home screen
-for teachers), by `generate_lessons` ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
+for teachers), by `POST /lessons/generate` (ADR 0050; was `generate_lessons`) ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md)). The owner can cancel a lesson
 or mark the day as a holiday, when its lessons count as given. Tapping a lesson opens *Registro da aula*
 (`lesson_record_screen.dart`), where the teacher, or the owner, marks each student's attendance with a note and writes the report;
 `save_lesson_record` saves it all at once ([ADR 0022](adr/0022-attendance-and-report-saved-together.md)).
@@ -154,7 +154,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
 - **No double booking**: the same room or teacher cannot have overlapping active weekly slots
   (`slots_room_conflict`, `slots_teacher_conflict`).
 - **Slots and enrollments** ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), migration 0009):
-  - An active enrollment has exactly as many slots as its plan's classes per week (`save_enrollment`).
+  - An active enrollment has exactly as many slots as its plan's classes per week (`EnrollmentService`).
   - A slot is individual with 1 spot or a group with 2 or more (`slots_capacity_matches_kind`); only active enrollments take a spot.
   - The slot must be the enrollment's teacher's, active, not full, and not clash with another class of the same student
     (trigger `trg_check_enrollment_slot`).
@@ -176,7 +176,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
     new fee and due day; a later start date drops open invoices before it; ending removes open invoices
     from the current month on; reactivating creates the current month's invoice. Paid and past invoices keep their values.
 - **Lessons** ([ADR 0021](adr/0021-lessons-generated-when-a-day-is-opened.md), migration 0013):
-  - `generate_lessons('2026-12-07')` creates the day's lessons for active slots with students on that date, with those students as
+  - `POST /lessons/generate?date=2026-12-07` (`LessonService`) creates the day's lessons for active slots with students on that date, with those students as
     unmarked `attendance` rows. It is idempotent; from today on (`school_today()`, Brazil's date) it also adds students who joined,
     removes unmarked ones who left and drops lessons left empty. Past days keep their students.
   - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`trg_reset_upcoming_lessons`),

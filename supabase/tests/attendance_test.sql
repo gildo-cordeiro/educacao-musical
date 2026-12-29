@@ -43,12 +43,12 @@ begin
   insert into slots (teacher_id, room_id, weekday, start_time, kind, capacity)
   values (v_ana, 1, v_dow, '14:00', 'group', 3) returning id into v_group;
   insert into slots (teacher_id, room_id, weekday, start_time) values (v_beto, 2, v_dow, '14:00') returning id into v_solo;
-  perform save_enrollment(null, pg_temp.student('Bia'), 1, v_ana, v_start, 60, school_today() - 30, 10, 'active', array[v_group]);
-  perform save_enrollment(null, pg_temp.student('Caio'), 1, v_ana, v_start, 60, school_today() - 30, 10, 'active', array[v_group]);
-  perform save_enrollment(null, pg_temp.student('Duda'), 1, v_beto, v_start, 60, school_today() - 30, 10, 'active', array[v_solo]);
+  perform test_save_enrollment(null, pg_temp.student('Bia'), 1, v_ana, v_start, 60, school_today() - 30, 10, 'active', array[v_group]);
+  perform test_save_enrollment(null, pg_temp.student('Caio'), 1, v_ana, v_start, 60, school_today() - 30, 10, 'active', array[v_group]);
+  perform test_save_enrollment(null, pg_temp.student('Duda'), 1, v_beto, v_start, 60, school_today() - 30, 10, 'active', array[v_solo]);
   update enrollments set created_at = now() - interval '30 days';
   for d in -14..7 by 7 loop
-    perform generate_lessons(school_today() + d);
+    perform test_generate_lessons(school_today() + d);
   end loop;
   insert into holidays (date) values (school_today() - 14);
   update lessons set status = 'cancelled' where date = school_today() - 7 and teacher_id = v_ana;

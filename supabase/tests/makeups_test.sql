@@ -48,16 +48,16 @@ begin
   values (pg_temp.id('teacher:Beto'), 2, v_dow, '14:00') returning id into v_solo;
   insert into slots (teacher_id, room_id, weekday, start_time)
   values (pg_temp.id('teacher:Beto'), 1, extract(dow from school_today() + 3), '10:00') returning id into v_extra;
-  perform save_enrollment(null, pg_temp.id('student:Bia'), 1, pg_temp.id('teacher:Ana'), v_start, 60,
+  perform test_save_enrollment(null, pg_temp.id('student:Bia'), 1, pg_temp.id('teacher:Ana'), v_start, 60,
                           school_today() - 30, 10, 'active', array[v_group]);
-  perform save_enrollment(null, pg_temp.id('student:Caio'), 1, pg_temp.id('teacher:Ana'), v_start, 60,
+  perform test_save_enrollment(null, pg_temp.id('student:Caio'), 1, pg_temp.id('teacher:Ana'), v_start, 60,
                           school_today() - 30, 10, 'active', array[v_group]);
-  perform save_enrollment(null, pg_temp.id('student:Duda'), 1, pg_temp.id('teacher:Beto'),
+  perform test_save_enrollment(null, pg_temp.id('student:Duda'), 1, pg_temp.id('teacher:Beto'),
                           (select id from plans where name = 'Comfort'), 60,
                           school_today() - 30, 10, 'active', array[v_solo, v_extra]);
   update enrollments set created_at = now() - interval '30 days';
-  perform generate_lessons(school_today() - 7);
-  perform generate_lessons(school_today());
+  perform test_generate_lessons(school_today() - 7);
+  perform test_generate_lessons(school_today());
   insert into holidays (date) values (school_today() + 2);
   perform save_lesson_record(pg_temp.slot_lesson('Beto', school_today()), null,
     jsonb_build_array(jsonb_build_object('student_id', pg_temp.id('student:Duda'), 'status', 'absent_makeup')));
@@ -107,7 +107,7 @@ begin
                   where l.date = school_today() + 1 and a.student_id = v_caio),
     'the make-up shows on the teacher''s day';
 
-  perform generate_lessons(school_today() + 1);
+  perform test_generate_lessons(school_today() + 1);
   assert exists (select 1 from lessons where id = v_id), 'opening the day keeps the make-up';
 
   -- Scheduling again moves it; it never doubles.
@@ -125,7 +125,7 @@ begin
 
   -- Today's make-up gets attendance and a report like any lesson, and then can't be moved.
   v_id := schedule_makeup(v_missed, v_caio, school_today(), '16:00', 1);
-  perform generate_lessons(school_today());
+  perform test_generate_lessons(school_today());
   perform save_lesson_record(v_id, 'Reposição: escalas',
     jsonb_build_array(jsonb_build_object('student_id', v_caio, 'status', 'present')));
   assert (select (status, report) = ('held'::lesson_status, 'Reposição: escalas') from lessons where id = v_id),
