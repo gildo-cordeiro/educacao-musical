@@ -58,4 +58,18 @@ void main() {
     expect(slotKindLabel(slot), 'Grupo · 3 de 4 vagas');
     expect(slotKindLabel(_slot()), 'Individual');
   });
+
+  test('slotStatus tells free, individual, open group and full group apart', () {
+    expect(slotStatus(_slot()), SlotStatus.free);
+    expect(slotStatus(_slot(links: [_link(1, 'Ana', 'Violão', status: 'ended')])), SlotStatus.free);
+    expect(slotStatus(_slot(links: [_link(1, 'Ana', 'Violão')])), SlotStatus.individual);
+    expect(
+      slotStatus(_slot(kind: 'group', capacity: 2, links: [_link(1, 'Ana', 'Violão')])),
+      SlotStatus.groupOpen,
+    );
+    expect(
+      slotStatus(_slot(kind: 'group', capacity: 2, links: [_link(1, 'Ana', 'Violão'), _link(2, 'Beto', 'Canto')])),
+      SlotStatus.groupFull,
+    );
+  });
 }
