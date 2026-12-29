@@ -35,3 +35,12 @@ List<String> slotStudents(Map<String, dynamic> slot) => [
 
 String slotKindLabel(Map<String, dynamic> slot) =>
     slot['kind'] == 'group' ? 'Grupo · ${takenSpots(slot)} de ${slot['capacity']} vagas' : 'Individual';
+
+enum SlotStatus { free, individual, groupOpen, groupFull }
+
+SlotStatus slotStatus(Map<String, dynamic> slot) {
+  final taken = takenSpots(slot);
+  if (taken == 0) return SlotStatus.free;
+  if (slot['kind'] != 'group') return SlotStatus.individual;
+  return hasFreeSpot(slot) ? SlotStatus.groupOpen : SlotStatus.groupFull;
+}

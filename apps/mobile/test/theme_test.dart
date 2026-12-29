@@ -39,6 +39,8 @@ void main() {
           (scheme.onSurface, scheme.surfaceContainerHigh),
       'onSecondary/secondary': (scheme.onSecondary, scheme.secondary),
       'onTertiary/tertiary': (scheme.onTertiary, scheme.tertiary),
+      'onSurfaceVariant/surfaceContainerHigh':
+          (scheme.onSurfaceVariant, scheme.surfaceContainerHigh),
       'error/surface': (scheme.error, scheme.surface),
       'onError/error': (scheme.onError, scheme.error),
       'onErrorContainer/errorContainer':

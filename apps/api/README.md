@@ -164,7 +164,7 @@ Set these environment variables, then `./gradlew bootRun` (port 8080):
 | `SUPABASE_SECRET_KEY` | Optional. The Supabase secret key (`sb_secret_...`); without it `POST /teachers/{id}/invite` answers 503. |
 | `JOBS_TOKEN` | Optional. What `POST /jobs/daily-summary` expects in `X-Job-Token`; without it the endpoint answers 503. |
 | `PUSH_CONTACT` | Optional. The contact address in the Web Push signature; default the web app's address. |
-| `CORS_ALLOWED_ORIGINS` | Optional. Sites whose pages may call the API from the browser, separated by commas; `*` matches any part. Default: the web app (`https://educacao-musical.pages.dev`) and `http://localhost:[*]` (any local port, for `flutter run -d chrome`). |
+| `CORS_ALLOWED_ORIGINS` | Optional. Sites whose pages may call the API from the browser, separated by commas; `*` matches any part. Default: the web app (`https://educacao-musical.pages.dev`), the address of each Cloudflare Pages deploy (`https://<hash>.educacao-musical.pages.dev`, what opens when a deploy link is followed) and `http://localhost:[*]` (any local port, for `flutter run -d chrome`). |
 
 `prepareThreshold=0` is needed because the transaction-mode pooler can hand each transaction a different server
 connection, so prepared statements can't be kept.
