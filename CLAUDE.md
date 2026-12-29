@@ -68,6 +68,10 @@ cd apps/api && ./gradlew build                            # API build and tests 
 - Significant decisions get an ADR in `docs/adr/` (copy `template.md`). Docs index is the root `README.md`; no README inside a `docs/` folder.
   Docs about one application go in its own `docs/` (`apps/mobile/docs/`, `apps/api/docs/`); docs for the whole project go in `docs/`.
 
+## Skills
+
+`.claude/skills/` has one skill per app with the "how to implement": `music-school-api`, `music-school-mobile` and `music-school-web` (a proposal until Gildo approves the React app). They follow this file; if they conflict, this file wins.
+
 ## Workflow
 
 - Never start an issue unless Gildo asks for it. Issues are written in Brazilian Portuguese.
