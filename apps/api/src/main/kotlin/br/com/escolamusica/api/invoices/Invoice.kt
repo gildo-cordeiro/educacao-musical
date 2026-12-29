@@ -25,6 +25,7 @@ data class Invoice(
     val paidOn: LocalDate?,
     val paymentMethod: PaymentMethod?,
     val cardFee: BigDecimal,
+    val payoutAmount: BigDecimal?,
     val studentName: String,
     val studentPhone: String?,
     val guardianName: String?,
@@ -32,6 +33,8 @@ data class Invoice(
     val instrumentName: String,
 ) {
     fun statusOn(today: LocalDate): InvoiceStatus = InvoiceRules.statusOn(paid, dueDate, today)
+
+    val schoolNet: BigDecimal? get() = if (paid) InvoiceRules.schoolNet(amount, cardFee, payoutAmount) else null
 }
 
 data class EnrollmentToBill(val id: Long, val dueDay: Int, val startDate: LocalDate, val billingStart: LocalDate, val monthlyFee: BigDecimal)

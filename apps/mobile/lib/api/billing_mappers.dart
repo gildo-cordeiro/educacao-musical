@@ -9,6 +9,7 @@ Map<String, dynamic> invoiceFromApi(Map<String, dynamic> json) {
     'paid_on': json['paidOn'],
     'payment_method': json['paymentMethod'],
     'card_fee': json['cardFee'],
+    'school_net': json['schoolNet'],
     'enrollment': {
       'instrument': {'name': json['instrumentName']},
       'student': {

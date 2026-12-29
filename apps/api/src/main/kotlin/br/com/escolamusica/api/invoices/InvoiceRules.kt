@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.invoices
 
+import java.math.BigDecimal
 import java.time.LocalDate
 
 object InvoiceRules {
@@ -12,6 +13,9 @@ object InvoiceRules {
         val inMonth = minOf(month.plusDays(dueDay - 1L), month.withDayOfMonth(month.lengthOfMonth()))
         return maxOf(inMonth, startDate)
     }
+
+    fun schoolNet(amount: BigDecimal, cardFee: BigDecimal, payoutAmount: BigDecimal?): BigDecimal =
+        amount - cardFee - (payoutAmount ?: BigDecimal.ZERO)
 
     fun statusOn(paid: Boolean, dueDate: LocalDate, today: LocalDate): InvoiceStatus = when {
         paid -> InvoiceStatus.PAID

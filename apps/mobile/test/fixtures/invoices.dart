@@ -9,6 +9,7 @@ Map<String, dynamic> invoice(
   String? paidOn,
   String? paymentMethod,
   num cardFee = 0,
+  num? schoolNet,
 }) => {
   'id': student.hashCode,
   'reference_month': '2027-03-01',
@@ -18,6 +19,7 @@ Map<String, dynamic> invoice(
   'paid_on': paidOn ?? (status == 'paid' ? '2027-03-05' : null),
   'payment_method': paymentMethod ?? (status == 'paid' ? 'pix' : null),
   'card_fee': cardFee,
+  'school_net': schoolNet,
   'enrollment': {
     'instrument': {'name': 'Violão'},
     'student': {'name': student, 'phone': phone, 'guardian': guardian},

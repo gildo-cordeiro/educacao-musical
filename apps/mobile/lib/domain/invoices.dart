@@ -17,20 +17,24 @@ const paymentMethodLabels = {
 };
 
 class MonthTotals {
-  const MonthTotals({required this.expected, required this.received});
+  const MonthTotals({required this.expected, required this.received, this.schoolNet = 0});
   final num expected;
   final num received;
+  final num schoolNet;
   num get pending => expected - received;
 }
 
 MonthTotals monthTotals(List<Map<String, dynamic>> invoices) {
-  num expected = 0, received = 0;
+  num expected = 0, received = 0, schoolNet = 0;
   for (final i in invoices) {
     final amount = i['amount'] as num;
     expected += amount;
-    if (i['computed_status'] == 'paid') received += amount;
+    if (i['computed_status'] == 'paid') {
+      received += amount;
+      schoolNet += (i['school_net'] as num?) ?? 0;
+    }
   }
-  return MonthTotals(expected: expected, received: received);
+  return MonthTotals(expected: expected, received: received, schoolNet: schoolNet);
 }
 
 /// Unpaid first (so overdue lead), then by due date and student name.
@@ -93,7 +97,9 @@ String paymentSummary(Map<String, dynamic> invoice) {
   final method = paymentMethodLabels[invoice['payment_method']] ?? '';
   final fee = (invoice['card_fee'] as num?) ?? 0;
   final feeText = fee > 0 ? ' (taxa ${formatCurrency(fee)})' : '';
-  return 'Paga em $paidOn · $method$feeText';
+  final net = invoice['school_net'] as num?;
+  final netText = net == null ? '' : ' · Escola fica com ${formatCurrency(net)}';
+  return 'Paga em $paidOn · $method$feeText$netText';
 }
 
 /// Validates the card machine fee typed in reais; empty means no fee.
