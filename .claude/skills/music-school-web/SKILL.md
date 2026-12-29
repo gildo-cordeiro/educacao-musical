@@ -17,7 +17,7 @@ React and TypeScript `strict`, Vite, React Router, Tailwind CSS v4 with shadcn-s
 
 - Login is Supabase's, not our own. The page signs in with `supabase-js` (publishable key only), keeps the access token in memory and sends it as a bearer to our API, with `X-Role` for the active role (ADR 0042).
 - The API is on another site, so either a Cloudflare Pages Function proxies `/v1` or the API's CORS list (`cors.allowed-origins`) gets the new address; choose one in an ADR.
-- Reads: most screens still read Supabase directly. Gildo decides whether React reads only through the API, through `supabase-js` for now, or a mix behind gateways. Writes always go through the API.
+- Reads and writes go only through our API (Gildo, 2026-12-29). Screens whose data is still read directly from Supabase wait for their read endpoints in the API; the web never uses `supabase-js` for data, only for login.
 - Business rules stay in the API; the web only displays, filters and validates format. Money in cents or the contract's type, formatted with `Intl.NumberFormat('pt-BR', ...)`.
 
 ## UI rules carried over
