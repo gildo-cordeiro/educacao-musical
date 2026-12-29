@@ -1,0 +1,48 @@
+---
+name: music-school-mobile
+description: Implements and maintains the Flutter app in apps/mobile (Android APK and the web build for the owner's iPhone). Use for screens, forms, theme, formatters, domain functions, API calls, widget tests, the APK or the web deploy.
+---
+
+# Music school app (apps/mobile)
+
+Read the root `CLAUDE.md` first: it wins over this skill. Run instructions in `apps/mobile/docs/how-to-run.md`, APK in `android-apk.md`, web build in `web-app.md`.
+
+## Before writing code
+
+1. Never start an issue unless Gildo asks. Propose a short plan and wait.
+2. Free plans only.
+3. Significant decisions get an ADR in `docs/adr/` (0012, 0016, 0028, 0029 cover theme and web).
+
+## Structure
+
+- `lib/screens/`: one screen per file. `lib/domain/`: pure functions with no UI or database, unit-tested.
+- `lib/utils.dart` (errors, text) and `lib/formatters.dart` (money, dates, numbers, masks for phone, CPF, money): reuse them, no per-screen copies.
+- `lib/api/`: calls to our API only through `api` (`lib/main.dart`, `api_client.dart`); its errors go through `friendlyError`, which shows the 4xx `message` as is (ADR 0037).
+- The app also runs on the web: no `dart:io` in `lib/`.
+- Reads still go to Supabase directly with embedded selects; writes of billing, slots, enrollments and lessons call the API. Do not move a read to the API on your own; reads move at the end of ADR 0033.
+
+## Theme and layout
+
+- One dark theme in `lib/theme.dart`, with the logo's palette. Only that file defines colors; screens use `Theme.of(context).colorScheme`, never `Color(...)`, `Colors.*` or `BrandColors`.
+- `test/theme_test.dart` checks AA contrast: add a pair when a screen uses a new combination.
+- Pages get the glow and `SafeArea` from the theme: no `GlowBackground`, `SafeArea` or Scaffold background color. A bottom sheet is not a page: wrap its content in `SafeArea`.
+- Lists use a `ListTile` inside a `Card`, rows separated by `SizedBox(height: 8)`, no dividers.
+- Text visible to users in Brazilian Portuguese; code and identifiers in English.
+
+## Rules
+
+- Authorization is RLS plus the API; the app hides buttons but never replaces the check.
+- No comments in code; the why goes in the docs.
+- Handle loading, empty, error and success. Check `mounted` after `await`; dispose controllers.
+- Never put the Supabase secret key in the app; the app has only the publishable key and `API_URL` from `config.json`.
+
+## Tests
+
+New logic gets unit tests; new forms get widget tests (`apps/mobile/test`, fakes, no real network). Money, dates and masks go through `formatters.dart` tests.
+
+## Closing the task
+
+1. Branch `type/issue-number-short-description-in-english` from an up-to-date `main`.
+2. In `apps/mobile`: `flutter analyze` clean and `flutter test`. Report real results.
+3. No emulator, no heavy work on the developer's laptop; test on Chrome or the APK from GitHub Actions.
+4. Review agents only for big changes. Push without opening a PR and tell Gildo.
