@@ -26,7 +26,7 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-3xl font-bold text-gold">Educação Musical</h1>
+      <h1 className="text-3xl font-bold text-gold">Notare</h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           E-mail ou telefone
