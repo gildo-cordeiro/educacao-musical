@@ -31,3 +31,12 @@ describe('navigation', () => {
     expect(canOpen(null, '/alunos')).toBe(false)
   })
 })
+
+describe('teacher label', () => {
+  it('calls the trial-class screen by its own name for a teacher', () => {
+    const labels = (role: string) => visibleGroups(role).flatMap((group) => group.items.map((item) => item.label))
+    expect(labels('teacher')).toContain('Aulas experimentais')
+    expect(labels('teacher')).not.toContain('Interessados')
+    expect(labels('owner')).toContain('Interessados')
+  })
+})
