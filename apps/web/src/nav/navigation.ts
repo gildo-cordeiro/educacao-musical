@@ -1,0 +1,37 @@
+export interface NavItem {
+  label: string
+  to: string
+  roles: string[]
+}
+
+export interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
+const GROUPS: NavGroup[] = [
+  {
+    title: 'Financeiro',
+    items: [{ label: 'Mensalidades', to: '/mensalidades', roles: ['owner'] }],
+  },
+]
+
+export function visibleGroups(role: string | null, groups: NavGroup[] = GROUPS): NavGroup[] {
+  if (!role) return []
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) }))
+    .filter((group) => group.items.length > 0)
+}
+
+export function firstRoute(role: string | null, groups: NavGroup[] = GROUPS): string {
+  return visibleGroups(role, groups)[0]?.items[0]?.to ?? '/menu'
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  owner: 'Administrador',
+  teacher: 'Professor',
+}
+
+export function roleLabel(role: string | null): string {
+  return (role && ROLE_LABEL[role]) || 'Perfil'
+}

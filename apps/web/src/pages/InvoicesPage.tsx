@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
-import { Logo } from '../components/Logo'
 import { useAuth } from '../auth/AuthProvider'
 import { formatDate, formatMoney } from '../lib/money'
 import { InvoicesGateway, type Invoice } from './invoicesGateway'
@@ -29,7 +28,7 @@ function monthTitle(month: string): string {
 }
 
 export function InvoicesPage() {
-  const { api, profile, profileError, signOut } = useAuth()
+  const { api, profile, profileError } = useAuth()
   const gateway = useMemo(() => new InvoicesGateway(api), [api])
   const [month, setMonth] = useState(currentMonth)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
@@ -50,13 +49,7 @@ export function InvoicesPage() {
   }, [profile, load])
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <Logo size={32} />
-        <button className="text-muted underline" onClick={() => void signOut()}>
-          Sair
-        </button>
-      </header>
+    <main className="flex max-w-3xl flex-col gap-4 px-5 md:px-0">
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Mensalidades</h1>
       <nav className="flex items-center justify-between rounded-xl border-[1.5px] border-ink bg-surface p-2" aria-label="Mês">
         <button aria-label="Mês anterior" className="px-3 py-1" onClick={() => setMonth(shiftMonth(month, -1))}>
