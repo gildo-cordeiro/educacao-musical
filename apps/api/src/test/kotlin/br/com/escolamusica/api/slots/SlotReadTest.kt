@@ -3,6 +3,7 @@ package br.com.escolamusica.api.slots
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.ScheduleTestData.unique
+import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -24,13 +25,15 @@ class SlotReadTest : ApiTestBase() {
         val ended = ScheduleTestData.student(jdbc, unique("Antigo"))
         ScheduleTestData.enroll(jdbc, student, teacher, plan, slot)
         ScheduleTestData.enroll(jdbc, ended, teacher, plan, slot, status = "ended")
-        list(OWNER).andExpect {
-            status { isOk() }
-            jsonPath("$.slots[?(@.id == $slot)].capacity") { value(listOf(2)) }
-            jsonPath("$.slots[?(@.id == $slot)].startTime") { value(listOf("15:00:00")) }
-            jsonPath("$.slots[?(@.id == $slot)].students[0].studentId") { value(listOf(student.toInt())) }
-            jsonPath("$.slots[?(@.id == $slot)].students.length()") { value(listOf(1)) }
-        }
+        val body = list(OWNER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val found = JsonPath.read<List<Map<String, Any>>>(body, "$.slots[?(@.id == $slot)]")
+        check(found.size == 1) { "expected one slot, got $found" }
+        val row = found.single()
+        check(row["capacity"] == 2) { "capacity in $row" }
+        check(row["startTime"] == "15:00:00") { "startTime in $row" }
+        val students = row["students"] as List<*>
+        check(students.size == 1) { "students in $row" }
+        check((students.single() as Map<*, *>)["studentId"] == student.toInt()) { "student in $row" }
     }
 
     @Test
