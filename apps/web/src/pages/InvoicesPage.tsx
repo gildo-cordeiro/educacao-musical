@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
-import { Logo } from '../components/Logo'
+import { AppHeader } from '../components/AppHeader'
+import { MonthNav } from '../components/MonthNav'
 import { useAuth } from '../auth/AuthProvider'
 import { formatDate, formatMoney } from '../lib/money'
+import { currentMonth, todayIso } from '../lib/months'
 import { InvoicesGateway, type Invoice, type PaymentMethod } from './invoicesGateway'
 import { PaymentModal } from './PaymentModal'
 import { UndoPaymentModal } from './UndoPaymentModal'
@@ -14,33 +16,12 @@ const STATUS_LABEL: Record<Invoice['status'], string> = {
   open: 'Em aberto',
 }
 
-function currentMonth(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-}
-
-function todayIso(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
 function failureText(failure: unknown, fallback: string): string {
   return failure instanceof ApiError ? failure.message : fallback
 }
 
-function shiftMonth(month: string, delta: number): string {
-  const [year = 0, mon = 1] = month.split('-').map(Number)
-  const date = new Date(year, mon - 1 + delta, 1)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`
-}
-
-function monthTitle(month: string): string {
-  const [year = 0, mon = 1] = month.split('-').map(Number)
-  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(year, mon - 1, 1))
-}
-
 export function InvoicesPage() {
-  const { api, profile, signOut } = useAuth()
+  const { api, profile } = useAuth()
   const gateway = useMemo(() => new InvoicesGateway(api), [api])
   const [month, setMonth] = useState(currentMonth)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
@@ -89,22 +70,9 @@ export function InvoicesPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <Logo size={32} />
-        <button className="text-muted underline" onClick={() => void signOut()}>
-          Sair
-        </button>
-      </header>
+      <AppHeader />
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Mensalidades</h1>
-      <nav className="flex items-center justify-between rounded-xl border-[1.5px] border-ink bg-surface p-2" aria-label="Mês">
-        <button aria-label="Mês anterior" className="px-3 py-1" onClick={() => setMonth(shiftMonth(month, -1))}>
-          ‹
-        </button>
-        <span className="capitalize">{monthTitle(month)}</span>
-        <button aria-label="Próximo mês" className="px-3 py-1" onClick={() => setMonth(shiftMonth(month, 1))}>
-          ›
-        </button>
-      </nav>
+      <MonthNav month={month} onChange={setMonth} />
       {error && (
         <p role="alert" className="text-danger">
           {error}
