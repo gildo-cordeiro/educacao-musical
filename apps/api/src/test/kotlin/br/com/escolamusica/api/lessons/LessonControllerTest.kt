@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.lessons
 
+import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.ScheduleTestData.unique
@@ -8,12 +9,13 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.post
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 class LessonControllerTest : ApiTestBase() {
 
-    private val nextMonday: LocalDate = LocalDate.now().plusDays(7).with(DayOfWeek.MONDAY).let {
-        if (it.isBefore(LocalDate.now().plusDays(1))) it.plusDays(7) else it
+    private val nextMonday: LocalDate = LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE)).plusDays(7).with(DayOfWeek.MONDAY).let {
+        if (it.isBefore(LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE)).plusDays(1))) it.plusDays(7) else it
     }
 
     private fun generate(user: UUID?, date: LocalDate): ResultActionsDsl = mockMvc.post("/lessons/generate?date=$date") {

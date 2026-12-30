@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.payouts
 
+import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.BillingTestData
 import org.junit.jupiter.api.Test
@@ -8,11 +9,12 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 class PayoutControllerTest : ApiTestBase() {
 
-    private val today = LocalDate.now()
+    private val today = LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE))
     private val month = today.toString().substring(0, 7)
 
     private fun list(user: UUID) = mockMvc.get("/payouts?month=$month") {
