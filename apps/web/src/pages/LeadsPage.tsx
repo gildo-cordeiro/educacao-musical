@@ -47,14 +47,14 @@ export function LeadsPage() {
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [list, instrumentList, teacherList] = await Promise.all([leadsGateway.list(), catalog.instruments(), catalog.teachers()])
+      const [list, instrumentList, teacherList] = await Promise.all([leadsGateway.list(), catalog.instruments(), isOwner ? catalog.teachers() : Promise.resolve([])])
       setLeads(list)
       setInstruments(instrumentList)
       setTeachers(teacherList)
     } catch (failure) {
       setError(failureText(failure, 'Não foi possível carregar os interessados.'))
     }
-  }, [leadsGateway, catalog])
+  }, [leadsGateway, catalog, isOwner])
 
   useEffect(() => {
     if (profile) void load()

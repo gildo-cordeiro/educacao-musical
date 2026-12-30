@@ -1,6 +1,7 @@
 export interface NavItem {
   label: string
   short?: string
+  teacherLabel?: string
   to: string
   roles: string[]
 }
@@ -19,7 +20,7 @@ const GROUPS: NavGroup[] = [
     title: 'Pessoas',
     items: [
       { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] },
-      { label: 'Interessados', to: '/interessados', roles: ['owner', 'teacher'] },
+      { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'] },
       { label: 'Professores', to: '/professores', roles: ['owner'] },
     ],
   },
@@ -47,7 +48,12 @@ const GROUPS: NavGroup[] = [
 export function visibleGroups(role: string | null, groups: NavGroup[] = GROUPS): NavGroup[] {
   if (!role) return []
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) }))
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => item.roles.includes(role))
+        .map((item) => (role === 'teacher' && item.teacherLabel ? { ...item, label: item.teacherLabel } : item)),
+    }))
     .filter((group) => group.items.length > 0)
 }
 
