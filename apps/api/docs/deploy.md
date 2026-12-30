@@ -26,8 +26,15 @@ The checks don't touch the database or use a token, so a wrong database secret, 
 shows only on the first request with a token. Check the app after a deploy that changes either.
 On the very first deploy there is no earlier revision, so the new one gets the traffic from the start.
 
-Pull requests that change `apps/api/` build the same native image and run the same two checks
-(**API checks > native-image**), so a deploy rarely meets a build problem for the first time.
+Pull requests that change the native build (`Dockerfile`, the Gradle files, `META-INF/native-image/` or `api.yml`)
+build the native image and run the same two checks (**API checks > native-image**), so a deploy rarely meets a build
+problem for the first time. That build uses GraalVM's quick mode (`-Ob`, `-PquickBuild`): faster to build, and it only
+proves the image compiles and starts. Pull requests that change only code skip it, since the JVM tests already run in
+**API checks > build**; an error that shows only in the native image then appears on the deploy after the merge.
+The deploy itself always builds the fully optimized image.
+
+The image build reuses Docker layers between runs through the GitHub Actions cache (`type=gha`), so the dependencies
+and the base image aren't downloaded again; the native compilation runs again whenever the code changes.
 
 ## Rollback
 

@@ -35,12 +35,47 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
 
+  native-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.pick.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          echo "$files"
+          if printf '%s\n' "$files" | grep -Eq '^(apps/api/(Dockerfile|build\.gradle\.kts|settings\.gradle\.kts|gradle/|src/main/resources/META-INF/native-image/)|\.github/workflows/api\.yml$)'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   native-image:
+    needs: native-changes
+    if: needs.native-changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t music-school-api:check apps/api
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          load: true
+          tags: music-school-api:check
+          build-args: QUICK_BUILD=1
+          cache-from: type=gha,scope=api
       - name: Start the image
         run: |
           docker run -d --name api -p 8080:8080 \
