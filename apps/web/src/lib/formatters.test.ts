@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageFrom, formatCpf, formatPhone } from './formatters'
+import { ageFrom, formatCnpj, formatCpf, formatPhone } from './formatters'
 
 describe('formatters', () => {
   it('formats a phone as it is typed and drops the country code', () => {
@@ -19,5 +19,14 @@ describe('formatters', () => {
   it('turns the age on the birthday, not before', () => {
     expect(ageFrom('2010-05-20', '2026-05-19')).toBe(15)
     expect(ageFrom('2010-05-20', '2026-05-20')).toBe(16)
+  })
+})
+
+describe('formatCnpj', () => {
+  it('masks as the user types and ignores the extra digits', () => {
+    expect(formatCnpj('12')).toBe('12')
+    expect(formatCnpj('12345678')).toBe('12.345.678')
+    expect(formatCnpj('12345678000195')).toBe('12.345.678/0001-95')
+    expect(formatCnpj('1234567800019599')).toBe('12.345.678/0001-95')
   })
 })

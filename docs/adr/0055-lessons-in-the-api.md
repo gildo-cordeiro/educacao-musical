@@ -19,3 +19,7 @@ The site needs the day's lessons, the lesson record, make-ups and holidays (issu
 
 - The site has everything the lessons screens of the app have, without touching the database.
 - The rules stay in one place (the database) until ADR 0033's last step; the API tests cover each endpoint for the owner, the lesson's teacher and another teacher.
+
+## Leads
+
+Trial-class leads follow the same rule (issue #140): the API reads and writes them as the user, so RLS keeps a teacher to their own leads and the database trigger still stops a teacher from enrolling one. Converting a lead is the site's job in two calls (create the student, then `PUT /leads/{id}/student`), so the student rules stay in the students module.

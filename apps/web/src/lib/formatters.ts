@@ -26,6 +26,18 @@ export function formatCpf(text: string): string {
   return out
 }
 
+export function formatCnpj(text: string): string {
+  const digits = digitsOf(text).slice(0, 14)
+  let out = ''
+  for (let index = 0; index < digits.length; index += 1) {
+    if (index === 2 || index === 5) out += '.'
+    if (index === 8) out += '/'
+    if (index === 12) out += '-'
+    out += digits[index]
+  }
+  return out
+}
+
 export function ageFrom(birthDate: string, today: string): number {
   const [birthYear = 0, birthMonth = 1, birthDay = 1] = birthDate.split('-').map(Number)
   const [year = 0, month = 1, day = 1] = today.split('-').map(Number)

@@ -39,27 +39,37 @@ export class ApiClient {
     return this.request<T>('DELETE', path)
   }
 
+  async getBlob(path: string): Promise<Blob | null> {
+    const response = await this.send('GET', path)
+    return response.status === 204 ? null : response.blob()
+  }
+
+  async putBlob(path: string, blob: Blob): Promise<void> {
+    await this.send('PUT', path, blob, blob.type)
+  }
+
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const response = await this.send(method, path, body === undefined ? undefined : JSON.stringify(body), body === undefined ? undefined : 'application/json')
+    if (response.status === 204) return undefined as T
+    return (await response.json()) as T
+  }
+
+  private async send(method: string, path: string, body?: BodyInit, contentType?: string): Promise<Response> {
     const accessToken = await this.token()
     if (!accessToken) throw new ApiError(401, SESSION_MESSAGE)
     const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` }
     if (this.role) headers['X-Role'] = this.role
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (contentType) headers['Content-Type'] = contentType
 
     let response: Response
     try {
-      response = await this.fetcher(`${this.baseUrl}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
+      response = await this.fetcher(`${this.baseUrl}${path}`, { method, headers, body })
     } catch {
       throw new ApiError(0, NETWORK_MESSAGE)
     }
 
     if (!response.ok) throw new ApiError(response.status, await failureMessage(response))
-    if (response.status === 204) return undefined as T
-    return (await response.json()) as T
+    return response
   }
 }
 
