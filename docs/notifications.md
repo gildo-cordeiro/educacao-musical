@@ -1,13 +1,15 @@
 # Notifications (daily money summary)
 
-Every morning at 8:00 (Brasília), each school's administrators get a notification on the phone with what needs attention in their school, for example:
+Every morning at 8:00 (Brasília), each school's administrators (and teachers, with their own lessons) get a notification on the phone with what needs attention in their school, for example:
 
 > **Resumo do dia**
 > Vencem hoje: 2 mensalidades (R$ 300,00)
 > Atrasadas: 1 (R$ 150,00)
 > Repasses a pagar: 3 (R$ 225,00)
 
-Days with nothing due, overdue or to pay send nothing. It works in the web app opened from the iPhone's home screen
+The same message also lists the day's lessons and trial classes (`Aulas hoje: 11`, `Aula experimental: Paulo às 15:00`). Teachers who are not administrators get their own message, **Suas aulas de hoje**, with only their lessons and trial classes ([ADR 0055](adr/0055-lessons-in-the-api.md)).
+
+Days with nothing due, overdue, to pay or to teach send nothing. It works in the web app opened from the iPhone's home screen
 icon (iOS 16.4 or newer; [apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md)), and in Chrome on a computer or Android. The Android APK has no
 notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-daily-summary.md).
 

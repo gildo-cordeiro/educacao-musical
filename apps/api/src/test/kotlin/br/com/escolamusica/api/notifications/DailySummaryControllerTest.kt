@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.notifications
 
 import br.com.escolamusica.api.ApiTestBase
+import br.com.escolamusica.api.ScheduleTestData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.post
@@ -163,6 +164,39 @@ class DailySummaryControllerTest : ApiTestBase() {
             jdbc.sql("select count(*) from invoices where enrollment_id = :e and reference_month = :m")
                 .param("e", enrollment).param("m", today.withDayOfMonth(1)).query(Int::class.java).single(),
         )
+    }
+
+    private fun createTeacher(school: TestSchool, schoolName: String): Pair<UUID, Long> {
+        val user = UUID.randomUUID()
+        jdbc.sql("insert into auth.users (id, email) values (:id, :email)").param("id", user).param("email", "$user@example.com").update()
+        jdbc.sql("insert into user_roles (school_id, user_id, role) values (:school, :user, 'teacher')").param("school", school.id).param("user", user).update()
+        return user to ScheduleTestData.teacherOf(jdbc, user, schoolName)
+    }
+
+    private fun lessonToday(schoolName: String, teacher: Long) {
+        val room = ScheduleTestData.room(jdbc, "Sala 9", schoolName)
+        val slot = ScheduleTestData.slot(jdbc, teacher, room, today.dayOfWeek.value % 7, "16:00")
+        val plan = ScheduleTestData.plan(jdbc, ScheduleTestData.unique("Plano"), 1, schoolName)
+        ScheduleTestData.enroll(jdbc, ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"), schoolName), teacher, plan, slot, school = schoolName)
+    }
+
+    @Test
+    fun `each teacher gets only their own lessons and the owner gets the count`() {
+        val name = "Resumo Aulas"
+        val school = school(name)
+        val (teacherUser, teacher) = createTeacher(school, name)
+        val (idleUser, _) = createTeacher(school, name)
+        subscribe(school.owner, "/ok/owner-lessons")
+        subscribe(teacherUser, "/ok/teacher-lessons")
+        subscribe(idleUser, "/ok/teacher-idle")
+        lessonToday(name, teacher)
+        run().andExpect { jsonPath("$.sent") { value(2) } }
+        assertEquals("{\"title\":\"Resumo do dia\",\"body\":\"Aulas hoje: 1\"}", push.text(requestsAt("/ok/owner-lessons").single()))
+        assertEquals(
+            "{\"title\":\"Suas aulas de hoje\",\"body\":\"Aulas hoje: 1, a primeira às 16:00 (Sala 9)\"}",
+            push.text(requestsAt("/ok/teacher-lessons").single()),
+        )
+        assertEquals(0, requestsAt("/ok/teacher-idle").size)
     }
 
     @Test

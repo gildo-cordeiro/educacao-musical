@@ -22,9 +22,11 @@ class LessonService(
 ) {
     fun generate(token: UserToken, date: LocalDate): Int = generatePeriod(token, date, date)
 
-    private fun generatePeriod(token: UserToken, from: LocalDate, to: LocalDate): Int {
-        val schoolId = db.asUser(token) { it.caller.schoolId }
-        return service.run { sql ->
+    private fun generatePeriod(token: UserToken, from: LocalDate, to: LocalDate): Int =
+        generateForSchool(db.asUser(token) { it.caller.schoolId }, from, to)
+
+    fun generateForSchool(schoolId: Long, from: LocalDate, to: LocalDate): Int =
+        service.run { sql ->
             generable(from, to).sumOf { date ->
                 val created = repository.insertMissing(sql, schoolId, date)
                 if (!date.isBefore(LocalDate.now(clock))) {
@@ -35,7 +37,6 @@ class LessonService(
                 created
             }
         }
-    }
 
     fun listPeriod(token: UserToken, from: LocalDate, to: LocalDate): LessonsOfPeriod {
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_PERIOD_DAYS) {
