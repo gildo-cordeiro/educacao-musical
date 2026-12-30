@@ -1,6 +1,7 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiClient } from '../api/apiClient'
+import { ApiClient, ApiError } from '../api/apiClient'
+import { pickActiveRole, readStoredRole, storeRole } from './activeRole'
 import { env } from './env'
 
 export interface Profile {
@@ -16,6 +17,9 @@ interface AuthState {
   ready: boolean
   session: Session | null
   profile: Profile | null
+  profileError: string | null
+  activeRole: string | null
+  setActiveRole: (role: string) => void
   api: ApiClient
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
@@ -32,6 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [activeRole, setActiveRoleState] = useState<string | null>(null)
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -45,6 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session) {
       setProfile(null)
+      setProfileError(null)
+      setActiveRoleState(null)
       api.role = null
       return
     }
@@ -53,11 +61,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<Profile>('/profile')
       .then((loaded) => {
         if (!active) return
-        api.role = loaded.role
+        const role = pickActiveRole(loaded.roles, readStoredRole())
+        if (!role) {
+          setProfileError('Seu login não tem um perfil ativo numa escola.')
+          return
+        }
+        api.role = role
+        setActiveRoleState(role)
+        setProfileError(null)
         setProfile(loaded)
       })
-      .catch(() => {
-        if (active) setProfile(null)
+      .catch((failure: unknown) => {
+        if (!active) return
+        setProfile(null)
+        setProfileError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o seu perfil.')
       })
     return () => {
       active = false
@@ -69,6 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       session,
       profile,
+      profileError,
+      activeRole,
+      setActiveRole: (role) => {
+        if (!profile?.roles.includes(role)) return
+        api.role = role
+        storeRole(role)
+        setActiveRoleState(role)
+      },
       api,
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -78,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut()
       },
     }),
-    [ready, session, profile, api, supabase],
+    [ready, session, profile, profileError, activeRole, api, supabase],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
