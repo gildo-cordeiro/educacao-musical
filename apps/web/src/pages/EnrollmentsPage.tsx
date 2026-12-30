@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Checkbox } from '../components/ui/checkbox'
+import { Label } from '../components/ui/label'
+import { NativeSelect } from '../components/ui/native-select'
 import { EnrollmentFormModal } from './EnrollmentFormModal'
 import { EnrollmentsGateway, filterEnrollments, scheduleOf, teachersOf, type Enrollment, type SaveEnrollment } from './enrollmentsGateway'
 
@@ -46,12 +51,7 @@ export function EnrollmentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
         {activeRole === 'owner' && (
-          <button
-            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
-            onClick={() => setCreating(true)}
-          >
-            Nova matrícula
-          </button>
+          <Button onClick={() => setCreating(true)}>Nova matrícula</Button>
         )}
       </div>
       {error && (
@@ -66,8 +66,7 @@ export function EnrollmentsPage() {
             {activeRole === 'owner' && (
               <label className="flex flex-col">
                 <span className="sr-only">Professor</span>
-                <select
-                  className="min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[15px]"
+                <NativeSelect
                   value={teacherId ?? ''}
                   onChange={(event) => setTeacherId(event.target.value === '' ? null : Number(event.target.value))}
                 >
@@ -77,13 +76,13 @@ export function EnrollmentsPage() {
                       {teacher.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="size-5 accent-ink" checked={showEnded} onChange={(event) => setShowEnded(event.target.checked)} />
+            <Label className="min-h-11 flex-row items-center gap-2 text-[15px] font-normal">
+              <Checkbox checked={showEnded} onCheckedChange={(checked) => setShowEnded(checked === true)} />
               Mostrar encerradas
-            </label>
+            </Label>
           </div>
           {enrollments.length === 0 && <p className="text-muted">Nenhuma matrícula cadastrada.</p>}
           {enrollments.length > 0 && visible.length === 0 && <p className="text-muted">Nenhuma matrícula com esse filtro.</p>}
@@ -111,13 +110,9 @@ export function EnrollmentsPage() {
                       <span>{enrollment.teacherName}</span>
                       <span className="text-muted">{scheduleOf(enrollment)}</span>
                       <span>
-                        <span
-                          className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
-                            enrollment.status === 'active' ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted'
-                          }`}
-                        >
+                        <Badge variant={enrollment.status === 'active' ? 'success' : 'neutral'}>
                           {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
-                        </span>
+                        </Badge>
                       </span>
                     </Link>
                   </li>

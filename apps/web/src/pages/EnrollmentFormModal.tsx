@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
-import { Modal } from '../components/Modal'
+import { Button } from '../components/ui/button'
+import { Checkbox } from '../components/ui/checkbox'
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../components/ui/dialog'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { NativeSelect } from '../components/ui/native-select'
+import { Switch } from '../components/ui/switch'
 import {
   dayOfMonth,
   eligibleSlots,
@@ -30,8 +36,6 @@ interface EnrollmentFormModalProps {
   onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
   onClose: () => void
 }
-
-const FIELD = 'min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[15px]'
 
 export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalProps) {
   const { api } = useAuth()
@@ -106,7 +110,10 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
   }
 
   return (
-    <Modal title="Nova matrícula" onClose={onClose}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Nova matrícula</DialogTitle>
+        <div className="mt-4">
       {!catalog && !error && <p className="text-muted">Carregando...</p>}
       {!catalog && error && (
         <p role="alert" className="text-danger">
@@ -115,22 +122,20 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
       )}
       {catalog && (
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1">
+          <Label>
             Aluno *
-            <select className={FIELD} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+            <NativeSelect value={studentId} onChange={(event) => setStudentId(event.target.value)}>
               <option value="">Escolha o aluno</option>
               {catalog.students.filter((student) => student.active).map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </NativeSelect>
+          </Label>
+          <Label>
             Instrumento *
-            <select
-              className={FIELD}
-              value={instrumentId}
+            <NativeSelect value={instrumentId}
               onChange={(event) => {
                 setInstrumentId(event.target.value)
                 setTeacherId('')
@@ -143,13 +148,11 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
                   {item.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </NativeSelect>
+          </Label>
+          <Label>
             Professor *
-            <select
-              className={FIELD}
-              value={teacherId}
+            <NativeSelect value={teacherId}
               onChange={(event) => {
                 setTeacherId(event.target.value)
                 setSlotIds([])
@@ -161,24 +164,23 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
                   {teacher.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </NativeSelect>
+          </Label>
+          <Label>
             Plano *
-            <select className={FIELD} value={planId} onChange={(event) => setPlanId(event.target.value)}>
+            <NativeSelect value={planId} onChange={(event) => setPlanId(event.target.value)}>
               <option value="">Escolha o plano</option>
               {catalog.plans.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name} ({item.classesPerWeek}x por semana)
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
+            </NativeSelect>
+          </Label>
+          <Label>
             Mensalidade *
-            <input
+            <Input
               inputMode="decimal"
-              className={FIELD}
               value={fee}
               onChange={(event) => {
                 setFeeTouched(true)
@@ -186,24 +188,22 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               }}
             />
             <span className="text-[13px] text-muted">Sugerida pelo plano e instrumento; pode ajustar</span>
-          </label>
-          <label className="flex flex-col gap-1">
+          </Label>
+          <Label>
             Início
-            <input
+            <Input
               type="date"
-              className={FIELD}
               value={startDate}
               onChange={(event) => {
                 setStartDate(event.target.value)
                 if (!dueDayTouched && event.target.value) setDueDay(String(dayOfMonth(event.target.value)))
               }}
             />
-          </label>
-          <label className="flex flex-col gap-1">
+          </Label>
+          <Label>
             Dia do vencimento
-            <input
+            <Input
               inputMode="numeric"
-              className={FIELD}
               value={dueDay}
               onChange={(event) => {
                 setDueDayTouched(true)
@@ -211,40 +211,42 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               }}
             />
             <span className="text-[13px] text-muted">Por padrão, o dia em que o aluno começou</span>
-          </label>
+          </Label>
           <fieldset className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ink p-3">
             <legend className="px-1 text-sm font-semibold">Horários{plan ? ` · escolha ${plan.classesPerWeek}` : ''}</legend>
             {!teacherId && <p className="m-0 text-sm text-muted">Escolha o professor para ver os horários livres.</p>}
             {teacherId && slots.length === 0 && <p className="m-0 text-sm text-muted">Esse professor não tem horário livre.</p>}
             {slots.map((slot) => (
-              <label key={slot.id} className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" className="size-5 accent-ink" checked={slotIds.includes(slot.id)} onChange={() => toggleSlot(slot.id)} />
+              <Label key={slot.id} className="min-h-11 flex-row items-center gap-3 font-normal">
+                <Checkbox checked={slotIds.includes(slot.id)} onCheckedChange={() => toggleSlot(slot.id)} />
                 {slotLabel(slot.weekday, slot.startTime)} · {slot.roomName}
-              </label>
+              </Label>
             ))}
           </fieldset>
-          <label className="flex items-center justify-between gap-3">
+          <Label className="flex-row items-center justify-between gap-3 font-normal">
             <span>
               Matrícula ativa
               <span className="block text-[13px] text-muted">Desligue quando o aluno parar este instrumento</span>
             </span>
-            <input type="checkbox" className="size-6 accent-ink" checked={active} onChange={(event) => setActive(event.target.checked)} />
-          </label>
+            <Switch checked={active} onCheckedChange={setActive} />
+          </Label>
           {error && (
             <p role="alert" className="text-danger">
               {error}
             </p>
           )}
-          <div className="form-actions flex justify-end gap-3">
-            <button type="button" className="min-h-11 px-4 underline" onClick={onClose}>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
-            </button>
-            <button type="submit" disabled={saving} className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 font-semibold disabled:opacity-50">
+            </Button>
+            <Button type="submit" disabled={saving}>
               Salvar
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
       )}
-    </Modal>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

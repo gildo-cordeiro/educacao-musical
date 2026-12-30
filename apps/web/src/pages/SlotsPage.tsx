@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { Badge } from '../components/ui/badge'
+import { Checkbox } from '../components/ui/checkbox'
+import { Label } from '../components/ui/label'
+import { NativeSelect } from '../components/ui/native-select'
 import { filterSlots, kindText, situationOf, slotTitle, SlotsGateway, studentsText, type Slot, type SlotSituation } from './slotsGateway'
 
-const SITUATION: Record<SlotSituation, { label: string; classes: string }> = {
-  free: { label: 'Livre', classes: 'bg-success-soft text-success' },
-  full: { label: 'Cheio', classes: 'bg-warning-soft text-warning-ink' },
-  inactive: { label: 'Desativado', classes: 'bg-neutral-soft text-muted' },
+const SITUATION: Record<SlotSituation, { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
+  free: { label: 'Livre', variant: 'success' },
+  full: { label: 'Cheio', variant: 'warning' },
+  inactive: { label: 'Desativado', variant: 'neutral' },
 }
 
 export function SlotsPage() {
@@ -52,8 +56,7 @@ export function SlotsPage() {
             {activeRole === 'owner' && (
               <label className="flex flex-col">
                 <span className="sr-only">Professor</span>
-                <select
-                  className="min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[15px]"
+                <NativeSelect
                   value={teacherId ?? ''}
                   onChange={(event) => setTeacherId(event.target.value === '' ? null : Number(event.target.value))}
                 >
@@ -63,13 +66,13 @@ export function SlotsPage() {
                       {teacher.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="size-5 accent-ink" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
+            <Label className="min-h-11 flex-row items-center gap-2 text-[15px] font-normal">
+              <Checkbox checked={showInactive} onCheckedChange={(checked) => setShowInactive(checked === true)} />
               Mostrar desativados
-            </label>
+            </Label>
           </div>
           {slots.length === 0 && <p className="text-muted">Nenhum horário cadastrado.</p>}
           {slots.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum horário com esse filtro.</p>}
@@ -98,7 +101,7 @@ export function SlotsPage() {
                       <span>{kindText(slot)}</span>
                       <span className="text-muted">{studentsText(slot)}</span>
                       <span>
-                        <span className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${situation.classes}`}>{situation.label}</span>
+                        <Badge variant={situation.variant}>{situation.label}</Badge>
                       </span>
                     </li>
                   )
