@@ -30,3 +30,21 @@ data class SlotRecord(
 )
 
 data class BookedSpan(val startTime: LocalTime, val durationMin: Int)
+
+data class SlotRow(
+    val id: Long,
+    val teacherId: Long,
+    val teacherName: String,
+    val roomId: Long,
+    val roomName: String,
+    val weekday: Int,
+    val startTime: LocalTime,
+    val durationMin: Int,
+    val kind: SlotKind,
+    val capacity: Int,
+    val active: Boolean,
+)
+
+data class SlotStudent(val enrollmentId: Long, val studentId: Long, val studentName: String)
+
+data class SlotDetails(val row: SlotRow, val students: List<SlotStudent>)

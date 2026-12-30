@@ -2,6 +2,7 @@ package br.com.escolamusica.api.slots.dto
 
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.slots.SaveSlot
+import br.com.escolamusica.api.slots.SlotDetails
 import br.com.escolamusica.api.slots.SlotKind
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
@@ -46,3 +47,37 @@ data class SaveSlotRequest(
 }
 
 data class SlotIdResponse(val id: Long)
+
+data class SlotStudentResponse(val enrollmentId: Long, val studentId: Long, val studentName: String)
+
+data class SlotResponse(
+    val id: Long,
+    val teacherId: Long,
+    val teacherName: String,
+    val roomId: Long,
+    val roomName: String,
+    val weekday: Int,
+    val startTime: LocalTime,
+    val durationMin: Int,
+    val kind: String,
+    val capacity: Int,
+    val active: Boolean,
+    val students: List<SlotStudentResponse>,
+)
+
+data class SlotListResponse(val slots: List<SlotResponse>)
+
+fun SlotDetails.toResponse() = SlotResponse(
+    id = row.id,
+    teacherId = row.teacherId,
+    teacherName = row.teacherName,
+    roomId = row.roomId,
+    roomName = row.roomName,
+    weekday = row.weekday,
+    startTime = row.startTime,
+    durationMin = row.durationMin,
+    kind = row.kind.value,
+    capacity = row.capacity,
+    active = row.active,
+    students = students.map { SlotStudentResponse(it.enrollmentId, it.studentId, it.studentName) },
+)

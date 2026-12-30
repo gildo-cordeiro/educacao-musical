@@ -3,9 +3,12 @@ package br.com.escolamusica.api.slots
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.slots.dto.SaveSlotRequest
 import br.com.escolamusica.api.slots.dto.SlotIdResponse
+import br.com.escolamusica.api.slots.dto.SlotListResponse
+import br.com.escolamusica.api.slots.dto.toResponse
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -15,6 +18,9 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 class SlotController(private val slots: SlotService) {
+
+    @GetMapping("/slots")
+    fun list(token: UserToken) = SlotListResponse(slots.list(token).map { it.toResponse() })
 
     @PostMapping("/slots")
     @ResponseStatus(HttpStatus.CREATED)

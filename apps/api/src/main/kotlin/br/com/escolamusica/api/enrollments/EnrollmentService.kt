@@ -2,6 +2,7 @@ package br.com.escolamusica.api.enrollments
 
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BusinessRuleException
 import br.com.escolamusica.api.shared.web.NotFoundException
@@ -15,6 +16,17 @@ class EnrollmentService(
     private val repository: EnrollmentRepository,
     private val slots: SlotRepository,
 ) {
+    fun list(token: UserToken, studentId: Long?): List<EnrollmentDetails> = db.asUser(token) { sql ->
+        val caller = sql.caller
+        val rows = if (caller.role == Role.OWNER) {
+            repository.listForOwner(sql, caller.schoolId, studentId)
+        } else {
+            repository.listForTeacher(sql, caller.schoolId, studentId)
+        }
+        val slots = repository.slotsOf(sql, rows.map { it.id })
+        rows.map { EnrollmentDetails(it, slots[it.id].orEmpty()) }
+    }
+
     fun save(token: UserToken, id: Long?, enrollment: SaveEnrollment): Long = db.asUser(token) { sql ->
         val caller = sql.caller
         caller.requireOwner()
