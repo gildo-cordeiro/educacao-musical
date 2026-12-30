@@ -192,12 +192,11 @@ class DailySummaryControllerTest : ApiTestBase() {
         subscribe(idleUser, "/ok/teacher-idle")
         lessonToday(name, teacher)
         run().andExpect { jsonPath("$.sent") { value(2) } }
-        assertEquals("{\"title\":\"Resumo do dia\",\"body\":\"Aulas hoje: 1\"}", push.text(requestsAt("/ok/owner-lessons").single()))
-        assertEquals(
-            "{\"title\":\"Suas aulas de hoje\",\"body\":\"Aulas hoje: 1, a primeira às 16:00 (Sala 9)\"}",
-            push.text(requestsAt("/ok/teacher-lessons").single()),
-        )
-        assertEquals(0, requestsAt("/ok/teacher-idle").size)
+        val ownerMessage = push.text(requestsAt("/ok/owner-lessons").single())
+        check(ownerMessage == "{\"title\":\"Resumo do dia\",\"body\":\"Aulas hoje: 1\"}") { "owner message: $ownerMessage" }
+        val teacherMessage = push.text(requestsAt("/ok/teacher-lessons").single())
+        check(teacherMessage == "{\"title\":\"Suas aulas de hoje\",\"body\":\"Aulas hoje: 1, a primeira às 16:00 (Sala 9)\"}") { "teacher message: $teacherMessage" }
+        check(requestsAt("/ok/teacher-idle").isEmpty()) { "idle teacher got a message" }
     }
 
     @Test
