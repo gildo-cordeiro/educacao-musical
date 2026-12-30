@@ -22,10 +22,12 @@ Data only through the API; `supabase-js` is used for login only. Colors only fro
 
 ## Publishing
 
-Not published yet. The deploy will go to its own Cloudflare Pages project, and its address must be added to `cors.allowed-origins` of the API (`apps/api/docs/deploy.md`). The Flutter site keeps being served from `educacao-musical.pages.dev` until the switch.
+Published at `https://educacao-musical.pages.dev` (the Flutter web build was retired on 2026-12-30, [ADR 0051](../../docs/adr/0051-react-web-app.md)). The address is in `cors.allowed-origins` of the API (`apps/api/docs/deploy.md`).
 
 ## Publishing (Cloudflare Pages)
 
-The `react-web` job of `.github/workflows/deploy.yml` builds `apps/web` and publishes it to the Cloudflare Pages project `notare` on every merge into `main` that changes `apps/web/` (or by hand: **Actions > Deploy > Run workflow**, target `react`). It reuses the `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `SUPABASE_PUBLISHABLE_KEY` secrets of the Flutter site; the job creates the project on its first run. The address is `https://notare-7mk.pages.dev`: `notare.pages.dev` belongs to someone else, so Cloudflare added letters, and that address is the one in the API's `cors.allowed-origins` default (`apps/api/src/main/resources/application.yml`). Supabase's **Site URL** and **Redirect URLs** are not changed: the Flutter site keeps them.
+The `react-web` job of `.github/workflows/deploy.yml` builds `apps/web` and publishes it to the Cloudflare Pages project `educacao-musical` on every merge into `main` that changes `apps/web/` (or by hand: **Actions > Deploy > Run workflow**, target `react`). The same build also goes to the project `notare` (`https://notare-7mk.pages.dev`), kept for tests until it is no longer needed. The job reuses the `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `SUPABASE_PUBLISHABLE_KEY` secrets and creates a project on its first run. Both addresses are in the API's `cors.allowed-origins` default (`apps/api/src/main/resources/application.yml`) and in Supabase's **Redirect URLs** (the password reset sends `redirectTo` with the site's own address; the teacher invite uses a code, so no email link depends on **Site URL**).
+
+**Going back to the Flutter site:** in Cloudflare, **Workers & Pages > educacao-musical > Deployments**, choose the last Flutter deployment (commit `11e09b3`) and **Rollback to this deployment**. Or revert the pull request that retired the `web` job; the Flutter build is no longer published by any workflow after that.
 
 To find the real address: the **Published:** line in the run's summary, or Cloudflare **Workers & Pages > notare**. The API's CORS default accepts `https://notare-7mk.pages.dev` and its preview deploys (`https://*.notare-7mk.pages.dev`). A custom domain (`notare.app.br`) can be attached to the project later in Cloudflare; it would also need to join the CORS default.

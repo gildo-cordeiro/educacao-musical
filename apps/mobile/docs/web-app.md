@@ -1,5 +1,7 @@
 # Web app (iPhone)
 
+> Retired on 2026-12-30: `https://educacao-musical.pages.dev` now serves the React site from `apps/web/` ([ADR 0051](../../../docs/adr/0051-react-web-app.md), [apps/web/README.md](../../web/README.md)). The Flutter web build is no longer published by any workflow; this page describes how it worked, for the record and for a rollback.
+
 The school's owner uses an iPhone, and the Android APK doesn't install there. The same Flutter app is also built for the web
 and published as a site. On the iPhone, Safari's **Adicionar à Tela de Início** turns it into an icon that opens full screen,
 like an installed app, with the school's logo. The decision is in [ADR 0029](../../../docs/adr/0029-web-app-on-cloudflare-pages.md).
