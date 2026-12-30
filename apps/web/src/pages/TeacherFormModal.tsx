@@ -137,7 +137,7 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onC
             ))}
           </div>
         </fieldset>
-        <Label className="flex-row items-center justify-between gap-3 font-normal">
+        <Label className="flex-row items-center justify-between gap-3 font-normal leading-normal">
           <span>
             Professor ativo
             <span className="block text-[13px] text-muted-foreground">Desative quando o professor sair da escola</span>

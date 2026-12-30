@@ -12,13 +12,17 @@ export interface NavGroup {
 const GROUPS: NavGroup[] = [
   {
     title: 'Pessoas',
-    items: [{ label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] }],
+    items: [
+      { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] },
+      { label: 'Professores', to: '/professores', roles: ['owner'] },
+    ],
   },
   {
     title: 'Ensino',
     items: [
       { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'] },
       { label: 'Horários', to: '/horarios', roles: ['owner', 'teacher'] },
+      { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner'] },
     ],
   },
   {
