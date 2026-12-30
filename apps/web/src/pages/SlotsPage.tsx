@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { listBox, listItems, listRow } from '../lib/utils'
@@ -50,7 +51,7 @@ export function SlotsPage() {
           {error}
         </p>
       )}
-      {!error && slots === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && slots === null && <ListSkeleton />}
       {slots && (
         <>
           <div className="flex flex-wrap items-center gap-4">

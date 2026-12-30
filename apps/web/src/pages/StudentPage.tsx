@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { DetailSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Modal } from '../components/Modal'
@@ -81,7 +82,7 @@ export function StudentPage() {
           {error}
         </p>
       )}
-      {!error && !student && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && !student && <DetailSkeleton />}
       {student && (
         <>
           <div className="flex flex-wrap items-center gap-4">

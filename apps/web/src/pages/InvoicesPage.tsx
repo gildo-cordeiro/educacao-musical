@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { MonthNav } from '../components/MonthNav'
 import { useAuth } from '../auth/AuthProvider'
@@ -128,7 +129,7 @@ export function InvoicesPage() {
           {notice}
         </p>
       )}
-      {!error && !profileError && invoices === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && !profileError && invoices === null && <ListSkeleton summary />}
       {invoices && (
         <>
           <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">

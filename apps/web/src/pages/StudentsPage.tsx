@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { formatPhone } from '../lib/formatters'
@@ -67,7 +68,7 @@ export function StudentsPage() {
           {error}
         </p>
       )}
-      {!error && students === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && students === null && <ListSkeleton />}
       {students && (
         <>
           <div className="flex flex-wrap items-center gap-4">

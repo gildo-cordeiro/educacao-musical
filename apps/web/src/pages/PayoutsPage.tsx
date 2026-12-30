@@ -1,5 +1,6 @@
 import { stackedField } from '@/lib/utils'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Icon } from '../components/Icon'
@@ -94,7 +95,7 @@ export function PayoutsPage() {
           {error}
         </p>
       )}
-      {!error && payouts === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && payouts === null && <ListSkeleton summary />}
       {payouts?.length === 0 && <p className="text-muted-foreground">Nenhum repasse neste mês.</p>}
       {payouts && payouts.length > 0 && (
         <section aria-label="Resumo do mês" className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
