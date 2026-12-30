@@ -11,7 +11,7 @@ export function MonthNav({ month, onChange }: MonthNavProps) {
       <button aria-label="Mês anterior" className="px-3 py-1" onClick={() => onChange(shiftMonth(month, -1))}>
         ‹
       </button>
-      <span className="capitalize">{monthTitle(month)}</span>
+      <span className="first-letter:uppercase">{monthTitle(month)}</span>
       <button aria-label="Próximo mês" className="px-3 py-1" onClick={() => onChange(shiftMonth(month, 1))}>
         ›
       </button>

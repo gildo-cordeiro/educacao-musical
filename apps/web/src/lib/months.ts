@@ -22,3 +22,7 @@ export function monthTitle(month: string): string {
   const [year = 0, mon = 1] = month.split('-').map(Number)
   return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(year, mon - 1, 1))
 }
+
+export function apiMonth(month: string): string {
+  return month.slice(0, 7)
+}

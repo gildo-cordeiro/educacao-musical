@@ -1,4 +1,5 @@
 import type { ApiClient } from '../api/apiClient'
+import { apiMonth } from '../lib/months'
 
 export interface Payout {
   id: number
@@ -17,7 +18,7 @@ export class PayoutsGateway {
   constructor(private readonly api: ApiClient) {}
 
   async list(month: string): Promise<Payout[]> {
-    const response = await this.api.get<{ payouts: Payout[] }>(`/payouts?month=${month}`)
+    const response = await this.api.get<{ payouts: Payout[] }>(`/payouts?month=${apiMonth(month)}`)
     return response.payouts
   }
 
