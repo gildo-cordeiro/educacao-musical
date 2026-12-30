@@ -37,7 +37,7 @@ The app has one Supabase project, and it is production: the one in the workflows
    Records with a paid fee or marked attendance can't be deleted: ask in the chat and they will be cleared with a migration.
 4. **Signing key.** Set it up before installing the app on the owner's and teachers' phones, so updates install
    on top ([apps/mobile/docs/android-apk.md](../apps/mobile/docs/android-apk.md#one-time-setup-the-signing-key)).
-5. **Secrets.** Make sure the migration secrets exist ([migrations.md](migrations.md#1-create-the-two-secrets)): the backup uses them too.
+5. **Secrets.** Make sure the migration secrets exist ([migrations.md](migrations.md#1-create-the-two-secrets)) and create the backup key ([below](#one-time-setup-of-the-key)): the backup uses both.
 
 ## Free plan limits that matter
 
@@ -49,14 +49,28 @@ The app has one Supabase project, and it is production: the one in the workflows
 
 [.github/workflows/supabase-backup.yml](../.github/workflows/supabase-backup.yml) runs every Monday at
 03:00 (Brasília time), and can be started by hand: **Actions > Supabase backup > Run workflow**.
-It needs no setup of its own: it uses the migration secrets.
+It uses the migration secrets and the Variable `BACKUP_AGE_PUBLIC_KEY` ([below](#one-time-setup-of-the-key)).
 
-Each run saves three files as an artifact named `supabase-backup-<number>`, kept for 90 days:
-`roles.sql`, `schema.sql` and `data.sql` (the content of every table, including logins).
+The repository is public, so anyone with a GitHub account can download its artifacts. The backup is therefore
+encrypted with [age](https://github.com/FiloSottile/age) before it is uploaded, the same way the Spendly repository does it
+([ADR 0053](adr/0053-encrypted-backups-in-a-public-repository.md)). Each run saves an artifact named
+`supabase-backup-<number>`, kept for 90 days. It holds one file, `backup.tar.gz.age`, with `roles.sql`, `schema.sql`
+and `data.sql` inside (the content of the tables the Supabase CLI dumps).
 
-- To download one: **Actions > Supabase backup >** a green run **> Artifacts**.
-- The files hold personal data (names, phones, password hashes). Download them only to restore,
-  and don't share them.
+### One-time setup of the key
+
+1. On your computer, install age (`brew install age`, `apt install age` or `winget install FiloSottile.age`) and run
+   `age-keygen -o backup-key.txt`. It prints `Public key: age1...`.
+2. On GitHub, in **Settings > Secrets and variables > Actions > Variables**, create `BACKUP_AGE_PUBLIC_KEY` with that
+   `age1...` line. It is the public half: it can only encrypt, so it is a Variable, not a secret.
+3. Keep `backup-key.txt` (the private half) somewhere safe outside the repository, such as the project's Drive and a
+   password manager. Without it a backup cannot be opened; with it, anyone can read every backup. Never paste it in a
+   chat or a file in the repository.
+4. Run **Actions > Supabase backup > Run workflow** once and check that it is green and that the artifact appeared.
+
+- To download one: **Actions > Supabase backup >** a green run **> Artifacts**. Unzip the download, then open the file
+  with `age -d -i backup-key.txt backup.tar.gz.age | tar -xzf -`, which creates a `backup/` folder.
+- The files hold personal data (names, phones, password hashes). Open them only to restore, and don't share them.
 - If a run fails, GitHub e-mails you (if notifications are on); the failed step says which secret is missing.
 - The artifacts count toward the GitHub Actions storage quota of the free plan. Fine while the database is small;
   if it grows to hundreds of MB, ask in the chat to keep them for less time.
@@ -65,4 +79,4 @@ Each run saves three files as an artifact named `supabase-backup-<number>`, kept
 ### Restoring
 
 Restoring overwrites data, so ask in the chat first. The usual way is loading the three files into a new
-Supabase project with `psql`, as in [Supabase's guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+Supabase project with `psql` (after opening the backup as above), as in [Supabase's guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).

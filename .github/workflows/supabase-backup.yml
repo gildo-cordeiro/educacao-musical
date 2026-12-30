@@ -21,6 +21,7 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
+      BACKUP_AGE_PUBLIC_KEY: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v3
@@ -32,6 +33,13 @@ jobs:
             echo "::error::Missing SUPABASE_ACCESS_TOKEN or SUPABASE_DB_PASSWORD. See docs/migrations.md." >&2
             exit 1
           fi
+          case "$BACKUP_AGE_PUBLIC_KEY" in
+            age1*) ;;
+            *)
+              echo "::error::Missing or invalid Variable BACKUP_AGE_PUBLIC_KEY (it starts with age1). See docs/production.md#one-time-setup-of-the-key." >&2
+              exit 1
+              ;;
+          esac
       - run: supabase link "$SUPABASE_PROJECT_REF"
       - name: Dump roles, schema and data
         run: |
@@ -39,10 +47,17 @@ jobs:
           supabase db dump -f backup/roles.sql --role-only --yes --remote
           supabase db dump -f backup/schema.sql --yes --remote
           supabase db dump -f backup/data.sql --data-only --use-copy --yes --remote
-          ls -l backup
-      # Holds personal data (names, phones, password hashes): kept only as a run artifact of the private repository.
+      - name: Encrypt the backup
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+          tar -czf - backup | age -r "$BACKUP_AGE_PUBLIC_KEY" -o backup.tar.gz.age
+          rm -rf backup
+          test -s backup.tar.gz.age
+          ls -l backup.tar.gz.age
       - uses: actions/upload-artifact@v4
         with:
           name: supabase-backup-${{ github.run_number }}
-          path: backup/
+          path: backup.tar.gz.age
           retention-days: 90

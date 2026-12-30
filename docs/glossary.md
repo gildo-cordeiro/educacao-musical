@@ -9,6 +9,8 @@ Terms used in the code and the docs, and their names in the app.
 | Pull request (PR) | A request to merge a branch into `main`, where changes are reviewed. |
 | APK | The Android app file, installed directly on a phone without the Play Store. |
 | GitHub Actions | Scripts GitHub runs on its servers (APK build, web app, migrations). |
+| Artifact | A file a GitHub Actions run saves. In a public repository anyone with a GitHub account can download it. |
+| age | A small file-encryption tool: the public key encrypts, only the private key opens (backups, ADR 0053). |
 | Cloudflare Pages | Free host where the web app is published (ADR 0029). |
 | Active role | *Perfil* in the app (**Trocar perfil**): the role a login is using now, administrator (`owner`) or teacher, sent as `X-Role` and read in SQL by `active_role()` (ADR 0042). Not the same as `profiles`, the login's name row. |
 | Cloud Run | Google's service that runs the API and charges per request; it stops when nobody calls it (ADR 0036). |
