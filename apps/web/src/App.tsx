@@ -7,6 +7,7 @@ import { EnrollmentsPage } from './pages/EnrollmentsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
 import { PayoutsPage } from './pages/PayoutsPage'
+import { SlotsPage } from './pages/SlotsPage'
 import { StudentPage } from './pages/StudentPage'
 import { StudentsPage } from './pages/StudentsPage'
 
@@ -32,6 +33,7 @@ export function App() {
           <Route path="/alunos" element={<StudentsPage />} />
           <Route path="/alunos/:id" element={<StudentPage />} />
           <Route path="/matriculas" element={<EnrollmentsPage />} />
+          <Route path="/horarios" element={<SlotsPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="*" element={<Home />} />
         </Route>
