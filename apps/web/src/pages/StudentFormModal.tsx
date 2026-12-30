@@ -11,6 +11,7 @@ import { Textarea } from '../components/ui/textarea'
 
 interface StudentFormModalProps {
   student: Student | null
+  initial?: { name: string; phone: string | null }
   onSubmit: (student: SaveStudent) => Promise<string | null>
   onClose: () => void
 }
@@ -20,10 +21,10 @@ function orNull(text: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModalProps) {
-  const [name, setName] = useState(student?.name ?? '')
+export function StudentFormModal({ student, initial, onSubmit, onClose }: StudentFormModalProps) {
+  const [name, setName] = useState(student?.name ?? initial?.name ?? '')
   const [birthDate, setBirthDate] = useState(student?.birthDate ?? '')
-  const [phone, setPhone] = useState(formatPhone(student?.phone ?? ''))
+  const [phone, setPhone] = useState(formatPhone(student?.phone ?? initial?.phone ?? ''))
   const [instagram, setInstagram] = useState(student?.instagram ?? '')
   const [specialNeeds, setSpecialNeeds] = useState(student?.specialNeeds ?? '')
   const [guardianName, setGuardianName] = useState(student?.guardian?.name ?? '')

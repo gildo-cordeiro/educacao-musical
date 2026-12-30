@@ -34,17 +34,18 @@ interface Catalog {
 }
 
 interface EnrollmentFormModalProps {
+  prefill?: { studentId: number; instrumentId: number | null; teacherId: number | null }
   onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
   onClose: () => void
 }
 
-export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalProps) {
+export function EnrollmentFormModal({ prefill, onSubmit, onClose }: EnrollmentFormModalProps) {
   const { api } = useAuth()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [studentId, setStudentId] = useState('')
-  const [instrumentId, setInstrumentId] = useState('')
-  const [teacherId, setTeacherId] = useState('')
+  const [studentId, setStudentId] = useState(prefill ? String(prefill.studentId) : '')
+  const [instrumentId, setInstrumentId] = useState(prefill?.instrumentId ? String(prefill.instrumentId) : '')
+  const [teacherId, setTeacherId] = useState(prefill?.teacherId ? String(prefill.teacherId) : '')
   const [planId, setPlanId] = useState('')
   const [fee, setFee] = useState('')
   const [feeTouched, setFeeTouched] = useState(false)

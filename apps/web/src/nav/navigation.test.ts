@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { firstRoute, roleLabel, visibleGroups } from './navigation'
 
 describe('navigation', () => {
-  it('shows the finance group to the owner only', () => {
-    expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Pessoas', 'Ensino', 'Financeiro'])
+  it('shows the finance and school groups to the owner only', () => {
+    expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Pessoas', 'Ensino', 'Financeiro', 'Escola'])
     expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Pessoas', 'Ensino'])
     expect(visibleGroups(null)).toEqual([])
   })

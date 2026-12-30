@@ -4,6 +4,8 @@ import { AppShell } from './components/AppShell'
 import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { EnrollmentsPage } from './pages/EnrollmentsPage'
+import { LeadsPage } from './pages/LeadsPage'
+import { SchoolPage } from './pages/SchoolPage'
 import { LessonsPage } from './pages/LessonsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
@@ -37,6 +39,8 @@ export function App() {
           <Route path="/alunos/:id" element={<StudentPage />} />
           <Route path="/matriculas" element={<EnrollmentsPage />} />
           <Route path="/horarios" element={<SlotsPage />} />
+          <Route path="/interessados" element={<LeadsPage />} />
+          <Route path="/escola" element={<SchoolPage />} />
           <Route path="/aulas" element={<LessonsPage />} />
           <Route path="/professores" element={<TeachersPage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
