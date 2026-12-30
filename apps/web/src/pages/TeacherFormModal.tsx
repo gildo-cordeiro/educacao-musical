@@ -1,6 +1,7 @@
 import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
+import { DeleteButton } from '../components/DeleteButton'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -17,6 +18,7 @@ interface TeacherFormModalProps {
   instruments: InstrumentOption[]
   onSubmit: (teacher: SaveTeacher) => Promise<string | null>
   onInvite: (teacher: Teacher, email: string) => Promise<string | null>
+  onDelete?: (teacher: Teacher) => Promise<string | null>
   onClose: () => void
 }
 
@@ -25,7 +27,7 @@ function orNull(text: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onClose }: TeacherFormModalProps) {
+export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onDelete, onClose }: TeacherFormModalProps) {
   const [name, setName] = useState(teacher?.name ?? '')
   const [phone, setPhone] = useState(formatPhone(teacher?.phone ?? ''))
   const [pixKey, setPixKey] = useState(teacher?.pixKey ?? '')
@@ -149,13 +151,16 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onC
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={saving}>
-            Salvar
-          </Button>
+        <div className="flex items-center justify-between gap-3">
+          {teacher && onDelete ? <DeleteButton title="Excluir professor" subtitle={teacher.name} onDelete={() => onDelete(teacher)} /> : <span />}
+          <div className="flex gap-3">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Salvar
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

@@ -7,6 +7,7 @@ import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -103,5 +104,20 @@ class LeadControllerTest : ApiTestBase() {
         check(id !in JsonPath.read<List<Number>>(list(OWNER_B), "$.leads[*].id").map { it.toLong() })
         send("put", OWNER_B, "/leads/$id", """{"name":"X","trialClassAt":"2027-01-06T15:00:00-03:00"}""").andExpect { status { isNotFound() } }
         send("put", OWNER_B, "/leads/$id/status", """{"status":"dropped"}""").andExpect { status { isNotFound() } }
+    }
+
+    private fun remove(user: UUID, id: Long): ResultActionsDsl = mockMvc.delete("/leads/$id") {
+        header("Authorization", "Bearer ${token(sub = user)}")
+    }
+
+    @Test
+    fun `the owner deletes a lead, teachers get 403 and another school gets 404`() {
+        val id = create(OWNER, unique("Interessado Excluir"))
+        remove(TEACHER, id).andExpect { status { isForbidden() } }
+        remove(OWNER_B, id).andExpect { status { isNotFound() } }
+        check(jdbc.sql("select count(*) from leads where id = :i").param("i", id).query(Long::class.java).single() == 1L)
+        remove(OWNER, id).andExpect { status { isNoContent() } }
+        check(jdbc.sql("select count(*) from leads where id = :i").param("i", id).query(Long::class.java).single() == 0L)
+        remove(OWNER, id).andExpect { status { isNotFound() } }
     }
 }

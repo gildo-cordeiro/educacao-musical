@@ -73,6 +73,17 @@ export function LeadsPage() {
     return null
   }
 
+  async function remove(lead: Lead) {
+    try {
+      await leadsGateway.remove(lead.id)
+    } catch (failure) {
+      return failureText(failure, 'Não foi possível excluir o interessado.')
+    }
+    setDialog(null)
+    await load()
+    return null
+  }
+
   async function setStatus(lead: Lead, status: Exclude<LeadStatus, 'enrolled'>) {
     try {
       await leadsGateway.setStatus(lead.id, status)
@@ -232,7 +243,7 @@ export function LeadsPage() {
         </div>
       )}
       {dialog?.kind === 'form' && (
-        <LeadFormModal lead={dialog.lead} instruments={instruments} teachers={teachers.filter((teacher) => teacher.active)} onSubmit={(body) => save(dialog.lead, body)} onClose={() => setDialog(null)} />
+        <LeadFormModal lead={dialog.lead} instruments={instruments} teachers={teachers.filter((teacher) => teacher.active)} onSubmit={(body) => save(dialog.lead, body)} onDelete={remove} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'result' && <LeadResultModal lead={dialog.lead} onSubmit={(status) => setStatus(dialog.lead, status)} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'student' && (

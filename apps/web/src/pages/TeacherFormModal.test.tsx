@@ -72,4 +72,15 @@ describe('TeacherFormModal', () => {
     open()
     expect(screen.queryByText('Gerar código para nova senha')).toBeNull()
   })
+
+  it('offers Excluir only when editing and only after confirming', async () => {
+    const onDelete = vi.fn(async () => null)
+    const { rerender } = render(<TeacherFormModal teacher={null} instruments={instruments} onSubmit={async () => null} onInvite={async () => null} onDelete={onDelete} onClose={() => {}} />)
+    expect(screen.queryByText('Excluir')).toBeNull()
+    rerender(<TeacherFormModal teacher={teacher} instruments={instruments} onSubmit={async () => null} onInvite={async () => null} onDelete={onDelete} onClose={() => {}} />)
+    fireEvent.click(screen.getByText('Excluir'))
+    expect(onDelete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByText('Excluir')[1]!)
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith(teacher))
+  })
 })
