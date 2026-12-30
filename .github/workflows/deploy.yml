@@ -33,8 +33,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SUPABASE_PROJECT_REF: kmizehceqtuzggcfmyfv
-  SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co
+  SUPABASE_PROJECT_REF: ltdtyperrzwnnmjzcldg
+  SUPABASE_URL: https://ltdtyperrzwnnmjzcldg.supabase.co
   API_URL: https://music-school-api-330427851494.southamerica-east1.run.app
 
 jobs:
