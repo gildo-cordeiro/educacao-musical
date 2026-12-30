@@ -54,7 +54,7 @@ export function SlotsPage() {
         <>
           <div className="flex flex-wrap items-center gap-4">
             {activeRole === 'owner' && (
-              <div className="min-w-56">
+              <div className="w-64">
                 <NativeSelect
                   aria-label="Professor"
                   value={teacherId ?? ''}
