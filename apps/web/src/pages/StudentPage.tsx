@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { DetailSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Modal } from '../components/Modal'
@@ -9,6 +10,7 @@ import { todayIso } from '../lib/months'
 import { EnrollmentsGateway, scheduleOf, type Enrollment } from './enrollmentsGateway'
 import { StudentFormModal } from './StudentFormModal'
 import { StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
+import { Button } from '../components/ui/button'
 
 function Field({ label, value }: { label: string; value: string | null }) {
   return (
@@ -80,7 +82,7 @@ export function StudentPage() {
           {error}
         </p>
       )}
-      {!error && !student && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && !student && <DetailSkeleton />}
       {student && (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -109,12 +111,7 @@ export function StudentPage() {
               </div>
             </div>
             {isOwner && (
-              <button
-                className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-                onClick={() => setEditing(true)}
-              >
-                Editar aluno
-              </button>
+              <Button onClick={() => setEditing(true)}>Editar aluno</Button>
             )}
           </div>
           <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
@@ -159,9 +156,9 @@ export function StudentPage() {
             ))}
           </section>
           {isOwner && (
-            <button className="self-start text-danger underline" onClick={() => setDeleting(true)}>
+            <Button variant="ghost" className="self-start px-0 text-danger hover:bg-transparent" onClick={() => setDeleting(true)}>
               Excluir aluno
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -175,12 +172,12 @@ export function StudentPage() {
             </p>
           )}
           <div className="form-actions mt-4 flex justify-end gap-3">
-            <button className="min-h-11 px-4 underline" onClick={() => setDeleting(false)}>
+            <Button variant="ghost" onClick={() => setDeleting(false)}>
               Cancelar
-            </button>
-            <button className="min-h-11 rounded-xl border-[1.5px] border-ink bg-danger px-5 font-semibold text-surface" onClick={() => void remove()}>
+            </Button>
+            <Button variant="destructive" onClick={() => void remove()}>
               Excluir
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

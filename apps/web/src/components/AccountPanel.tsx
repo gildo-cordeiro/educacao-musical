@@ -1,60 +1,123 @@
+import { CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../nav/navigation'
+import { Modal } from './Modal'
+import { Badge } from './ui/badge'
+import { Button } from './ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu'
 
-export function AccountPanel() {
+function Avatar({ name, size }: { name: string; size: 'md' | 'lg' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-ink font-display text-background ${size === 'lg' ? 'size-12 text-[22px]' : 'size-10 text-lg'}`}
+    >
+      {name.charAt(0).toUpperCase()}
+    </div>
+  )
+}
+
+export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }) {
   const { profile, activeRole, setActiveRole, signOut } = useAuth()
   const [choosing, setChoosing] = useState(false)
   if (!profile) return null
   const canSwitch = profile.roles.length > 1
+  const roleLine = `${roleLabel(activeRole)}${profile.schoolName ? ` · ${profile.schoolName}` : ''}`
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2.5">
-        <div
-          aria-hidden="true"
-          className="flex size-10 items-center justify-center rounded-full bg-ink font-display text-lg text-background"
-        >
-          {profile.name.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{profile.name}</div>
-          <div className="truncate text-[13px] text-muted-foreground">
-            {roleLabel(activeRole)}
-            {profile.schoolName ? ` · ${profile.schoolName}` : ''}
+  if (variant === 'card') {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <Avatar name={profile.name} size="lg" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[17px] font-semibold">{profile.name}</div>
+            <Badge variant="warning" className="mt-1 px-2.5 py-1 text-xs">
+              {roleLabel(activeRole)}
+            </Badge>
           </div>
         </div>
+        {canSwitch && (
+          <Button className="w-full" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+            Trocar perfil
+          </Button>
+        )}
+        {canSwitch && choosing && (
+          <Modal title="Trocar perfil" onClose={() => setChoosing(false)}>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Perfis">
+              {profile.roles.map((role) => (
+                <li key={role}>
+                  <Button
+                    variant="secondary"
+                    className="w-full justify-between px-4 font-normal aria-pressed:bg-ink aria-pressed:text-background"
+                    aria-pressed={role === activeRole}
+                    onClick={() => {
+                      setActiveRole(role)
+                      setChoosing(false)
+                    }}
+                  >
+                    {roleLabel(role)}
+                    {role === activeRole && <CheckIcon aria-label="Perfil atual" />}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Modal>
+        )}
+        <Button variant="outline" onClick={() => void signOut()}>
+          Sair
+        </Button>
       </div>
-      {canSwitch && (
+    )
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <button
-          className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-3 text-left text-[15px] font-semibold"
-          aria-expanded={choosing}
-          onClick={() => setChoosing(!choosing)}
+          className="flex w-full items-center gap-2.5 rounded-xl p-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Conta"
         >
-          Trocar perfil
+          <Avatar name={profile.name} size="md" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{profile.name}</span>
+            <span className="block truncate text-[13px] text-muted-foreground">{roleLine}</span>
+          </span>
         </button>
-      )}
-      {canSwitch && choosing && (
-        <ul className="flex flex-col gap-1" aria-label="Perfis">
-          {profile.roles.map((role) => (
-            <li key={role}>
-              <button
-                className="min-h-11 w-full rounded-xl border-[1.5px] border-ink px-3 text-left text-[15px] aria-pressed:bg-ink aria-pressed:text-background"
-                aria-pressed={role === activeRole}
-                onClick={() => {
-                  setActiveRole(role)
-                  setChoosing(false)
-                }}
-              >
-                {roleLabel(role)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button className="min-h-11 rounded-xl px-3 text-left text-[15px] text-muted-foreground" onClick={() => void signOut()}>
-        Sair
-      </button>
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-72 overflow-hidden rounded-2xl border-[1.5px] border-ink bg-card p-0">
+        <DropdownMenuLabel className="border-b border-ink/20 px-3.5 pt-3 pb-2.5 font-normal">
+          <span className="block text-xs font-semibold tracking-widest text-muted-foreground uppercase">Perfil atual</span>
+          <span className="mt-1.5 block font-semibold">{roleLine}</span>
+        </DropdownMenuLabel>
+        {canSwitch && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="min-h-12 rounded-none bg-primary px-3.5 text-[15px] font-semibold focus:bg-primary/85 data-[state=open]:bg-primary/85">
+              Trocar perfil
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-56 rounded-2xl border-[1.5px] border-ink bg-card p-1">
+              {profile.roles.map((role) => (
+                <DropdownMenuItem key={role} className="min-h-11 text-[15px]" onSelect={() => setActiveRole(role)}>
+                  {roleLabel(role)}
+                  {role === activeRole && <CheckIcon className="ml-auto" aria-label="Perfil atual" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
+        <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" onSelect={() => void signOut()}>
+          Sair
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

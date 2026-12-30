@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Modal } from '../components/Modal'
 import { formatDate } from '../lib/money'
 import type { Invoice } from './invoicesGateway'
+import { Button } from '../components/ui/button'
 
 interface UndoPaymentModalProps {
   invoice: Invoice
@@ -33,17 +34,12 @@ export function UndoPaymentModal({ invoice, onConfirm, onClose }: UndoPaymentMod
         </p>
       )}
       <div className="form-actions mt-4 flex justify-end gap-3">
-        <button type="button" className="px-4 py-2 underline" onClick={onClose}>
+        <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar
-        </button>
-        <button
-          type="button"
-          disabled={saving}
-          className="rounded-lg border-[1.5px] border-ink bg-primary px-4 py-2 font-semibold disabled:opacity-50"
-          onClick={() => void confirm()}
-        >
+        </Button>
+        <Button type="button" disabled={saving} onClick={() => void confirm()}>
           {saving ? 'Desfazendo...' : 'Desfazer pagamento'}
-        </button>
+        </Button>
       </div>
     </Modal>
   )

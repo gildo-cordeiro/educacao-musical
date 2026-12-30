@@ -50,3 +50,10 @@ describe('enrollments', () => {
     expect(get).toHaveBeenCalledWith('/enrollments?studentId=7')
   })
 })
+
+describe('EnrollmentsGateway without the list in the response', () => {
+  it('reads an empty list instead of failing', async () => {
+    const api = { get: vi.fn().mockResolvedValue({}) } as unknown as ApiClient
+    expect(await new EnrollmentsGateway(api).list(1)).toEqual([])
+  })
+})

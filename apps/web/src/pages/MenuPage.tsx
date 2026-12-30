@@ -11,6 +11,9 @@ export function MenuPage() {
   return (
     <main className="flex flex-col gap-3.5 px-5 md:px-0">
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Menu</h1>
+      <section className="rounded-2xl border-[1.5px] border-ink bg-surface p-3.5 md:hidden">
+        <AccountPanel variant="card" />
+      </section>
       {profileError && (
         <p role="alert" className="text-danger">
           {profileError}
@@ -34,9 +37,6 @@ export function MenuPage() {
           </ul>
         </section>
       ))}
-      <section className="rounded-2xl border-[1.5px] border-ink bg-surface p-4 md:hidden">
-        <AccountPanel />
-      </section>
     </main>
   )
 }

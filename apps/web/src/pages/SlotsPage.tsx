@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { listBox, listItems, listRow } from '../lib/utils'
 import { Badge } from '../components/ui/badge'
 import { Checkbox } from '../components/ui/checkbox'
 import { Label } from '../components/ui/label'
@@ -49,7 +51,7 @@ export function SlotsPage() {
           {error}
         </p>
       )}
-      {!error && slots === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && slots === null && <ListSkeleton />}
       {slots && (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -77,7 +79,7 @@ export function SlotsPage() {
           {slots.length === 0 && <p className="text-muted-foreground">Nenhum horário cadastrado.</p>}
           {slots.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum horário com esse filtro.</p>}
           {visible.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
+            <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Horário e sala</span>
                 <span>Professor</span>
@@ -85,22 +87,25 @@ export function SlotsPage() {
                 <span>Alunos</span>
                 <span>Situação</span>
               </div>
-              <ul className="m-0 list-none p-0">
+              <ul className={listItems}>
                 {visible.map((slot) => {
                   const situation = SITUATION[situationOf(slot)]
                   return (
                     <li
                       key={slot.id}
-                      className="flex flex-col gap-1 border-t border-ink/15 px-4 py-3 first:border-t-0 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] md:items-center md:gap-4 md:px-6 md:first:border-t"
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] md:items-center md:gap-4 md:px-6 md:py-3 ${listRow}`}
                     >
                       <span>
                         <span className="block text-base font-semibold">{slotTitle(slot)}</span>
                         <span className="block text-sm text-muted-foreground">{slot.roomName}</span>
                       </span>
-                      <span>{slot.teacherName}</span>
-                      <span>{kindText(slot)}</span>
-                      <span className="text-muted-foreground">{studentsText(slot)}</span>
-                      <span>
+                      <span className="col-span-2 row-start-2 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base md:text-foreground">
+                        {slot.teacherName}
+                        <span className="md:hidden"> · {kindText(slot)}</span>
+                      </span>
+                      <span className="hidden md:inline">{kindText(slot)}</span>
+                      <span className="col-span-2 row-start-3 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base">{studentsText(slot)}</span>
+                      <span className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
                         <Badge variant={situation.variant}>{situation.label}</Badge>
                       </span>
                     </li>

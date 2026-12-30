@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { MonthNav } from '../components/MonthNav'
 import { useAuth } from '../auth/AuthProvider'
@@ -9,6 +10,9 @@ import { currentMonth, todayIso } from '../lib/months'
 import { InvoicesGateway, type Invoice, type PaymentMethod } from './invoicesGateway'
 import { PaymentModal } from './PaymentModal'
 import { UndoPaymentModal } from './UndoPaymentModal'
+import { Button } from '../components/ui/button'
+import { listBox, listItems, listRow } from '../lib/utils'
+import { Input } from '../components/ui/input'
 
 const METHOD_LABEL: Record<PaymentMethod, string> = { pix: 'Pix', cash: 'Dinheiro', card: 'Cartão' }
 
@@ -89,19 +93,11 @@ export function InvoicesPage() {
 
   function actions(invoice: Invoice) {
     return invoice.status === 'paid' ? (
-      <button
-        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-4 text-[15px]"
-        onClick={() => setUndoing(invoice)}
-      >
+      <Button variant="secondary" onClick={() => setUndoing(invoice)}>
         Desfazer pagamento
-      </button>
+      </Button>
     ) : (
-      <button
-        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-        onClick={() => setPaying(invoice)}
-      >
-        Dar baixa
-      </button>
+      <Button onClick={() => setPaying(invoice)}>Dar baixa</Button>
     )
   }
 
@@ -133,7 +129,7 @@ export function InvoicesPage() {
           {notice}
         </p>
       )}
-      {!error && !profileError && invoices === null && <p className="text-muted-foreground">Carregando...</p>}
+      {!error && !profileError && invoices === null && <ListSkeleton summary />}
       {invoices && (
         <>
           <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
@@ -145,33 +141,32 @@ export function InvoicesPage() {
             ))}
           </section>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex min-h-11 max-w-md flex-1 basis-60 items-center gap-2 rounded-xl border-[1.5px] border-ink bg-surface px-3.5">
-              <span className="sr-only">Buscar aluno</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar aluno"
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
-              />
-            </label>
+            <Input
+              type="search"
+              aria-label="Buscar aluno"
+              className="max-w-md flex-1 basis-60"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar aluno"
+            />
             <div className="flex flex-wrap gap-2" role="group" aria-label="Situação">
               {FILTERS.map((option) => (
-                <button
+                <Button
                   key={option.value}
+                  variant="secondary"
                   aria-pressed={filter === option.value}
-                  className="min-h-11 rounded-full border-[1.5px] border-ink bg-surface px-4 text-sm font-medium whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-background"
+                  className="rounded-full px-4 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-background"
                   onClick={() => setFilter(option.value)}
                 >
                   {option.label} ({counts[option.value]})
-                </button>
+                </Button>
               ))}
             </div>
           </div>
           {invoices.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade neste mês.</p>}
           {invoices.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade com esse filtro.</p>}
           {visible.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
+            <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno</span>
                 <span>Vence</span>
@@ -179,26 +174,26 @@ export function InvoicesPage() {
                 <span>Situação</span>
                 <span />
               </div>
-              <ul className="m-0 list-none p-0">
+              <ul className={listItems}>
                 {visible.map((invoice) => (
                   <li
                     key={invoice.id}
-                    className="flex flex-col gap-2 border-t border-ink/15 px-4 py-3 first:border-t-0 md:grid md:grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] md:items-center md:gap-4 md:px-6 md:first:border-t"
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 p-3.5 md:grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] md:items-center md:gap-4 md:px-6 md:py-3 ${listRow}`}
                   >
-                    <div>
+                    <div className="col-span-1 min-w-0">
                       <div className="text-base font-semibold">{invoice.studentName}</div>
-                      <div className="text-sm text-muted-foreground">{invoice.instrumentName}</div>
+                      <div className="text-[13px] text-muted-foreground md:text-sm">
+                        {invoice.instrumentName}
+                        <span className="md:hidden"> · vence {shortDate(invoice.dueDate)}</span>
+                      </div>
                     </div>
-                    <span>
-                      <span className="text-sm text-muted-foreground md:hidden">Vence </span>
-                      {shortDate(invoice.dueDate)}
-                    </span>
-                    <span className="font-medium">{formatMoney(invoice.amount)}</span>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="hidden md:inline">{shortDate(invoice.dueDate)}</span>
+                    <span className="col-start-2 row-start-1 text-right text-base font-semibold md:col-start-auto md:row-start-auto md:font-medium">{formatMoney(invoice.amount)}</span>
+                    <div className="col-start-1 row-start-3 flex flex-wrap items-center gap-1.5 md:col-start-auto md:row-start-auto">
                       <StatusPill status={invoice.status} />
                       {paidInfo(invoice) && <span className="text-[13px] text-muted-foreground">{paidInfo(invoice)}</span>}
                     </div>
-                    <div className="flex justify-end">{actions(invoice)}</div>
+                    <div className="col-start-2 row-start-3 flex justify-end md:col-start-auto md:row-start-auto">{actions(invoice)}</div>
                   </li>
                 ))}
               </ul>
