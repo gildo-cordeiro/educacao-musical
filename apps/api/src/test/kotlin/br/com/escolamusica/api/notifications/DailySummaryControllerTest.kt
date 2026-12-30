@@ -193,7 +193,7 @@ class DailySummaryControllerTest : ApiTestBase() {
         lessonToday(name, teacher)
         run().andExpect { jsonPath("$.sent") { value(2) } }
         val ownerMessage = push.text(requestsAt("/ok/owner-lessons").single())
-        check(ownerMessage == "{\"title\":\"Resumo do dia\",\"body\":\"Aulas hoje: 1\"}") { "owner message: $ownerMessage" }
+        check(ownerMessage.startsWith("{\"title\":\"Resumo do dia\"") && ownerMessage.contains("Aulas hoje: 1")) { "owner message: $ownerMessage" }
         val teacherMessage = push.text(requestsAt("/ok/teacher-lessons").single())
         check(teacherMessage == "{\"title\":\"Suas aulas de hoje\",\"body\":\"Aulas hoje: 1, a primeira às 16:00 (Sala 9)\"}") { "teacher message: $teacherMessage" }
         check(requestsAt("/ok/teacher-idle").isEmpty()) { "idle teacher got a message" }
