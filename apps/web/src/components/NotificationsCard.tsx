@@ -8,13 +8,13 @@ import { Button } from './ui/button'
 
 type State = 'checking' | 'hidden' | 'install' | 'off' | 'on' | 'denied'
 
-const CARD = 'flex flex-wrap items-center justify-between gap-4 rounded-2xl border-[1.5px] border-ink bg-surface p-4 md:px-5'
+const CARD = 'flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card md:px-5'
 
 function Heading({ icon, title, hint }: { icon: 'bell' | 'check'; title: string; hint?: string }) {
   const Icon = icon === 'bell' ? Bell : Check
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3.5">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-primary">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary">
         <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
       </span>
       <div className="min-w-0">
@@ -108,7 +108,7 @@ export function NotificationsCard({ teacher }: { teacher: boolean }) {
       )}
       {state === 'install' && (
         <div className="flex min-w-0 flex-1 items-start gap-3.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-primary">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary">
             <Bell size={22} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
