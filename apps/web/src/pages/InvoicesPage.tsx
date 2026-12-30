@@ -9,6 +9,8 @@ import { currentMonth, todayIso } from '../lib/months'
 import { InvoicesGateway, type Invoice, type PaymentMethod } from './invoicesGateway'
 import { PaymentModal } from './PaymentModal'
 import { UndoPaymentModal } from './UndoPaymentModal'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
 
 const METHOD_LABEL: Record<PaymentMethod, string> = { pix: 'Pix', cash: 'Dinheiro', card: 'Cartão' }
 
@@ -89,19 +91,11 @@ export function InvoicesPage() {
 
   function actions(invoice: Invoice) {
     return invoice.status === 'paid' ? (
-      <button
-        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-4 text-[15px]"
-        onClick={() => setUndoing(invoice)}
-      >
+      <Button variant="secondary" onClick={() => setUndoing(invoice)}>
         Desfazer pagamento
-      </button>
+      </Button>
     ) : (
-      <button
-        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-        onClick={() => setPaying(invoice)}
-      >
-        Dar baixa
-      </button>
+      <Button onClick={() => setPaying(invoice)}>Dar baixa</Button>
     )
   }
 
@@ -145,26 +139,25 @@ export function InvoicesPage() {
             ))}
           </section>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex min-h-11 max-w-md flex-1 basis-60 items-center gap-2 rounded-xl border-[1.5px] border-ink bg-surface px-3.5">
-              <span className="sr-only">Buscar aluno</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar aluno"
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
-              />
-            </label>
+            <Input
+              type="search"
+              aria-label="Buscar aluno"
+              className="max-w-md flex-1 basis-60"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar aluno"
+            />
             <div className="flex flex-wrap gap-2" role="group" aria-label="Situação">
               {FILTERS.map((option) => (
-                <button
+                <Button
                   key={option.value}
+                  variant="secondary"
                   aria-pressed={filter === option.value}
-                  className="min-h-11 rounded-full border-[1.5px] border-ink bg-surface px-4 text-sm font-medium whitespace-nowrap aria-pressed:bg-ink aria-pressed:text-background"
+                  className="rounded-full px-4 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-background"
                   onClick={() => setFilter(option.value)}
                 >
                   {option.label} ({counts[option.value]})
-                </button>
+                </Button>
               ))}
             </div>
           </div>

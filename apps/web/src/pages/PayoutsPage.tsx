@@ -1,3 +1,4 @@
+import { stackedField } from '@/lib/utils'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -7,6 +8,10 @@ import { MonthNav } from '../components/MonthNav'
 import { formatDate, formatMoney } from '../lib/money'
 import { currentMonth, todayIso } from '../lib/months'
 import { groupByTeacher, PayoutsGateway, totalsOf, type Payout } from './payoutsGateway'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
 
 function failureText(failure: unknown, fallback: string): string {
   return failure instanceof ApiError ? failure.message : fallback
@@ -119,14 +124,15 @@ export function PayoutsPage() {
                   {group.teacherPixKey ? (
                     <>
                       Pix: {group.teacherPixKey}
-                      <button
+                      <Button
+                        variant="secondary"
+                        size="icon-sm"
                         aria-label="Copiar chave Pix"
                         title="Copiar chave Pix"
-                        className="inline-flex size-8 items-center justify-center rounded-xl border-[1.5px] border-ink bg-surface text-ink"
                         onClick={() => void copyPix(group.teacherPixKey ?? '')}
                       >
                         <Icon name="copy" />
-                      </button>
+                      </Button>
                     </>
                   ) : (
                     'Sem chave Pix cadastrada'
@@ -137,12 +143,7 @@ export function PayoutsPage() {
                 </div>
               </div>
               {pendingIds.length > 0 && (
-                <button
-                  className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-                  onClick={() => startMarking(pendingIds)}
-                >
-                  Pagar tudo · {formatMoney(sums.pending)}
-                </button>
+                <Button onClick={() => startMarking(pendingIds)}>Pagar tudo · {formatMoney(sums.pending)}</Button>
               )}
             </div>
             <ul className="m-0 list-none p-0">
@@ -157,32 +158,24 @@ export function PayoutsPage() {
                   </div>
                   <span className="font-medium">{formatMoney(payout.amount)}</span>
                   <div>
-                    <span
-                      className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
-                        payout.status === 'paid' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger-ink'
-                      }`}
-                    >
+                    <Badge variant={payout.status === 'paid' ? 'success' : 'danger'}>
                       {payout.status === 'paid' ? 'Pago' : 'A pagar'}
-                    </span>
+                    </Badge>
                     {payout.paidOn && <span className="ml-1.5 text-[13px] text-muted-foreground">{formatDate(payout.paidOn).slice(0, 5)}</span>}
                   </div>
                   <div className="flex md:justify-end">
                     {payout.status === 'pending' ? (
-                      <button
-                        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-                        onClick={() => startMarking([payout.id])}
-                      >
-                        Marcar como pago
-                      </button>
+                      <Button onClick={() => startMarking([payout.id])}>Marcar como pago</Button>
                     ) : (
-                      <button
+                      <Button
+                        variant="secondary"
+                        size="icon"
                         aria-label="Desfazer pagamento"
                         title="Desfazer pagamento"
-                        className="inline-flex size-11 items-center justify-center rounded-xl border-[1.5px] border-ink bg-surface"
                         onClick={() => void undo(payout)}
                       >
                         <Icon name="undo" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </li>
@@ -194,32 +187,27 @@ export function PayoutsPage() {
       {marking && (
         <Modal title="Marcar repasses como pagos" subtitle={`${toMark.length} selecionado${toMark.length > 1 ? 's' : ''}`} onClose={() => setMarking(false)}>
           <form onSubmit={markPaid} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1">
+            <Label className={stackedField}>
               Data do pagamento
-              <input
+              <Input
                 type="date"
-                className="rounded-lg border-[1.5px] border-ink bg-surface p-3"
                 value={paidOn}
                 max={todayIso()}
                 onChange={(event) => setPaidOn(event.target.value)}
               />
-            </label>
+            </Label>
             {modalError && (
               <p role="alert" className="text-danger">
                 {modalError}
               </p>
             )}
             <div className="form-actions flex justify-end gap-3">
-              <button type="button" className="px-4 py-2 underline" onClick={() => setMarking(false)}>
+              <Button type="button" variant="ghost" onClick={() => setMarking(false)}>
                 Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={!paidOn}
-                className="rounded-lg border-[1.5px] border-ink bg-primary px-4 py-2 font-semibold disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={!paidOn}>
                 Salvar
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

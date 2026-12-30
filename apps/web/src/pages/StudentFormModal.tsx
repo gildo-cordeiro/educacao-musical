@@ -1,15 +1,19 @@
+import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent } from 'react'
 import { Modal } from '../components/Modal'
 import { formatCpf, formatPhone } from '../lib/formatters'
 import type { SaveStudent, Student } from './studentsGateway'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Switch } from '../components/ui/switch'
+import { Textarea } from '../components/ui/textarea'
 
 interface StudentFormModalProps {
   student: Student | null
   onSubmit: (student: SaveStudent) => Promise<string | null>
   onClose: () => void
 }
-
-const FIELD = 'min-h-11 rounded-xl border-[1.5px] border-ink bg-surface px-3 text-[15px]'
 
 function orNull(text: string): string | null {
   const trimmed = text.trim()
@@ -59,87 +63,79 @@ export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModa
   return (
     <Modal title={student ? 'Editar aluno' : 'Novo aluno'} onClose={onClose}>
       <form onSubmit={submit} className="form-actions-host flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
+        <Label className={stackedField}>
           Nome completo *
-          <input className={FIELD} value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
+          <Input value={name} onChange={(event) => setName(event.target.value)} />
+        </Label>
+        <Label className={stackedField}>
           Data de nascimento
-          <input type="date" className={FIELD} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
+          <Input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+        </Label>
+        <Label className={stackedField}>
           Telefone / WhatsApp
-          <input
+          <Input
             inputMode="tel"
-            className={FIELD}
             value={phone}
             placeholder="(85) 90000-0000"
             onChange={(event) => setPhone(formatPhone(event.target.value))}
           />
-        </label>
-        <label className="flex flex-col gap-1">
+        </Label>
+        <Label className={stackedField}>
           Instagram
-          <input className={FIELD} value={instagram} placeholder="@usuario" onChange={(event) => setInstagram(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
+          <Input value={instagram} placeholder="@usuario" onChange={(event) => setInstagram(event.target.value)} />
+        </Label>
+        <Label className={stackedField}>
           Necessidades específicas
-          <textarea
-            className="min-h-20 rounded-xl border-[1.5px] border-ink bg-surface p-3 text-[15px]"
+          <Textarea
             value={specialNeeds}
             onChange={(event) => setSpecialNeeds(event.target.value)}
           />
           <span className="text-[13px] text-muted-foreground">Visível só para o administrador e o professor do aluno</span>
-        </label>
+        </Label>
         <fieldset className="flex flex-col gap-3 rounded-xl border-[1.5px] border-ink p-3">
           <legend className="px-1 text-sm font-semibold">Responsável (obrigatório para menor de idade)</legend>
-          <label className="flex flex-col gap-1">
+          <Label className={stackedField}>
             Nome do responsável
-            <input className={FIELD} value={guardianName} onChange={(event) => setGuardianName(event.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1">
+            <Input value={guardianName} onChange={(event) => setGuardianName(event.target.value)} />
+          </Label>
+          <Label className={stackedField}>
             Telefone do responsável
-            <input
+            <Input
               inputMode="tel"
-              className={FIELD}
               value={guardianPhone}
               placeholder="(85) 90000-0000"
               onChange={(event) => setGuardianPhone(formatPhone(event.target.value))}
             />
-          </label>
-          <label className="flex flex-col gap-1">
+          </Label>
+          <Label className={stackedField}>
             CPF do responsável
-            <input
+            <Input
               inputMode="numeric"
-              className={FIELD}
               value={guardianCpf}
               placeholder="000.000.000-00"
               onChange={(event) => setGuardianCpf(formatCpf(event.target.value))}
             />
-          </label>
+          </Label>
         </fieldset>
-        <label className="flex items-center justify-between gap-3">
+        <Label className="flex-row items-center justify-between gap-3 font-normal">
           <span>
             Aluno ativo
             <span className="block text-[13px] text-muted-foreground">Desative quando o aluno sair da escola</span>
           </span>
-          <input type="checkbox" className="size-6 accent-ink" checked={active} onChange={(event) => setActive(event.target.checked)} />
-        </label>
+          <Switch checked={active} onCheckedChange={setActive} />
+        </Label>
         {error && (
           <p role="alert" className="text-danger">
             {error}
           </p>
         )}
         <div className="form-actions flex justify-end gap-3">
-          <button type="button" className="min-h-11 px-4 underline" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 font-semibold disabled:opacity-50"
-          >
+          </Button>
+          <Button type="submit" disabled={saving}>
             Salvar
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

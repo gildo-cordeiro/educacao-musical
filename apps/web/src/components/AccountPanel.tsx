@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../nav/navigation'
+import { Button } from './ui/button'
 
 export function AccountPanel() {
   const { profile, activeRole, setActiveRole, signOut } = useAuth()
@@ -26,20 +27,17 @@ export function AccountPanel() {
         </div>
       </div>
       {canSwitch && (
-        <button
-          className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-3 text-left text-[15px] font-semibold"
-          aria-expanded={choosing}
-          onClick={() => setChoosing(!choosing)}
-        >
+        <Button className="justify-start px-3" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
           Trocar perfil
-        </button>
+        </Button>
       )}
       {canSwitch && choosing && (
         <ul className="flex flex-col gap-1" aria-label="Perfis">
           {profile.roles.map((role) => (
             <li key={role}>
-              <button
-                className="min-h-11 w-full rounded-xl border-[1.5px] border-ink px-3 text-left text-[15px] aria-pressed:bg-ink aria-pressed:text-background"
+              <Button
+                variant="secondary"
+                className="w-full justify-start px-3 font-normal aria-pressed:bg-ink aria-pressed:text-background"
                 aria-pressed={role === activeRole}
                 onClick={() => {
                   setActiveRole(role)
@@ -47,14 +45,14 @@ export function AccountPanel() {
                 }}
               >
                 {roleLabel(role)}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-      <button className="min-h-11 rounded-xl px-3 text-left text-[15px] text-muted-foreground" onClick={() => void signOut()}>
+      <Button variant="ghost" className="justify-start px-3 font-normal text-muted-foreground no-underline" onClick={() => void signOut()}>
         Sair
-      </button>
+      </Button>
     </div>
   )
 }

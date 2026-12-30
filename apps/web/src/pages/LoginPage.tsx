@@ -1,8 +1,12 @@
+import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from '../components/Logo'
 import { loginEmail } from '../lib/phone'
+import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
 
 export function LoginPage() {
   const { session, signIn } = useAuth()
@@ -32,37 +36,31 @@ export function LoginPage() {
         <span className="sr-only">Notare</span>
       </h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
+        <Label className={stackedField}>
           E-mail ou telefone
-          <input
-            className="rounded-xl border-[1.5px] border-ink bg-surface p-3"
+          <Input
             value={login}
             onChange={(event) => setLogin(event.target.value)}
             autoComplete="username"
           />
-        </label>
-        <label className="flex flex-col gap-1">
+        </Label>
+        <Label className={stackedField}>
           Senha
-          <input
-            className="rounded-xl border-[1.5px] border-ink bg-surface p-3"
+          <Input
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
           />
-        </label>
+        </Label>
         {error && (
           <p role="alert" className="text-danger">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={loading || !login || !password}
-          className="rounded-xl border-[1.5px] border-ink bg-primary p-3 font-semibold text-ink disabled:opacity-50"
-        >
+        <Button type="submit" disabled={loading || !login || !password}>
           {loading ? 'Entrando...' : 'Entrar'}
-        </button>
+        </Button>
       </form>
     </main>
   )

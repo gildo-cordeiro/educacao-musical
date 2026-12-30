@@ -5,6 +5,10 @@ import { useAuth } from '../auth/AuthProvider'
 import { formatPhone } from '../lib/formatters'
 import { StudentFormModal } from './StudentFormModal'
 import { filterStudents, StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
+import { Button } from '../components/ui/button'
+import { Checkbox } from '../components/ui/checkbox'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
 
 export function StudentsPage() {
   const { api, profile, activeRole } = useAuth()
@@ -47,12 +51,7 @@ export function StudentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Alunos</h1>
         {isOwner && (
-          <button
-            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
-            onClick={() => setCreating(true)}
-          >
-            Novo aluno
-          </button>
+          <Button onClick={() => setCreating(true)}>Novo aluno</Button>
         )}
       </div>
       {error && (
@@ -64,25 +63,18 @@ export function StudentsPage() {
       {students && (
         <>
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex min-h-11 max-w-md flex-1 basis-60 items-center rounded-xl border-[1.5px] border-ink bg-surface px-3.5">
-              <span className="sr-only">Buscar aluno</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar aluno"
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
-              />
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-[15px]">
-              <input
-                type="checkbox"
-                className="size-5 accent-ink"
-                checked={showInactive}
-                onChange={(event) => setShowInactive(event.target.checked)}
-              />
+            <Input
+              type="search"
+              aria-label="Buscar aluno"
+              className="max-w-md flex-1 basis-60"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar aluno"
+            />
+            <Label className="min-h-11 flex-row items-center gap-2 text-[15px] font-normal">
+              <Checkbox checked={showInactive} onCheckedChange={(checked) => setShowInactive(checked === true)} />
               Mostrar inativos
-            </label>
+            </Label>
           </div>
           {students.length === 0 && <p className="text-muted-foreground">Nenhum aluno cadastrado.</p>}
           {students.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum aluno encontrado.</p>}
