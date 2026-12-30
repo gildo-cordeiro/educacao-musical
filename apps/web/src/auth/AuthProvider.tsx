@@ -23,6 +23,7 @@ interface AuthState {
   activeRole: string | null
   setActiveRole: (role: string) => void
   api: ApiClient
+  renameSelf: (name: string) => Promise<string | null>
   needsPassword: boolean
   signIn: (email: string, password: string) => Promise<string | null>
   requestPasswordReset: (email: string) => Promise<string | null>
@@ -143,6 +144,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setActiveRoleState(role)
       },
       api,
+      renameSelf: async (name) => {
+        try {
+          const saved = await api.put<Profile>('/profile/name', { name })
+          if (session) storeProfile(PROFILE_CACHE_KEY, session.user.id, saved)
+          setProfile(saved)
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível salvar o nome. Verifique a internet.'
+        }
+      },
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? 'E-mail, telefone ou senha incorretos.' : null
