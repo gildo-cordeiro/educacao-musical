@@ -11,7 +11,6 @@ interface EmptyStateProps {
 export function EmptyState({ icon: IconComponent, title, hint, action }: EmptyStateProps) {
   return (
     <section
-      role="status"
       className="flex flex-col items-center gap-1.5 rounded-[20px] border-[1.5px] border-dashed border-ink bg-surface px-6 py-12 text-center md:py-14"
     >
       <span className="mb-2 flex size-16 items-center justify-center rounded-full border-[1.5px] border-ink bg-primary">

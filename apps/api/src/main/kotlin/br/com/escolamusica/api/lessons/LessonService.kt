@@ -20,16 +20,20 @@ class LessonService(
     private val clock: Clock,
     private val json: ObjectMapper,
 ) {
-    fun generate(token: UserToken, date: LocalDate): Int {
+    fun generate(token: UserToken, date: LocalDate): Int = generatePeriod(token, date, date)
+
+    private fun generatePeriod(token: UserToken, from: LocalDate, to: LocalDate): Int {
         val schoolId = db.asUser(token) { it.caller.schoolId }
         return service.run { sql ->
-            val created = repository.insertMissing(sql, schoolId, date)
-            if (!date.isBefore(LocalDate.now(clock))) {
-                repository.deleteUnmarkedAttendanceOfLeavers(sql, schoolId, date)
-                repository.deleteUntouchedWithoutStudents(sql, schoolId, date)
+            generable(from, to).sumOf { date ->
+                val created = repository.insertMissing(sql, schoolId, date)
+                if (!date.isBefore(LocalDate.now(clock))) {
+                    repository.deleteUnmarkedAttendanceOfLeavers(sql, schoolId, date)
+                    repository.deleteUntouchedWithoutStudents(sql, schoolId, date)
+                }
+                repository.insertMissingAttendance(sql, schoolId, date)
+                created
             }
-            repository.insertMissingAttendance(sql, schoolId, date)
-            created
         }
     }
 
@@ -37,7 +41,7 @@ class LessonService(
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_PERIOD_DAYS) {
             throw BadRequestException("Escolha um período de até $MAX_PERIOD_DAYS dias.")
         }
-        generable(from, to).forEach { generate(token, it) }
+        generatePeriod(token, from, to)
         return db.asUser(token) { sql ->
             val schoolId = sql.caller.schoolId
             val lessons = repository.listInPeriod(sql, schoolId, from, to)
@@ -59,7 +63,7 @@ class LessonService(
     fun setCancelled(token: UserToken, id: Long, cancelled: Boolean): Long = db.asUser(token) { sql ->
         sql.caller.requireOwner()
         requireVisible(sql, id)
-        repository.setStatus(sql, id, if (cancelled) "cancelled" else "scheduled")
+        if (cancelled) repository.cancel(sql, id) else repository.restore(sql, id)
         id
     }
 

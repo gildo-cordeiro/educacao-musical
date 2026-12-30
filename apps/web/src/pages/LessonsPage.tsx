@@ -1,5 +1,5 @@
 import { CalendarDays, CalendarOff } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Icon } from '../components/Icon'
@@ -63,14 +63,18 @@ export function LessonsPage() {
   const from = days[0] ?? date
   const to = days[days.length - 1] ?? date
 
+  const latest = useRef(0)
+
   const load = useCallback(async () => {
+    const request = ++latest.current
     setError(null)
     try {
       const [period, roomList] = await Promise.all([gateway.list(from, to), catalog.rooms()])
+      if (request !== latest.current) return
       setData(period)
       setRooms(roomList)
     } catch (failure) {
-      setError(failureText(failure, 'Não foi possível carregar as aulas.'))
+      if (request === latest.current) setError(failureText(failure, 'Não foi possível carregar as aulas.'))
     }
   }, [gateway, catalog, from, to])
 
@@ -205,9 +209,12 @@ export function LessonsPage() {
         </div>
       )}
       {error && (
-        <p role="alert" className="text-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">
           {error}
-        </p>
+          <Button variant="secondary" onClick={() => void load()}>
+            Tentar de novo
+          </Button>
+        </div>
       )}
       {!error && data === null && <ListSkeleton />}
       {data && view === 'day' && (
@@ -248,7 +255,7 @@ export function LessonsPage() {
       )}
       {dialog?.kind === 'record' && current && (
         <LessonRecordModal
-          key={`${current.id}-${current.attendance.map((row) => `${row.status}${row.makeup?.lessonId ?? ''}`).join()}-${current.status}`}
+          key={current.id}
           lesson={current}
           holiday={holidays.get(current.date)}
           today={today}

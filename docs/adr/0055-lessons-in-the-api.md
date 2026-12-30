@@ -13,6 +13,7 @@ The site needs the day's lessons, the lesson record, make-ups and holidays (issu
 - Writes call the database functions that already hold the rules (`save_lesson_record`, `schedule_makeup`, `unschedule_makeup`) and the triggers that block attendance before the day, on cancelled lessons and on holidays. Their messages come out as 422 through the error handler. Moving those rules into Kotlin is left to the last step of ADR 0033.
 - The service checks the role where the database does not: cancelling a lesson and marking holidays are owner only; a lesson the caller cannot see is 404.
 - The period is at most 31 days, which covers the week grid and the day list.
+- Restoring a cancelled lesson brings back `held` when every student already has an attendance mark, otherwise `scheduled`, so cancelling never loses the register.
 
 ## Consequences
 

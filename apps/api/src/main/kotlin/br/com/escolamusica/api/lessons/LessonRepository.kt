@@ -179,9 +179,24 @@ class LessonRepository {
             .singleRow()
     }
 
-    fun setStatus(sql: UserSql, lessonId: Long, status: String) {
-        sql.sql("update lessons set status = cast(:status as lesson_status) where id = :id")
-            .param("status", status)
+    fun cancel(sql: UserSql, lessonId: Long) {
+        sql.sql("update lessons set status = 'cancelled' where id = :id")
+            .param("id", lessonId)
+            .update()
+    }
+
+    fun restore(sql: UserSql, lessonId: Long) {
+        sql.sql(
+            """
+            update lessons l
+               set status = cast(case
+                 when exists (select 1 from attendance a where a.lesson_id = l.id)
+                  and not exists (select 1 from attendance a where a.lesson_id = l.id and a.status is null) then 'held'
+                 else 'scheduled'
+               end as lesson_status)
+             where l.id = :id
+            """,
+        )
             .param("id", lessonId)
             .update()
     }
