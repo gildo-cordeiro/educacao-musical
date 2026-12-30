@@ -27,8 +27,8 @@ export class InvoicesGateway {
     return this.api.post(`/invoices/generate?month=${month}`)
   }
 
-  recordPayment(id: number, paidOn: string, method: PaymentMethod): Promise<void> {
-    return this.api.post(`/invoices/${id}/payment`, { paidOn, method })
+  recordPayment(id: number, paidOn: string, method: PaymentMethod, cardFee: number | null): Promise<void> {
+    return this.api.post(`/invoices/${id}/payment`, { paidOn, method, ...(cardFee === null ? {} : { cardFee }) })
   }
 
   undoPayment(id: number): Promise<{ payoutKept: boolean }> {
