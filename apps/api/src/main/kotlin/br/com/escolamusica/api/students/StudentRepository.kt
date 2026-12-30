@@ -77,7 +77,7 @@ class StudentRepository {
             returning id
             """,
         )
-            .params(student, guardianId)
+            .bindStudent(student, guardianId)
             .query(Long::class.java)
             .single()
 
@@ -89,7 +89,7 @@ class StudentRepository {
              where id = :id and school_id = :school
             """,
         )
-            .params(student, guardianId)
+            .bindStudent(student, guardianId)
             .param("id", id)
             .param("school", schoolId)
             .update()
@@ -102,7 +102,7 @@ class StudentRepository {
             .update()
     }
 
-    private fun org.springframework.jdbc.core.simple.JdbcClient.StatementSpec.params(student: SaveStudent, guardianId: Long?) =
+    private fun org.springframework.jdbc.core.simple.JdbcClient.StatementSpec.bindStudent(student: SaveStudent, guardianId: Long?) =
         param("name", student.name)
             .param("birth", student.birthDate)
             .param("phone", student.phone)
