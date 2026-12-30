@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
+import { Logo } from '../components/Logo'
 import { useAuth } from '../auth/AuthProvider'
 import { formatDate, formatMoney } from '../lib/money'
 import { InvoicesGateway, type Invoice } from './invoicesGateway'
@@ -51,12 +52,13 @@ export function InvoicesPage() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gold">Mensalidades</h1>
+        <Logo size={32} />
         <button className="text-muted underline" onClick={() => void signOut()}>
           Sair
         </button>
       </header>
-      <nav className="flex items-center justify-between rounded-lg bg-surface p-2" aria-label="Mês">
+      <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Mensalidades</h1>
+      <nav className="flex items-center justify-between rounded-xl border-[1.5px] border-ink bg-surface p-2" aria-label="Mês">
         <button aria-label="Mês anterior" className="px-3 py-1" onClick={() => setMonth(shiftMonth(month, -1))}>
           ‹
         </button>
@@ -74,7 +76,7 @@ export function InvoicesPage() {
       {invoices?.length === 0 && <p className="text-muted">Nenhuma mensalidade neste mês.</p>}
       <ul className="flex flex-col gap-2">
         {invoices?.map((invoice) => (
-          <li key={invoice.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <li key={invoice.id} className="rounded-2xl border-[1.5px] border-ink bg-surface p-4">
             <div className="flex justify-between gap-2">
               <strong>{invoice.studentName}</strong>
               <span>{formatMoney(invoice.amount)}</span>
