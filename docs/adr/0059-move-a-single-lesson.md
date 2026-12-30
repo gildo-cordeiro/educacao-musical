@@ -1,4 +1,4 @@
-# 0058. Moving a single lesson
+# 0059. Moving a single lesson
 
 - Status: Accepted
 - Date: 2026-12-30
