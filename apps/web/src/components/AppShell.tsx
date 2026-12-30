@@ -1,20 +1,20 @@
 import { CalendarDays, Ellipsis } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { NAV_ICONS } from '../nav/icons'
-import { visibleGroups } from '../nav/navigation'
+import { canOpen, firstRoute, visibleGroups } from '../nav/navigation'
 import { AccountPanel } from './AccountPanel'
 import { Logo, LogoCompact } from './Logo'
 
 const SIDE_LINK =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:hover:bg-primary'
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-[background-color,translate] hover:translate-x-0.5 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:hover:bg-primary'
 const TAB_LINK = 'group flex min-h-15 min-w-0 flex-1 px-0.5 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium aria-[current=page]:font-semibold'
-const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border-[1.5px] border-transparent group-aria-[current=page]:border-ink group-aria-[current=page]:bg-primary'
+const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border border-transparent group-aria-[current=page]:bg-primary'
 
 const TAB_ORDER = ['/mensalidades', '/alunos', '/aulas', '/horarios']
 
 export function AppShell() {
-  const { activeRole, profile } = useAuth()
+  const { activeRole, profile, profileError } = useAuth()
   const { pathname } = useLocation()
   const groups = visibleGroups(activeRole)
   const tabs = groups
@@ -22,6 +22,8 @@ export function AppShell() {
     .filter((item) => TAB_ORDER.includes(item.to))
     .sort((a, b) => TAB_ORDER.indexOf(a.to) - TAB_ORDER.indexOf(b.to))
   const moreActive = !tabs.some((item) => pathname.startsWith(item.to))
+
+  if (activeRole && !canOpen(activeRole, pathname)) return <Navigate to={firstRoute(activeRole)} replace />
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -58,11 +60,15 @@ export function AppShell() {
         )}
       </header>
       <div className="flex-1 pt-5 pb-20 md:px-12 md:py-9 md:pb-9">
-        <Outlet />
+        {(activeRole || profileError) && (
+          <div key={`${activeRole}:${pathname}`} className="page-enter">
+            <Outlet />
+          </div>
+        )}
       </div>
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 flex border-t-[1.5px] border-ink bg-surface pb-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 flex border-t border-line bg-surface pb-2 md:hidden"
       >
         {tabs.map((item) => {
           const Icon = NAV_ICONS[item.to] ?? CalendarDays

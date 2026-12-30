@@ -52,6 +52,14 @@ export function firstRoute(role: string | null, groups: NavGroup[] = GROUPS): st
   return visibleGroups(role, groups)[0]?.items[0]?.to ?? '/menu'
 }
 
+export function canOpen(role: string | null, pathname: string, groups: NavGroup[] = GROUPS): boolean {
+  if (!role) return false
+  if (pathname === '/menu' || pathname.startsWith('/menu/')) return true
+  return groups
+    .flatMap((group) => group.items)
+    .some((item) => (pathname === item.to || pathname.startsWith(`${item.to}/`)) && item.roles.includes(role))
+}
+
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Administrador',
   teacher: 'Professor',

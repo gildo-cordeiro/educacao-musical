@@ -111,12 +111,13 @@ The code has no comments (see `CLAUDE.md`); the reasons behind its less obvious 
 
 **Database as the user (`shared/database/`)**
 - It works the way Supabase's REST API does, so RLS and the SQL functions apply exactly as they do for the app (step 1 of the migration in ADR 0033).
-- `set local` and `set_config(..., true)` end with the transaction, so nothing is left on the connection for the next request.
+- `set_config(..., true)` (the `is_local` flag) ends with the transaction, so nothing is left on the connection for the next request.
 - `asUser` refuses to run inside an outer transaction because the role and claims would then last until that outer transaction ends.
-- `SET ROLE` doesn't apply the role's own settings, so the 8-second `statement_timeout` Supabase gives `authenticated` is set by hand.
+- `set_config('role', ...)`, like `SET ROLE`, doesn't apply the role's own settings, so the 8-second `statement_timeout` Supabase gives `authenticated` is set by hand.
+- The role, the timeout and the claims go in one `select set_config(...)` statement: the database is far from the API, so every statement is a round trip (ADR 0056).
 - Both `request.jwt.claims` and `request.jwt.claim.sub` are set: Supabase's `auth.uid()` reads the first, the local test stub (`supabase/tests/auth_stub.sql`) the second.
 - `UserSql` has an `internal` constructor and is created only by `asUser`, so a repository, which asks for one, can't run with the injected `JdbcClient`, which is `postgres` and skips RLS.
-- `sql.caller` is read lazily inside the transaction: endpoints that don't check the role pay nothing, and those that do pay two small queries in the transaction they already have.
+- `sql.caller` is read lazily inside the transaction: endpoints that don't check the role pay nothing, and those that do pay one small query in the transaction they already have.
 - `request.headers` gets `{"x-role": ...}` like Supabase's REST API sets it from the request, so `active_role()` gives the same answer to the API and to the app's direct calls (ADR 0042). The role is one of the enum's values or null (the resolver refuses anything else), so it never carries arbitrary text into SQL.
 - The `@Suppress("UNCHECKED_CAST")` is there because `TransactionTemplate.execute` is typed as nullable for Java callers; it returns whatever the work returns.
 

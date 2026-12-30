@@ -13,6 +13,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 - Login with e-mail or a teacher's phone (Supabase Auth, same rule as the app); the token stays in memory in the Supabase client and goes to our API as a bearer, with `X-Role` from `GET /profile`.
 - Invoices of the month (`GET /invoices?month=`), read only for now.
+- `src/api/apiClient.ts` keeps reads for 30 seconds per role and path and clears them on any write, profile switch, sign-out or change of login. The last profile is kept in `localStorage` per login (ADR 0056). Switching profile remounts the screen, and a path the new profile can't open (`canOpen`) goes to its first screen.
 - `src/api/apiClient.ts` shows the `message` of a 4xx as is and its own text for 401, 403, 5xx and network failures (ADR 0037).
 
 ## Rules

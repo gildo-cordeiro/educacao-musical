@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstRoute, roleLabel, visibleGroups } from './navigation'
+import { canOpen, firstRoute, roleLabel, visibleGroups } from './navigation'
 
 describe('navigation', () => {
   it('shows the finance and school groups to the owner only', () => {
@@ -17,5 +17,17 @@ describe('navigation', () => {
   it('names the roles in Portuguese', () => {
     expect(roleLabel('owner')).toBe('Administrador')
     expect(roleLabel('teacher')).toBe('Professor')
+  })
+
+  it('lets the teacher open only the screens of the teacher', () => {
+    expect(canOpen('teacher', '/alunos')).toBe(true)
+    expect(canOpen('teacher', '/alunos/12')).toBe(true)
+    expect(canOpen('teacher', '/mensalidades')).toBe(false)
+    expect(canOpen('teacher', '/repasses')).toBe(false)
+    expect(canOpen('teacher', '/escola')).toBe(false)
+    expect(canOpen('teacher', '/professores')).toBe(false)
+    expect(canOpen('teacher', '/menu')).toBe(true)
+    expect(canOpen('owner', '/mensalidades')).toBe(true)
+    expect(canOpen(null, '/alunos')).toBe(false)
   })
 })

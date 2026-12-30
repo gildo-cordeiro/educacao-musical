@@ -4,17 +4,17 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border-[1.5px] border-transparent text-[15px] font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-transparent active:scale-[.97] text-[15px] font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "border-ink bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground shadow-card hover:bg-primary/90 hover:shadow-md",
         destructive:
-          "border-ink bg-destructive text-white hover:bg-destructive/90",
+          "bg-destructive text-white shadow-card hover:bg-destructive/90",
         outline:
-          "border-ink bg-card hover:bg-accent hover:text-accent-foreground",
+          "border-line-strong bg-card shadow-card hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "border-ink bg-secondary text-secondary-foreground hover:bg-accent",
+          "border-line-strong bg-secondary text-secondary-foreground shadow-card hover:bg-accent",
         ghost:
           "underline hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",

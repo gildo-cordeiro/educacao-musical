@@ -75,7 +75,7 @@ export function InstrumentFormModal({ instrument, onSubmit, onClose }: Instrumen
       </Label>
       <fieldset className="m-0 border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-medium">Qual preço do plano usar</legend>
-        <div className="flex overflow-hidden rounded-xl border-[1.5px] border-ink">
+        <div className="flex overflow-hidden rounded-xl border border-line shadow-card">
           {(
             [
               ['standard', 'Preço padrão'],

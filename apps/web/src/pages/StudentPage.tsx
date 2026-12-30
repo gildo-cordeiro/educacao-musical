@@ -114,25 +114,25 @@ export function StudentPage() {
               <Button onClick={() => setEditing(true)}>Editar aluno</Button>
             )}
           </div>
-          <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+          <section className="flex flex-col gap-3 rounded-2xl border border-line shadow-card bg-surface p-5">
             <h2 className="m-0 font-display text-xl font-medium">Contato</h2>
             <Field label="Telefone do aluno" value={student.phone ? formatPhone(student.phone) : null} />
             <Field label="Instagram" value={student.instagram} />
           </section>
           {student.guardian && (
-            <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+            <section className="flex flex-col gap-3 rounded-2xl border border-line shadow-card bg-surface p-5">
               <h2 className="m-0 font-display text-xl font-medium">Responsável</h2>
               <Field label="Nome" value={student.guardian.name} />
               <Field label="Telefone do responsável" value={student.guardian.phone ? formatPhone(student.guardian.phone) : null} />
               {isOwner && <Field label="CPF" value={student.guardian.cpf ? formatCpf(student.guardian.cpf) : null} />}
             </section>
           )}
-          <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+          <section className="flex flex-col gap-2 rounded-2xl border border-line shadow-card bg-surface p-5">
             <h2 className="m-0 font-display text-xl font-medium">Necessidades específicas</h2>
             <p className="m-0">{student.specialNeeds || '—'}</p>
             <p className="m-0 text-[13px] text-muted-foreground">Visível só para o administrador e os professores do aluno</p>
           </section>
-          <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+          <section className="flex flex-col gap-3 rounded-2xl border border-line shadow-card bg-surface p-5">
             <h2 className="m-0 font-display text-xl font-medium">Matrículas</h2>
             {enrollments.length === 0 && <p className="m-0 text-muted-foreground">Nenhuma matrícula.</p>}
             {enrollments.map((enrollment) => (

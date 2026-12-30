@@ -94,8 +94,8 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-72 overflow-hidden rounded-2xl border-[1.5px] border-ink bg-card p-0">
-        <DropdownMenuLabel className="border-b border-ink/20 px-3.5 pt-3 pb-2.5 font-normal">
+      <DropdownMenuContent side="top" align="start" className="w-72 overflow-hidden rounded-2xl border border-line shadow-card bg-card p-0">
+        <DropdownMenuLabel className="border-b border-line px-3.5 pt-3 pb-2.5 font-normal">
           <span className="block text-xs font-semibold tracking-widest text-muted-foreground uppercase">Perfil atual</span>
           <span className="mt-1.5 block font-semibold">{roleLine}</span>
         </DropdownMenuLabel>
@@ -104,7 +104,7 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
             <DropdownMenuSubTrigger className="min-h-12 rounded-none bg-primary px-3.5 text-[15px] font-semibold focus:bg-primary/85 data-[state=open]:bg-primary/85">
               Trocar perfil
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-56 rounded-2xl border-[1.5px] border-ink bg-card p-1">
+            <DropdownMenuSubContent className="w-56 rounded-2xl border border-line shadow-card bg-card p-1">
               {profile.roles.map((role) => (
                 <DropdownMenuItem key={role} className="min-h-11 text-[15px]" onSelect={() => setActiveRole(role)}>
                   {roleLabel(role)}

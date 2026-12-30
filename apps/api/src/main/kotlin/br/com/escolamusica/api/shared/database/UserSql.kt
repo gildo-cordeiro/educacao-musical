@@ -19,12 +19,17 @@ class UserSql internal constructor(private val jdbc: JdbcClient, private val use
     }
 
     val caller: Caller by lazy {
-        val held = sql("select role::text from user_roles where user_id = auth.uid() and left_at is null")
-            .query(String::class.java)
-            .list()
-            .map(Role::of)
-            .toSet()
-        val school = sql("select current_school_id() as id").query { rs, _ -> rs.getLong("id").takeUnless { rs.wasNull() } }.list().firstOrNull()
+        val row = sql(
+            """
+            select array(select role::text from user_roles where user_id = auth.uid() and left_at is null) as roles,
+                   current_school_id() as school
+            """,
+        ).query { rs, _ ->
+            @Suppress("UNCHECKED_CAST")
+            val roles = (rs.getArray("roles").array as Array<String>).map(Role::of).toSet()
+            roles to rs.getLong("school").takeUnless { rs.wasNull() }
+        }.single()
+        val (held, school) = row
         Caller.resolve(userId, held, school, requestedRole)
     }
 }

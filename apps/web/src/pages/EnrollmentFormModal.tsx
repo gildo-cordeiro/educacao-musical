@@ -214,7 +214,7 @@ export function EnrollmentFormModal({ prefill, onSubmit, onClose }: EnrollmentFo
             />
             <span className="text-[13px] text-muted-foreground">Por padrão, o dia em que o aluno começou</span>
           </Label>
-          <fieldset className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ink p-3">
+          <fieldset className="flex flex-col gap-2 rounded-xl border border-line shadow-card p-3">
             <legend className="px-1 text-sm font-semibold">Horários{plan ? ` · escolha ${plan.classesPerWeek}` : ''}</legend>
             {!teacherId && <p className="m-0 text-sm text-muted-foreground">Escolha o professor para ver os horários livres.</p>}
             {teacherId && slots.length === 0 && <p className="m-0 text-sm text-muted-foreground">Esse professor não tem horário livre.</p>}

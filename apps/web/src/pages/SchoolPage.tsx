@@ -148,12 +148,12 @@ export function SchoolPage() {
         </div>
       )}
       {notice && (
-        <p role="status" className="m-0 rounded-xl border-[1.5px] border-ink bg-surface p-3">
+        <p role="status" className="m-0 rounded-xl border border-line shadow-card bg-surface p-3">
           {notice}
         </p>
       )}
       {!error && !settings && (
-        <div role="status" aria-label="Carregando" className="flex max-w-3xl flex-col gap-4 rounded-2xl border-[1.5px] border-ink bg-surface p-6">
+        <div role="status" aria-label="Carregando" className="flex max-w-3xl flex-col gap-4 rounded-2xl border border-line shadow-card bg-surface p-6">
           <Skeleton className="size-24 rounded-2xl bg-ink/10" />
           <Skeleton className="h-11 bg-ink/10" />
           <Skeleton className="h-11 bg-ink/10" />
@@ -161,7 +161,7 @@ export function SchoolPage() {
         </div>
       )}
       {settings && (
-        <form onSubmit={submit} className="flex max-w-3xl flex-col gap-4 rounded-2xl border-[1.5px] border-ink bg-surface p-5 md:p-6">
+        <form onSubmit={submit} className="flex max-w-3xl flex-col gap-4 rounded-2xl border border-line shadow-card bg-surface p-5 md:p-6">
           <div className="flex items-center gap-4">
             <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-sidebar text-sm text-sidebar-muted">
               {logoUrl ? <img src={logoUrl} alt="Logo da escola" className="size-full object-contain" /> : 'Sem logo'}

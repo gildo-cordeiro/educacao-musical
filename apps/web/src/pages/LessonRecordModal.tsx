@@ -86,7 +86,7 @@ export function LessonRecordModal({ lesson, holiday, today, isOwner, onSave, onC
           <p className="m-0 text-[13px] text-muted-foreground">Reposição da aula de {dayMonth(lesson.makeupForDate)}.</p>
         )}
         {blocked && (
-          <p role="status" className="m-0 rounded-xl border-[1.5px] border-ink bg-surface p-3">
+          <p role="status" className="m-0 rounded-xl border border-line shadow-card bg-surface p-3">
             {blocked}
           </p>
         )}
@@ -94,7 +94,7 @@ export function LessonRecordModal({ lesson, holiday, today, isOwner, onSave, onC
           <legend className="mb-1 p-0 text-sm font-semibold">Presença</legend>
           {rows.length === 0 && <p className="m-0 text-muted-foreground">Nenhum aluno nesta aula.</p>}
           {rows.map(({ row, entry }) => (
-            <div key={row.studentId} className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ink/30 p-3">
+            <div key={row.studentId} className="flex flex-col gap-2 rounded-xl border border-line-strong p-3">
               <span className="font-semibold">{row.studentName}</span>
               <div className="flex flex-wrap gap-2" role="group" aria-label={`Presença de ${row.studentName}`}>
                 {STATUSES.map((status) => (

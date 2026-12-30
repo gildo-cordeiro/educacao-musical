@@ -44,6 +44,17 @@ class UserDatabaseTest : ApiTestBase() {
     }
 
     @Test
+    fun `work runs with the 8 second statement timeout, which ends with the transaction`() {
+        val before = transactions.execute { jdbc.sql("select current_setting('statement_timeout')").query(String::class.java).single() }
+        val inside = userDatabase.asUser(tokenOf(TEACHER)) { sql ->
+            sql.sql("select current_setting('statement_timeout')").query(String::class.java).single()
+        }
+        assertEquals("8s", inside)
+        val after = transactions.execute { jdbc.sql("select current_setting('statement_timeout')").query(String::class.java).single() }
+        assertEquals(before, after)
+    }
+
+    @Test
     fun `RLS applies to the user's work`() {
         val visible = userDatabase.asUser(tokenOf(TEACHER)) { sql ->
             sql.sql("select count(*) from profiles").query(Long::class.java).single()

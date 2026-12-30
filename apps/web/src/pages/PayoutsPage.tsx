@@ -108,7 +108,7 @@ export function PayoutsPage() {
       {payouts && payouts.length > 0 && (
         <section aria-label="Resumo do mês" className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
           {cards.map((card) => (
-            <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border-[1.5px] border-ink p-4 md:px-5 ${card.tone}`}>
+            <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border border-line shadow-card p-4 md:px-5 ${card.tone}`}>
               <span className="text-sm font-medium text-muted-foreground">{card.label}</span>
               <span className="font-display text-2xl font-semibold whitespace-nowrap md:text-3xl">{formatMoney(card.value)}</span>
             </div>
@@ -119,7 +119,7 @@ export function PayoutsPage() {
         const sums = totalsOf(group.payouts)
         const pendingIds = group.payouts.filter((payout) => payout.status === 'pending').map((payout) => payout.id)
         return (
-          <section key={group.teacherId} className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
+          <section key={group.teacherId} className="overflow-hidden rounded-2xl border border-line shadow-card bg-surface">
             <div className="flex flex-wrap items-center gap-4 px-4 py-5 md:px-6">
               <div
                 aria-hidden="true"
@@ -159,7 +159,7 @@ export function PayoutsPage() {
               {group.payouts.map((payout) => (
                 <li
                   key={payout.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 border-t border-ink/15 px-4 py-3 md:grid-cols-[minmax(0,2fr)_120px_170px_190px] md:items-center md:gap-4 md:px-6"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 border-t border-line px-4 py-3 md:grid-cols-[minmax(0,2fr)_120px_170px_190px] md:items-center md:gap-4 md:px-6"
                 >
                   <div className="min-w-0">
                     <span className="text-base font-semibold">{payout.studentName}</span>

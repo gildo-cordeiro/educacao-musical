@@ -145,7 +145,7 @@ export function LessonsPage() {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <nav className="inline-flex items-center gap-1 rounded-[14px] border-[1.5px] border-ink bg-surface p-1" aria-label="Período">
+        <nav className="inline-flex items-center gap-1 rounded-[14px] border border-line shadow-card bg-surface p-1" aria-label="Período">
           <Button variant="ghost" size="icon" aria-label={view === 'day' ? 'Dia anterior' : 'Semana anterior'} onClick={() => move(-1)}>
             <Icon name="previous" />
           </Button>
@@ -297,7 +297,7 @@ function DayList({ lessons, holiday, today, onOpen, onMakeup }: DayListProps) {
   return (
     <>
       {holiday && (
-        <p role="status" className="m-0 flex items-center gap-2 rounded-xl border-[1.5px] border-ink bg-surface p-3 font-semibold">
+        <p role="status" className="m-0 flex items-center gap-2 rounded-xl border border-line shadow-card bg-surface p-3 font-semibold">
           <CalendarOff size={18} aria-hidden="true" />
           Feriado{holiday.name ? `: ${holiday.name}` : ''}
         </p>
@@ -367,11 +367,11 @@ function WeekView({ days, lessons, holidays, today, onOpen }: WeekViewProps) {
   if (lessons.length === 0) return <EmptyState icon={CalendarDays} title="Nenhuma aula nesta semana" hint="Veja outra semana nas setas ou limpe o filtro." />
   return (
     <>
-      <div className="hidden overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-line shadow-card bg-surface md:block">
         <div className="grid text-[13px]" style={{ gridTemplateColumns: `64px repeat(${visibleDays.length}, minmax(0, 1fr))` }}>
           <span className="bg-ink/5 p-2" />
           {visibleDays.map((day) => (
-            <span key={day} className="border-l border-ink/15 bg-ink/5 p-2 font-semibold">
+            <span key={day} className="border-l border-line bg-ink/5 p-2 font-semibold">
               {shortDay(day)}
               {holidays.has(day) && <span className="ml-1 font-normal text-muted-foreground">· Feriado</span>}
               {day === today && <span className="ml-1 font-normal text-muted-foreground">· Hoje</span>}
@@ -418,9 +418,9 @@ interface WeekRowProps {
 function WeekRow({ time, days, lessons, holidays, onOpen }: WeekRowProps) {
   return (
     <>
-      <span className="border-t border-ink/15 p-2 text-[13px] font-bold">{time}</span>
+      <span className="border-t border-line p-2 text-[13px] font-bold">{time}</span>
       {days.map((day) => (
-        <div key={day} className={`flex min-h-14 flex-col gap-1 border-t border-l border-ink/15 p-1 ${holidays.has(day) ? 'bg-ink/5' : ''}`}>
+        <div key={day} className={`flex min-h-14 flex-col gap-1 border-t border-l border-line p-1 ${holidays.has(day) ? 'bg-ink/5' : ''}`}>
           {lessons
             .filter((lesson) => lesson.date === day && timeText(lesson.startTime) === time)
             .map((lesson) => (
@@ -439,7 +439,7 @@ function LessonBlock({ lesson, onOpen, showTime = false }: { lesson: Lesson; onO
     <button
       type="button"
       onClick={() => onOpen(lesson)}
-      className={`w-full cursor-pointer rounded-lg border-[1.5px] border-ink px-2 py-1 text-left text-xs leading-tight font-semibold ${tone}`}
+      className={`w-full cursor-pointer rounded-lg border border-line shadow-card px-2 py-1 text-left text-xs leading-tight font-semibold ${tone}`}
     >
       {lesson.makeupForDate ? 'Reposição · ' : ''}
       {studentsLabel(lesson)}
