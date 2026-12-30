@@ -18,3 +18,7 @@ The owner uses the school's app on an iPhone through the Flutter web build (ADR 
 
 - The API's CORS list gets the new address before the first publish.
 - At the switch the `web` job of `deploy.yml` is removed and ADR 0029 is marked superseded.
+
+## Update (2026-12-30)
+
+The switch happened: `educacao-musical.pages.dev` now serves the React site and the `web` job (Flutter web) was removed from `deploy.yml`. The `sw.js` stayed at the same path, so existing notification subscriptions keep working. The last Flutter deployment (commit `11e09b3`) stays in Cloudflare Pages for a one-click rollback. The `notare` project keeps receiving the same build for tests.
