@@ -18,7 +18,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 ## Rules
 
-Data only through the API; `supabase-js` is used for login only. Colors only from the tokens in `src/index.css`. No comments in code. Everything added or edited opens in a modal (when forms arrive).
+Data only through the API; `supabase-js` is used for login only. Colors only from the tokens in `src/index.css`. The site has one light theme: `dark:` classes from shadcn components only apply under a `.dark` class (`@custom-variant` in `src/index.css`), never from the browser's dark mode, or the active tab and other controls turn dark on dark. No comments in code. Everything added or edited opens in a modal (when forms arrive).
 
 ## Publishing
 
