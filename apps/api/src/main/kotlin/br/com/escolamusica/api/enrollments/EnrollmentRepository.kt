@@ -2,6 +2,9 @@ package br.com.escolamusica.api.enrollments
 
 import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
+import java.sql.ResultSet
+import java.time.LocalDate
+import java.time.LocalTime
 
 @Repository
 class EnrollmentRepository {
@@ -85,4 +88,96 @@ class EnrollmentRepository {
             .param("start", enrollment.startDate)
             .param("dueDay", enrollment.dueDay)
             .param("status", enrollment.status.value)
+
+    fun listForOwner(sql: UserSql, schoolId: Long, studentId: Long?): List<EnrollmentRow> =
+        sql.sql(
+            """
+            $OWNER_SELECT
+             where e.school_id = :school and (cast(:student as bigint) is null or e.student_id = :student)
+             order by s.name, e.id
+            """,
+        )
+            .param("school", schoolId)
+            .param("student", studentId)
+            .query { rs, _ -> rs.toRow() }
+            .list()
+
+    fun listForTeacher(sql: UserSql, schoolId: Long, studentId: Long?): List<EnrollmentRow> =
+        sql.sql(
+            """
+            $TEACHER_SELECT
+             where s.school_id = :school and e.status = 'active' and (cast(:student as bigint) is null or e.student_id = :student)
+             order by s.name, e.id
+            """,
+        )
+            .param("school", schoolId)
+            .param("student", studentId)
+            .query { rs, _ -> rs.toRow() }
+            .list()
+
+    fun slotsOf(sql: UserSql, enrollmentIds: List<Long>): Map<Long, List<EnrollmentSlot>> {
+        if (enrollmentIds.isEmpty()) return emptyMap()
+        val rows = sql.sql(
+            """
+            select es.enrollment_id, sl.id, sl.weekday, sl.start_time, sl.duration_min, r.name as room_name
+              from enrollment_slots es
+              join slots sl on sl.id = es.slot_id
+              join rooms r on r.id = sl.room_id
+             where es.enrollment_id in (:ids)
+             order by sl.weekday, sl.start_time
+            """,
+        )
+            .param("ids", enrollmentIds)
+            .query { rs, _ ->
+                rs.getLong("enrollment_id") to EnrollmentSlot(
+                    id = rs.getLong("id"),
+                    weekday = rs.getInt("weekday"),
+                    startTime = rs.getObject("start_time", LocalTime::class.java),
+                    durationMin = rs.getInt("duration_min"),
+                    roomName = rs.getString("room_name"),
+                )
+            }
+            .list()
+        return rows.groupBy({ it.first }, { it.second })
+    }
+
+    private fun ResultSet.toRow() = EnrollmentRow(
+        id = getLong("id"),
+        studentId = getLong("student_id"),
+        studentName = getString("student_name"),
+        instrumentId = getLong("instrument_id"),
+        instrumentName = getString("instrument_name"),
+        teacherId = getLong("teacher_id"),
+        teacherName = getString("teacher_name"),
+        planId = getLong("plan_id"),
+        planName = getString("plan_name"),
+        classesPerWeek = getInt("classes_per_week"),
+        monthlyFee = getBigDecimal("monthly_fee"),
+        startDate = getObject("start_date", LocalDate::class.java),
+        dueDay = getInt("due_day"),
+        status = EnrollmentStatus.entries.first { it.value == getString("status") },
+    )
+
+    private companion object {
+        const val OWNER_SELECT = """
+            select e.id, e.student_id, s.name as student_name, e.instrument_id, i.name as instrument_name,
+                   e.teacher_id, t.name as teacher_name, e.plan_id, p.name as plan_name, p.classes_per_week,
+                   e.monthly_fee, e.start_date, e.due_day, e.status::text as status
+              from enrollments e
+              join students s on s.id = e.student_id
+              join instruments i on i.id = e.instrument_id
+              join teachers t on t.id = e.teacher_id
+              join plans p on p.id = e.plan_id
+        """
+        const val TEACHER_SELECT = """
+            select e.id, e.student_id, s.name as student_name, e.instrument_id, i.name as instrument_name,
+                   e.teacher_id, t.name as teacher_name, e.plan_id, p.name as plan_name, p.classes_per_week,
+                   null::numeric as monthly_fee, e.start_date, e.due_day, e.status::text as status
+              from teacher_enrollments e
+              join students s on s.id = e.student_id
+              join instruments i on i.id = e.instrument_id
+              join teachers t on t.id = e.teacher_id
+              join plans p on p.id = e.plan_id
+        """
+    }
 }

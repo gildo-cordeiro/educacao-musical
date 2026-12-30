@@ -2,6 +2,7 @@ package br.com.escolamusica.api.slots
 
 import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
+import java.sql.ResultSet
 import java.time.LocalTime
 
 @Repository
@@ -127,4 +128,74 @@ class SlotRepository {
         const val DEFAULT_DURATION_MIN = 60
         const val NO_ENROLLMENT = 0L
     }
+
+    fun list(sql: UserSql, schoolId: Long): List<SlotRow> =
+        sql.sql(
+            """
+            select sl.id, sl.teacher_id, t.name as teacher_name, sl.room_id, r.name as room_name, sl.weekday,
+                   sl.start_time, sl.duration_min, sl.kind::text as kind, sl.capacity, sl.active
+              from slots sl
+              join teachers t on t.id = sl.teacher_id
+              join rooms r on r.id = sl.room_id
+             where sl.school_id = :school
+             order by sl.weekday, sl.start_time, t.name
+            """,
+        )
+            .param("school", schoolId)
+            .query { rs, _ -> rs.toRow() }
+            .list()
+
+    fun studentsOfOwner(sql: UserSql, schoolId: Long, slotIds: List<Long>): Map<Long, List<SlotStudent>> =
+        studentsOf(
+            sql,
+            """
+            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name
+              from enrollment_slots es
+              join enrollments e on e.id = es.enrollment_id
+              join students s on s.id = e.student_id
+             where es.slot_id in (:slots) and e.status = 'active' and e.school_id = :school
+             order by s.name
+            """,
+            schoolId,
+            slotIds,
+        )
+
+    fun studentsOfTeacher(sql: UserSql, schoolId: Long, slotIds: List<Long>): Map<Long, List<SlotStudent>> =
+        studentsOf(
+            sql,
+            """
+            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name
+              from enrollment_slots es
+              join teacher_enrollments e on e.id = es.enrollment_id
+              join students s on s.id = e.student_id
+             where es.slot_id in (:slots) and e.status = 'active' and s.school_id = :school
+             order by s.name
+            """,
+            schoolId,
+            slotIds,
+        )
+
+    private fun studentsOf(sql: UserSql, query: String, schoolId: Long, slotIds: List<Long>): Map<Long, List<SlotStudent>> {
+        if (slotIds.isEmpty()) return emptyMap()
+        return sql.sql(query)
+            .param("slots", slotIds)
+            .param("school", schoolId)
+            .query { rs, _ -> rs.getLong("slot_id") to SlotStudent(rs.getLong("enrollment_id"), rs.getLong("student_id"), rs.getString("student_name")) }
+            .list()
+            .groupBy({ it.first }, { it.second })
+    }
+
+    private fun ResultSet.toRow() = SlotRow(
+        id = getLong("id"),
+        teacherId = getLong("teacher_id"),
+        teacherName = getString("teacher_name"),
+        roomId = getLong("room_id"),
+        roomName = getString("room_name"),
+        weekday = getInt("weekday"),
+        startTime = getObject("start_time", LocalTime::class.java),
+        durationMin = getInt("duration_min"),
+        kind = SlotKind.entries.first { it.value == getString("kind") },
+        capacity = getInt("capacity"),
+        active = getBoolean("active"),
+    )
 }

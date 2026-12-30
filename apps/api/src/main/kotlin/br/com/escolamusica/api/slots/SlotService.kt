@@ -3,6 +3,7 @@ package br.com.escolamusica.api.slots
 import br.com.escolamusica.api.lessons.LessonRepository
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BusinessRuleException
 import br.com.escolamusica.api.shared.web.ConflictException
@@ -20,6 +21,18 @@ class SlotService(
     private val lessons: LessonRepository,
     private val clock: Clock,
 ) {
+    fun list(token: UserToken): List<SlotDetails> = db.asUser(token) { sql ->
+        val caller = sql.caller
+        val rows = repository.list(sql, caller.schoolId)
+        val ids = rows.map { it.id }
+        val students = if (caller.role == Role.OWNER) {
+            repository.studentsOfOwner(sql, caller.schoolId, ids)
+        } else {
+            repository.studentsOfTeacher(sql, caller.schoolId, ids)
+        }
+        rows.map { SlotDetails(it, students[it.id].orEmpty()) }
+    }
+
     fun create(token: UserToken, slot: SaveSlot): Long = db.asUser(token) { sql ->
         val caller = sql.caller
         caller.requireOwner()
