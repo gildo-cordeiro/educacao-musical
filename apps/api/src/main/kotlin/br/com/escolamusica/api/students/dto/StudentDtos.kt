@@ -3,10 +3,12 @@ package br.com.escolamusica.api.students.dto
 import br.com.escolamusica.api.students.SaveGuardian
 import br.com.escolamusica.api.students.SaveStudent
 import br.com.escolamusica.api.students.Student
+import br.com.escolamusica.api.students.StudentLesson
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
+import java.time.LocalTime
 
 data class GuardianRequest(
     @field:NotBlank(message = "Informe o nome do responsável.")
@@ -73,3 +75,18 @@ fun Student.toResponse() = StudentResponse(
     active = active,
     guardian = guardian?.let { GuardianResponse(it.id, it.name, it.phone, it.cpf) },
 )
+
+data class StudentLessonResponse(
+    val lessonId: Long,
+    val date: LocalDate,
+    val startTime: LocalTime,
+    val lessonStatus: String,
+    val report: String?,
+    val teacherName: String,
+    val attendance: String?,
+    val note: String?,
+)
+
+data class StudentLessonListResponse(val lessons: List<StudentLessonResponse>)
+
+fun StudentLesson.toResponse() = StudentLessonResponse(lessonId, date, startTime, lessonStatus, report, teacherName, attendance, note)

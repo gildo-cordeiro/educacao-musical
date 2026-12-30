@@ -13,7 +13,9 @@ function invoice(id: number, status: Invoice['status'], amount: number, name = '
     paymentMethod: null,
     schoolNet,
     studentName: name,
+    studentPhone: null,
     guardianName: null,
+    guardianPhone: null,
     instrumentName: 'Violão',
   }
 }

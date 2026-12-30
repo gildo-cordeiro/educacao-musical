@@ -31,3 +31,7 @@ The home screen (issue #140) reads one endpoint, `GET /home`. It composes `Lesso
 ## Daily notification
 
 The 8 o'clock summary (`POST /jobs/daily-summary`) now also opens the day's lessons for each school and adds the lessons and trial classes of the day: the administrator gets the count and the trial classes in the same message as the money, and a teacher who is not an administrator gets a second kind of message ("Suas aulas de hoje") with only their own lessons and trial classes. Nothing is sent to someone with nothing to hear, and the day is still marked once per school.
+
+## Student profile
+
+The student's page (issue #140) reads two more endpoints. `GET /students/{id}/lessons` returns the past lessons with the student's attendance, and the same RLS that limits a teacher to their own lessons limits what they read here. `GET /students/{id}/invoices` is owner-only and reuses the invoice shape, so the reminder by WhatsApp is built on the site from the same fields as in the month list.

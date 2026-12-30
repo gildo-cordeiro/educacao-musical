@@ -43,6 +43,12 @@ class InvoiceService(
         InvoiceMonth(repository.listOfMonth(sql, caller.schoolId, month.atDay(1)), LocalDate.now(clock))
     }
 
+    fun ofStudent(token: UserToken, studentId: Long): InvoiceMonth = db.asUser(token) { sql ->
+        val caller = sql.caller
+        caller.requireOwner()
+        InvoiceMonth(repository.listOfStudent(sql, caller.schoolId, studentId), LocalDate.now(clock))
+    }
+
     fun recordPayment(token: UserToken, id: Long, paidOn: LocalDate, method: PaymentMethod, cardFee: BigDecimal?) {
         db.asUser(token) { sql ->
             val caller = sql.caller

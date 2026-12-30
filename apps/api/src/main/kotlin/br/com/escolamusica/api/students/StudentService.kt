@@ -5,9 +5,11 @@ import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Service
+import java.time.Clock
+import java.time.LocalDate
 
 @Service
-class StudentService(private val db: UserDatabase, private val repository: StudentRepository) {
+class StudentService(private val db: UserDatabase, private val repository: StudentRepository, private val clock: Clock) {
 
     fun list(token: UserToken): List<Student> = db.asUser(token) { sql ->
         val caller = sql.caller
@@ -22,6 +24,17 @@ class StudentService(private val db: UserDatabase, private val repository: Stude
             repository.findForTeacher(sql, caller.schoolId, id)
         }
         student ?: throw NotFoundException(NOT_FOUND)
+    }
+
+    fun lessonsOf(token: UserToken, id: Long): List<StudentLesson> = db.asUser(token) { sql ->
+        val caller = sql.caller
+        val visible = if (caller.role == Role.OWNER) {
+            repository.findForOwner(sql, caller.schoolId, id)
+        } else {
+            repository.findForTeacher(sql, caller.schoolId, id)
+        }
+        if (visible == null) throw NotFoundException(NOT_FOUND)
+        repository.lessonsOf(sql, caller.schoolId, id, LocalDate.now(clock), HISTORY_LIMIT)
     }
 
     fun create(token: UserToken, student: SaveStudent): Long = db.asUser(token) { sql ->
@@ -56,5 +69,6 @@ class StudentService(private val db: UserDatabase, private val repository: Stude
 
     private companion object {
         const val NOT_FOUND = "Aluno não encontrado."
+        const val HISTORY_LIMIT = 100
     }
 }
