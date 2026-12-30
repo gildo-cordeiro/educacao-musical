@@ -23,4 +23,4 @@ The database rules are already tested on a throwaway PostgreSQL (`supabase/tests
 - Testing in the app touches real data once the school uses it. If that becomes a problem, a second free project
   can be added later (it would pause when unused, and need its own URL and secrets).
 - Backups exist without a paid plan, but up to a week of data can be lost, and restoring is by hand.
-- The artifacts hold personal data; they are visible only to people with access to the private repository.
+- The artifacts hold personal data. While the repository was private they were visible only to people with access to it; since it became public they are encrypted (ADR 0053).

@@ -44,7 +44,7 @@ is still checked by `flutter analyze` and the tests on every pull request. If a 
 
 ## Downloading the APK on the phone
 
-The repository is private, so the phone's browser must be logged in to GitHub (or use the GitHub app).
+The repository is public, so the release can be downloaded without logging in to GitHub.
 
 - **Latest `main`** (the usual case): open the repository > **Releases** > **Última versão (main)** >
   tap `escola-musica.apk`. Bookmark it: the link is always
