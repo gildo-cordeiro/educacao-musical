@@ -1,5 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiClient, ApiError } from '../api/apiClient'
 import { pickActiveRole, readStoredRole, storeRole } from './activeRole'
 import { brand } from '../brand'
@@ -23,11 +23,22 @@ interface AuthState {
   activeRole: string | null
   setActiveRole: (role: string) => void
   api: ApiClient
+  needsPassword: boolean
   signIn: (email: string, password: string) => Promise<string | null>
+  requestPasswordReset: (email: string) => Promise<string | null>
+  acceptInvite: (email: string, code: string) => Promise<string | null>
+  savePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+
+const RECOVERY_KEY = `${brand.storageKeyPrefix}.recovering`
+const NETWORK_FAILURE = 'Não foi possível entrar. Verifique a internet.'
+
+function isNetworkFailure(error: { status?: number; name?: string }): boolean {
+  return error.name === 'AuthRetryableFetchError' || error.status === undefined || error.status === 0 || error.status >= 500
+}
 
 const PROFILE_CACHE_KEY = `${brand.storageKeyPrefix}.profile`
 
@@ -42,6 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [activeRole, setActiveRoleState] = useState<string | null>(null)
+  const [recovering, setRecoveringState] = useState(() => sessionStorage.getItem(RECOVERY_KEY) === '1')
+  const setRecovering = useCallback((value: boolean) => {
+    if (value) sessionStorage.setItem(RECOVERY_KEY, '1')
+    else sessionStorage.removeItem(RECOVERY_KEY)
+    setRecoveringState(value)
+  }, [])
   const lastUser = useRef<string | null>(null)
 
   useEffect(() => {
@@ -49,9 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      if (event === 'SIGNED_OUT') setRecovering(false)
+      setSession(next)
+    })
     return () => data.subscription.unsubscribe()
-  }, [supabase])
+  }, [supabase, setRecovering])
 
   useEffect(() => {
     if (!session) {
@@ -126,11 +147,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? 'E-mail, telefone ou senha incorretos.' : null
       },
+      needsPassword: recovering || session?.user.user_metadata?.needs_password === true,
+      requestPasswordReset: async (email) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
+        if (!error) return null
+        if (error.status === 429) return 'Muitos pedidos. Espere uma hora e tente de novo.'
+        return isNetworkFailure(error) ? 'Não foi possível enviar. Verifique a internet.' : 'Não foi possível enviar o e-mail. Confira o endereço e tente de novo.'
+      },
+      acceptInvite: async (email, code) => {
+        const invite = await supabase.auth.verifyOtp({ email, token: code, type: 'invite' })
+        if (!invite.error) return null
+        if (invite.error.status === 429) return 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+        if (isNetworkFailure(invite.error)) return NETWORK_FAILURE
+        const recovery = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' })
+        if (!recovery.error) return null
+        if (recovery.error.status === 429) return 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+        return isNetworkFailure(recovery.error) ? NETWORK_FAILURE : 'Código inválido ou já usado. Peça um novo ao administrador.'
+      },
+      savePassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password, data: { needs_password: false } })
+        if (error) return 'Não foi possível salvar a senha. Tente de novo.'
+        setRecovering(false)
+        return null
+      },
       signOut: async () => {
         await supabase.auth.signOut()
       },
     }),
-    [ready, session, profile, profileError, activeRole, api, supabase],
+    [ready, session, profile, profileError, activeRole, recovering, setRecovering, api, supabase],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

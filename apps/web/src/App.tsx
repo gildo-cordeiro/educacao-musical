@@ -4,6 +4,9 @@ import { AppShell } from './components/AppShell'
 import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { EnrollmentsPage } from './pages/EnrollmentsPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { InvitePage } from './pages/InvitePage'
+import { SetPasswordPage } from './pages/SetPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LeadsPage } from './pages/LeadsPage'
 import { SchoolPage } from './pages/SchoolPage'
@@ -18,9 +21,10 @@ import { StudentPage } from './pages/StudentPage'
 import { StudentsPage } from './pages/StudentsPage'
 
 function RequireLogin() {
-  const { ready, session } = useAuth()
+  const { ready, session, needsPassword } = useAuth()
   if (!ready) return <p className="p-4 text-muted-foreground">Carregando...</p>
-  return session ? <Outlet /> : <Navigate to="/entrar" replace />
+  if (!session) return <Navigate to="/entrar" replace />
+  return needsPassword ? <SetPasswordPage /> : <Outlet />
 }
 
 function Home() {
@@ -33,6 +37,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/entrar" element={<LoginPage />} />
+      <Route path="/esqueci-a-senha" element={<ForgotPasswordPage />} />
+      <Route path="/convite" element={<InvitePage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppShell />}>
           <Route path="/inicio" element={<HomePage />} />
