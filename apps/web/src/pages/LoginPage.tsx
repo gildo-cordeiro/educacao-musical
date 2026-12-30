@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { Logo } from '../components/Logo'
 import { loginEmail } from '../lib/phone'
 
 export function LoginPage() {
@@ -26,12 +27,15 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-3xl font-bold text-gold">Notare</h1>
+      <h1 className="m-0">
+        <Logo size={56} />
+        <span className="sr-only">Notare</span>
+      </h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           E-mail ou telefone
           <input
-            className="rounded-lg border border-outline bg-surface p-3"
+            className="rounded-xl border-[1.5px] border-ink bg-surface p-3"
             value={login}
             onChange={(event) => setLogin(event.target.value)}
             autoComplete="username"
@@ -40,7 +44,7 @@ export function LoginPage() {
         <label className="flex flex-col gap-1">
           Senha
           <input
-            className="rounded-lg border border-outline bg-surface p-3"
+            className="rounded-xl border-[1.5px] border-ink bg-surface p-3"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -55,7 +59,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={loading || !login || !password}
-          className="rounded-lg bg-gold p-3 font-semibold text-background disabled:opacity-50"
+          className="rounded-xl border-[1.5px] border-ink bg-accent p-3 font-semibold text-ink disabled:opacity-50"
         >
           {loading ? 'Entrando...' : 'Entrar'}
         </button>
