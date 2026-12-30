@@ -5,6 +5,7 @@ import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { MonthNav } from '../components/MonthNav'
 import { useAuth } from '../auth/AuthProvider'
+import { ReminderLink } from '../components/ReminderLink'
 import { StatusPill } from '../components/StatusPill'
 import { countByFilter, filterInvoices, summarize, type InvoiceFilter } from '../lib/invoiceSummary'
 import { formatDate, formatMoney } from '../lib/money'
@@ -99,7 +100,10 @@ export function InvoicesPage() {
         Desfazer pagamento
       </Button>
     ) : (
-      <Button onClick={() => setPaying(invoice)}>Dar baixa</Button>
+      <div className="flex flex-wrap justify-end gap-2">
+        <ReminderLink invoice={invoice} />
+        <Button onClick={() => setPaying(invoice)}>Dar baixa</Button>
+      </div>
     )
   }
 
