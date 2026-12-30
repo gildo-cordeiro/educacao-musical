@@ -45,7 +45,7 @@ export class EnrollmentsGateway {
   async list(studentId?: number): Promise<Enrollment[]> {
     const query = studentId === undefined ? '' : `?studentId=${studentId}`
     const response = await this.api.get<{ enrollments: Enrollment[] }>(`/enrollments${query}`)
-    return response.enrollments
+    return response.enrollments ?? []
   }
 
   create(enrollment: SaveEnrollment): Promise<{ id: number }> {
