@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
 import { MonthNav } from '../components/MonthNav'
 import { formatDate, formatMoney } from '../lib/money'
@@ -124,7 +125,7 @@ export function PayoutsPage() {
                         className="inline-flex size-8 items-center justify-center rounded-xl border-[1.5px] border-ink bg-surface text-ink"
                         onClick={() => void copyPix(group.teacherPixKey ?? '')}
                       >
-                        ⧉
+                        <Icon name="copy" />
                       </button>
                     </>
                   ) : (
@@ -177,10 +178,10 @@ export function PayoutsPage() {
                       <button
                         aria-label="Desfazer pagamento"
                         title="Desfazer pagamento"
-                        className="size-11 rounded-xl border-[1.5px] border-ink bg-surface"
+                        className="inline-flex size-11 items-center justify-center rounded-xl border-[1.5px] border-ink bg-surface"
                         onClick={() => void undo(payout)}
                       >
-                        ↶
+                        <Icon name="undo" />
                       </button>
                     )}
                   </div>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { Icon } from '../components/Icon'
 import { AccountPanel } from '../components/AccountPanel'
 import { visibleGroups } from '../nav/navigation'
 
@@ -26,7 +27,7 @@ export function MenuPage() {
               <li key={item.to} className="border-t border-ink/15 first:border-t-0">
                 <Link to={item.to} className="flex min-h-12 items-center justify-between px-4 text-[15px] font-medium">
                   {item.label}
-                  <span aria-hidden="true">›</span>
+                  <Icon name="next" size={16} />
                 </Link>
               </li>
             ))}
