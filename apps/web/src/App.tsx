@@ -10,13 +10,12 @@ import { SetPasswordPage } from './pages/SetPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LeadsPage } from './pages/LeadsPage'
 import { SchoolPage } from './pages/SchoolPage'
-import { LessonsPage } from './pages/LessonsPage'
+import { AgendaPage } from './pages/AgendaPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
 import { PayoutsPage } from './pages/PayoutsPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { TeachersPage } from './pages/TeachersPage'
-import { SlotsPage } from './pages/SlotsPage'
 import { StudentPage } from './pages/StudentPage'
 import { StudentsPage } from './pages/StudentsPage'
 
@@ -47,10 +46,10 @@ export function App() {
           <Route path="/alunos" element={<StudentsPage />} />
           <Route path="/alunos/:id" element={<StudentPage />} />
           <Route path="/matriculas" element={<EnrollmentsPage />} />
-          <Route path="/horarios" element={<SlotsPage />} />
+          <Route path="/horarios" element={<Navigate to="/aulas" replace />} />
           <Route path="/interessados" element={<LeadsPage />} />
           <Route path="/escola" element={<SchoolPage />} />
-          <Route path="/aulas" element={<LessonsPage />} />
+          <Route path="/aulas" element={<AgendaPage />} />
           <Route path="/professores" element={<TeachersPage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
           <Route path="/menu" element={<MenuPage />} />

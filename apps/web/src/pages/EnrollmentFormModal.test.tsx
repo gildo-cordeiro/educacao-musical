@@ -56,4 +56,20 @@ describe('EnrollmentFormModal', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('O plano tem 1 aula(s) por semana: escolha 1 horário(s).')
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('starts with the teacher and the slot clicked in the calendar', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<EnrollmentFormModal slotPrefill={{ slotId: 5, teacherId: 4 }} onSubmit={onSubmit} onClose={() => {}} />)
+    await screen.findByLabelText('Aluno *')
+    expect((screen.getByLabelText('Professor *') as HTMLSelectElement).value).toBe('4')
+    expect(screen.getByLabelText('Ter 17:00 · Sala 1').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('keeps the clicked teacher and slot when the chosen instrument is one they teach', async () => {
+    render(<EnrollmentFormModal slotPrefill={{ slotId: 5, teacherId: 4 }} onSubmit={async () => null} onClose={() => {}} />)
+    await screen.findByLabelText('Aluno *')
+    fireEvent.change(screen.getByLabelText('Instrumento *'), { target: { value: '2' } })
+    expect((screen.getByLabelText('Professor *') as HTMLSelectElement).value).toBe('4')
+    expect(screen.getByLabelText('Ter 17:00 · Sala 1').getAttribute('aria-checked')).toBe('true')
+  })
 })

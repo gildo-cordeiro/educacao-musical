@@ -35,24 +35,25 @@ interface Catalog {
 
 interface EnrollmentFormModalProps {
   prefill?: { studentId: number; instrumentId: number | null; teacherId: number | null }
+  slotPrefill?: { slotId: number; teacherId: number | null }
   onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
   onClose: () => void
 }
 
-export function EnrollmentFormModal({ prefill, onSubmit, onClose }: EnrollmentFormModalProps) {
+export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }: EnrollmentFormModalProps) {
   const { api } = useAuth()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [studentId, setStudentId] = useState(prefill ? String(prefill.studentId) : '')
   const [instrumentId, setInstrumentId] = useState(prefill?.instrumentId ? String(prefill.instrumentId) : '')
-  const [teacherId, setTeacherId] = useState(prefill?.teacherId ? String(prefill.teacherId) : '')
+  const [teacherId, setTeacherId] = useState((prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : '')
   const [planId, setPlanId] = useState('')
   const [fee, setFee] = useState('')
   const [feeTouched, setFeeTouched] = useState(false)
   const [startDate, setStartDate] = useState(todayIso)
   const [dueDay, setDueDay] = useState(String(dayOfMonth(todayIso())))
   const [dueDayTouched, setDueDayTouched] = useState(false)
-  const [slotIds, setSlotIds] = useState<number[]>([])
+  const [slotIds, setSlotIds] = useState<number[]>(slotPrefill ? [slotPrefill.slotId] : [])
   const [active, setActive] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -139,9 +140,13 @@ export function EnrollmentFormModal({ prefill, onSubmit, onClose }: EnrollmentFo
             Instrumento *
             <NativeSelect value={instrumentId}
               onChange={(event) => {
-                setInstrumentId(event.target.value)
-                setTeacherId('')
-                setSlotIds([])
+                const next = event.target.value
+                setInstrumentId(next)
+                const keepsTeacher = catalog?.teachers.some((teacher) => String(teacher.id) === teacherId && teacher.instruments.some((item) => String(item.id) === next))
+                if (!keepsTeacher) {
+                  setTeacherId('')
+                  setSlotIds([])
+                }
               }}
             >
               <option value="">Escolha o instrumento</option>

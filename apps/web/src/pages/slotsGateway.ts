@@ -22,6 +22,17 @@ export interface Slot {
   students: SlotStudent[]
 }
 
+export interface SaveSlot {
+  teacherId: number
+  roomId: number
+  weekday: number
+  startTime: string
+  durationMin: number
+  kind: 'individual' | 'group'
+  capacity: number
+  active: boolean
+}
+
 export type SlotSituation = 'free' | 'full' | 'inactive'
 
 export class SlotsGateway {
@@ -30,6 +41,14 @@ export class SlotsGateway {
   async list(): Promise<Slot[]> {
     const response = await this.api.get<{ slots: Slot[] }>('/slots')
     return response.slots
+  }
+
+  save(id: number | null, body: SaveSlot): Promise<{ id: number }> {
+    return id === null ? this.api.post('/slots', body) : this.api.put(`/slots/${id}`, body)
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.api.delete(`/slots/${id}`)
   }
 }
 
