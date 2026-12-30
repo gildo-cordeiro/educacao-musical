@@ -27,6 +27,18 @@ export interface Enrollment {
   slots: EnrollmentSlot[]
 }
 
+export interface SaveEnrollment {
+  studentId: number
+  instrumentId: number
+  teacherId: number
+  planId: number
+  monthlyFee: number
+  startDate: string
+  dueDay: number
+  status: 'active' | 'ended'
+  slotIds: number[]
+}
+
 export class EnrollmentsGateway {
   constructor(private readonly api: ApiClient) {}
 
@@ -34,6 +46,10 @@ export class EnrollmentsGateway {
     const query = studentId === undefined ? '' : `?studentId=${studentId}`
     const response = await this.api.get<{ enrollments: Enrollment[] }>(`/enrollments${query}`)
     return response.enrollments
+  }
+
+  create(enrollment: SaveEnrollment): Promise<{ id: number }> {
+    return this.api.post('/enrollments', enrollment)
   }
 }
 

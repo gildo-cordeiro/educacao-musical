@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
-import { EnrollmentsGateway, filterEnrollments, scheduleOf, teachersOf, type Enrollment } from './enrollmentsGateway'
+import { EnrollmentFormModal } from './EnrollmentFormModal'
+import { EnrollmentsGateway, filterEnrollments, scheduleOf, teachersOf, type Enrollment, type SaveEnrollment } from './enrollmentsGateway'
 
 export function EnrollmentsPage() {
   const { api, profile, activeRole } = useAuth()
@@ -11,6 +12,7 @@ export function EnrollmentsPage() {
   const [error, setError] = useState<string | null>(null)
   const [teacherId, setTeacherId] = useState<number | null>(null)
   const [showEnded, setShowEnded] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
     setError(null)
@@ -25,12 +27,33 @@ export function EnrollmentsPage() {
     if (profile) void load()
   }, [profile, load])
 
+  async function create(enrollment: SaveEnrollment) {
+    try {
+      await gateway.create(enrollment)
+    } catch (failure) {
+      return failure instanceof ApiError ? failure.message : 'Não foi possível salvar a matrícula.'
+    }
+    setCreating(false)
+    await load()
+    return null
+  }
+
   const teachers = useMemo(() => teachersOf(enrollments ?? []), [enrollments])
   const visible = useMemo(() => filterEnrollments(enrollments ?? [], teacherId, showEnded), [enrollments, teacherId, showEnded])
 
   return (
     <main className="flex flex-col gap-6 px-5 md:px-0">
-      <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
+        {activeRole === 'owner' && (
+          <button
+            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+            onClick={() => setCreating(true)}
+          >
+            Nova matrícula
+          </button>
+        )}
+      </div>
       {error && (
         <p role="alert" className="text-danger">
           {error}
@@ -104,6 +127,7 @@ export function EnrollmentsPage() {
           )}
         </>
       )}
+      {creating && <EnrollmentFormModal onSubmit={create} onClose={() => setCreating(false)} />}
     </main>
   )
 }
