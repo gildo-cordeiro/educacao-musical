@@ -19,7 +19,7 @@ publishable key, which must not be able to change the schema.
   `supabase migration repair`.
 - The CLI needs a personal access token and the database password, kept as GitHub secrets.
   The project ref is not secret (it is part of the app's URL) and lives in the workflow.
-- For now there is a single Supabase project, `kmizehceqtuzggcfmyfv`. Migrations are tested on a
+- For now there is a single Supabase project, `kmizehceqtuzggcfmyfv` (moved to `ltdtyperrzwnnmjzcldg` by [ADR 0058](0058-database-moved-to-sao-paulo.md)). Migrations are tested on a
   throwaway PostgreSQL in the workflow instead of a second Supabase project.
 - Files keep the four-digit numbering (`0007_name.sql`); the CLI accepts any number as the version.
 
