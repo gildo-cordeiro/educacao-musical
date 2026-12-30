@@ -3,7 +3,9 @@ package br.com.escolamusica.api.profiles
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.shared.security.UserToken
 import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.put
 import java.util.UUID
 
 class ProfileControllerTest : ApiTestBase() {
@@ -110,5 +112,41 @@ class ProfileControllerTest : ApiTestBase() {
     @Test
     fun `an unknown role in the header gets 400`() {
         getProfile(OWNER, "admin").andExpect { status { isBadRequest() } }
+    }
+
+    private fun rename(user: UUID, json: String) = mockMvc.put("/profile/name") {
+        header("Authorization", "Bearer ${token(sub = user)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = json
+    }
+
+    @Test
+    fun `a teacher renames themselves and nobody else`() {
+        rename(OTHER_TEACHER, """{"name":"  Beatriz Souza  "}""").andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Beatriz Souza") }
+        }
+        getProfile(OTHER_TEACHER).andExpect { jsonPath("$.name") { value("Beatriz Souza") } }
+        getProfile(TEACHER).andExpect { jsonPath("$.name") { value("Ana") } }
+        rename(OTHER_TEACHER, """{"name":"Bia"}""").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a blank or long name is refused with the app's messages`() {
+        rename(TEACHER, """{"name":"   "}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Informe seu nome.") }
+        }
+        rename(TEACHER, """{"name":"${"a".repeat(61)}"}""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Use no máximo 60 letras no nome.") }
+        }
+        getProfile(TEACHER).andExpect { jsonPath("$.name") { value("Ana") } }
+    }
+
+    @Test
+    fun `a login without a profile cannot rename and no token is a 401`() {
+        rename(UUID.randomUUID(), """{"name":"Fulano"}""").andExpect { status { isNotFound() } }
+        mockMvc.put("/profile/name") { contentType = MediaType.APPLICATION_JSON; content = """{"name":"X"}""" }.andExpect { status { isUnauthorized() } }
     }
 }

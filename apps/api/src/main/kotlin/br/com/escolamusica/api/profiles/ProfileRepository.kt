@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.profiles
 
+import br.com.escolamusica.api.shared.database.ServiceSql
 import br.com.escolamusica.api.shared.database.UserSql
 import br.com.escolamusica.api.shared.security.Role
 import org.springframework.stereotype.Repository
@@ -30,6 +31,10 @@ class ProfileRepository {
             }
             .optional()
             .orElse(null)
+
+    fun rename(sql: ServiceSql, userId: UUID, name: String) {
+        sql.sql("update profiles set name = :name where id = :id").param("name", name).param("id", userId).update()
+    }
 }
 
 data class ProfileRow(val id: UUID, val name: String, val roles: Set<Role>, val school: School?)

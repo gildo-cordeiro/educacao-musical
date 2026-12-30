@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../nav/navigation'
 import { Modal } from './Modal'
+import { RenameModal } from './RenameModal'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
@@ -28,11 +29,24 @@ function Avatar({ name, size }: { name: string; size: 'md' | 'lg' }) {
 }
 
 export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }) {
-  const { profile, activeRole, setActiveRole, signOut } = useAuth()
+  const { profile, activeRole, setActiveRole, renameSelf, signOut } = useAuth()
   const [choosing, setChoosing] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   if (!profile) return null
   const canSwitch = profile.roles.length > 1
   const roleLine = `${roleLabel(activeRole)}${profile.schoolName ? ` · ${profile.schoolName}` : ''}`
+
+  const renameModal = renaming && (
+    <RenameModal
+      current={profile.name}
+      onClose={() => setRenaming(false)}
+      onSave={async (name) => {
+        const failure = await renameSelf(name)
+        if (!failure) setRenaming(false)
+        return failure
+      }}
+    />
+  )
 
   if (variant === 'card') {
     return (
@@ -46,6 +60,9 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
             </Badge>
           </div>
         </div>
+        <Button variant="outline" onClick={() => setRenaming(true)}>
+          Mudar meu nome
+        </Button>
         {canSwitch && (
           <Button className="w-full" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
             Trocar perfil
@@ -76,11 +93,13 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
         <Button variant="outline" onClick={() => void signOut()}>
           Sair
         </Button>
+        {renameModal}
       </div>
     )
   }
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -114,10 +133,15 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         )}
+        <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" onSelect={() => setRenaming(true)}>
+          Mudar meu nome
+        </DropdownMenuItem>
         <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" onSelect={() => void signOut()}>
           Sair
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {renameModal}
+    </>
   )
 }
