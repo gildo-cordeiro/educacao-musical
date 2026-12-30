@@ -38,6 +38,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `PUT /lessons/{id}/status` | owner | `{"cancelled": true}` cancels the lesson, `false` brings it back (`held` if every student was marked, else `scheduled`). |
 | `POST /lessons/{id}/makeup`, `DELETE /lessons/{id}/makeup/{studentId}` | owner, lesson's teacher | Schedules (or moves) and removes the make-up of a student who missed with `absent_makeup`; 201 with the new lesson `id`, 204 on delete. Clashes and past dates are 422. |
 | `PUT /holidays/{date}`, `DELETE /holidays/{date}` | owner | Marks a holiday (optional `name`) and unmarks it; 204. |
+| `GET /home` | any role | Home screen summary for today: for the owner `money` (overdue, due today, payouts to pay: count and total) and `attention` (open invoices up to today and pending payouts per teacher); for everyone `lessons` of the day (not cancelled, with number of students) and `trials` (scheduled trial classes of the day). A teacher gets no money and sees only their own lessons and leads. Like `GET /lessons`, it first generates the day's missing lessons. |
 | `GET /leads` | any role | Lists the school's leads (people with a trial class) with instrument, teacher, `trialClassAt` (UTC instant), `status` and `studentId`. A teacher gets only their own. |
 | `POST /leads`, `PUT /leads/{id}` | owner | Saves a lead (`name`, `phone`, `instrumentId`, `teacherId`, `trialClassAt` with offset, `status` scheduled/attended/dropped); 201 or 200 with `id`. A lead already enrolled keeps that status. Unknown instrument or teacher is 400. |
 | `PUT /leads/{id}/status` | owner, lead's teacher | `{"status": "attended"}`: records how the trial class went. An enrolled lead is 422. |
@@ -69,6 +70,7 @@ transaction, errors and DTOs ([ADR 0040](../../docs/adr/0040-api-shared-foundati
 | `shared/web/ErrorHandler.kt` | Turns every error raised by a controller or service into `{"message": "..."}` (below). 401s from the token check never reach it. |
 | `shared/security/SupabaseProperties.kt` | `supabase.url`, from which the issuer and the JWKS address are derived. |
 | `students/` | Students and their guardians: the administrator reads the guardian's CPF, a teacher reads the guardian through `teacher_guardians` (no CPF). Rules are in the service; the delete rules stay in the database (migration 0021). |
+| `home/` | Read-only summary for the home screen; composes `LessonService` and `LeadService`, so the role rules stay in them. |
 | `leads/` | Trial-class leads and their result; converting one into a student is the site creating the student, then calling `PUT /leads/{id}/student`. |
 | `slots/`, `enrollments/`, `lessons/` | Weekly slots, enrollments and opening a day ([ADR 0050](../../docs/adr/0050-enrollments-slots-and-lessons-in-the-api.md)). Their write rules are in the services; the room and teacher conflict constraints stay in the database. |
 | `invoices/`, `payouts/` | Monthly fees and teacher payouts ([ADR 0044](../../docs/adr/0044-billing-in-the-api.md)). Teachers get 403 on all of it. The payout itself is created by the `trg_create_payout` trigger when an invoice becomes paid. |
