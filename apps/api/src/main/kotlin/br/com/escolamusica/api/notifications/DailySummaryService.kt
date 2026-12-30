@@ -81,13 +81,13 @@ class DailySummaryService(
         }
     }
 
-    private fun lessonLines(lessons: Int, trials: List<TrialToday>): List<String> = buildList {
-        if (lessons > 0) add("Aulas hoje: $lessons")
-        trials.take(MAX_TRIALS).forEach { add("Aula experimental: ${it.name} às ${it.time}") }
+    private fun lessonLines(count: Int, trials: List<TrialToday>): List<String> = buildList {
+        if (count > 0) add("Aulas hoje: $count")
+        trials.take(MAX_TRIALS).forEach { add("Aula experimental às ${it.time}") }
     }
 
-    private fun teacherLines(lessons: List<LessonToday>, trials: List<TrialToday>): List<String> = buildList {
-        lessons.firstOrNull()?.let { add("Aulas hoje: ${lessons.size}, a primeira às ${it.startTime} (${it.roomName})") }
+    private fun teacherLines(mine: List<LessonToday>, trials: List<TrialToday>): List<String> = buildList {
+        mine.firstOrNull()?.let { add("Aulas hoje: ${mine.size}, a primeira às ${it.startTime} (${it.roomName})") }
         trials.take(MAX_TRIALS).forEach { add("Aula experimental: ${it.name} às ${it.time}") }
     }
 

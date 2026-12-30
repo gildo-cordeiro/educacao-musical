@@ -177,7 +177,8 @@ class DailySummaryControllerTest : ApiTestBase() {
         val room = ScheduleTestData.room(jdbc, "Sala 9", schoolName)
         val slot = ScheduleTestData.slot(jdbc, teacher, room, today.dayOfWeek.value % 7, "16:00")
         val plan = ScheduleTestData.plan(jdbc, ScheduleTestData.unique("Plano"), 1, schoolName)
-        ScheduleTestData.enroll(jdbc, ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"), schoolName), teacher, plan, slot, school = schoolName)
+        val enrollment = ScheduleTestData.enroll(jdbc, ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"), schoolName), teacher, plan, slot, school = schoolName)
+        jdbc.sql("delete from invoices where enrollment_id = :e").param("e", enrollment).update()
     }
 
     @Test
@@ -197,6 +198,26 @@ class DailySummaryControllerTest : ApiTestBase() {
             push.text(requestsAt("/ok/teacher-lessons").single()),
         )
         assertEquals(0, requestsAt("/ok/teacher-idle").size)
+    }
+
+    @Test
+    fun `a trial class of today reaches the owner without the name and its teacher with it, in the school's time zone`() {
+        val name = "Resumo Experimental"
+        val school = school(name)
+        val (teacherUser, teacher) = createTeacher(school, name)
+        val (idleUser, _) = createTeacher(school, name)
+        subscribe(school.owner, "/ok/owner-trial")
+        subscribe(teacherUser, "/ok/teacher-trial")
+        subscribe(idleUser, "/ok/idle-trial")
+        jdbc.sql("insert into leads (name, teacher_id, trial_class_at, school_id) values (:n, :t, cast(:at as timestamptz), :s)")
+            .param("n", "Paulo Teste").param("t", teacher).param("at", "${today}T22:30:00-03:00").param("s", school.id).update()
+        run().andExpect { jsonPath("$.sent") { value(2) } }
+        assertEquals("{\"title\":\"Resumo do dia\",\"body\":\"Aula experimental às 22:30\"}", push.text(requestsAt("/ok/owner-trial").single()))
+        assertEquals(
+            "{\"title\":\"Suas aulas de hoje\",\"body\":\"Aula experimental: Paulo Teste às 22:30\"}",
+            push.text(requestsAt("/ok/teacher-trial").single()),
+        )
+        assertEquals(0, requestsAt("/ok/idle-trial").size)
     }
 
     @Test

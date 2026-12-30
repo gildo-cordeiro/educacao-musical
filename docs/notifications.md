@@ -9,7 +9,7 @@ Every morning at 8:00 (Brasília), each school's administrators (and teachers, w
 
 The same message also lists the day's lessons and trial classes (`Aulas hoje: 11`, `Aula experimental: Paulo às 15:00`). Teachers who are not administrators get their own message, **Suas aulas de hoje**, with only their lessons and trial classes ([ADR 0055](adr/0055-lessons-in-the-api.md)).
 
-Days with nothing due, overdue, to pay or to teach send nothing. It works in the web app opened from the iPhone's home screen
+Days with nothing due, overdue, to pay or to teach send nothing. The day is marked once per school, as soon as anyone there gets a message. The administrator's message names no one; a teacher's message names the trial class's person, since it is their own. It works in the web app opened from the iPhone's home screen
 icon (iOS 16.4 or newer; [apps/mobile/docs/web-app.md](../apps/mobile/docs/web-app.md)), and in Chrome on a computer or Android. The Android APK has no
 notifications yet (issue #32). The decision is in [ADR 0030](adr/0030-web-push-daily-summary.md).
 
