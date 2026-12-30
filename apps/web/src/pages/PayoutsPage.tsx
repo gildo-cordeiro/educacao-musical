@@ -150,20 +150,20 @@ export function PayoutsPage() {
               {group.payouts.map((payout) => (
                 <li
                   key={payout.id}
-                  className="flex flex-col gap-2 border-t border-ink/15 px-4 py-3 md:grid md:grid-cols-[minmax(0,2fr)_120px_170px_190px] md:items-center md:gap-4 md:px-6"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 border-t border-ink/15 px-4 py-3 md:grid-cols-[minmax(0,2fr)_120px_170px_190px] md:items-center md:gap-4 md:px-6"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-base font-semibold">{payout.studentName}</span>
                     <span className="text-sm text-muted-foreground"> · {payout.instrumentName}</span>
                   </div>
-                  <span className="font-medium">{formatMoney(payout.amount)}</span>
-                  <div>
+                  <span className="col-start-2 row-start-1 text-right text-base font-semibold md:col-start-auto md:row-start-auto md:font-medium">{formatMoney(payout.amount)}</span>
+                  <div className="col-start-1 row-start-2 md:col-start-auto md:row-start-auto">
                     <Badge variant={payout.status === 'paid' ? 'success' : 'danger'}>
                       {payout.status === 'paid' ? 'Pago' : 'A pagar'}
                     </Badge>
                     {payout.paidOn && <span className="ml-1.5 text-[13px] text-muted-foreground">{formatDate(payout.paidOn).slice(0, 5)}</span>}
                   </div>
-                  <div className="flex md:justify-end">
+                  <div className="col-start-2 row-start-2 flex justify-end md:col-start-auto md:row-start-auto">
                     {payout.status === 'pending' ? (
                       <Button onClick={() => startMarking([payout.id])}>Marcar como pago</Button>
                     ) : (

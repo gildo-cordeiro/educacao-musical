@@ -2,6 +2,7 @@ import { CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../nav/navigation'
+import { Modal } from './Modal'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
@@ -51,23 +52,26 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
           </Button>
         )}
         {canSwitch && choosing && (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Perfis">
-            {profile.roles.map((role) => (
-              <li key={role}>
-                <Button
-                  variant="secondary"
-                  className="w-full justify-start px-3 font-normal aria-pressed:bg-ink aria-pressed:text-background"
-                  aria-pressed={role === activeRole}
-                  onClick={() => {
-                    setActiveRole(role)
-                    setChoosing(false)
-                  }}
-                >
-                  {roleLabel(role)}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Modal title="Trocar perfil" onClose={() => setChoosing(false)}>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Perfis">
+              {profile.roles.map((role) => (
+                <li key={role}>
+                  <Button
+                    variant="secondary"
+                    className="w-full justify-between px-4 font-normal aria-pressed:bg-ink aria-pressed:text-background"
+                    aria-pressed={role === activeRole}
+                    onClick={() => {
+                      setActiveRole(role)
+                      setChoosing(false)
+                    }}
+                  >
+                    {roleLabel(role)}
+                    {role === activeRole && <CheckIcon aria-label="Perfil atual" />}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Modal>
         )}
         <Button variant="outline" onClick={() => void signOut()}>
           Sair

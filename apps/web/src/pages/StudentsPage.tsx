@@ -111,7 +111,7 @@ export function StudentsPage() {
                         <span className="text-base font-semibold">{student.name}</span>
                       </span>
                       <span className="col-span-2 row-start-2 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base md:text-foreground">{student.phone ? formatPhone(student.phone) : '—'}</span>
-                      <span className="col-span-2 row-start-3 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base">{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
+                      <span className={`col-span-2 row-start-3 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base ${student.guardian ? '' : 'hidden md:inline'}`}>{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
                       <span className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
                         <span
                           className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
