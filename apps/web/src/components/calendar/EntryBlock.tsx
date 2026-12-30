@@ -1,6 +1,6 @@
 import { Check, Circle, MoveRight, Repeat } from 'lucide-react'
 import { entryEnd, hasEnded, lessonTitle, shortStudents, type CalendarEntry } from '../../lib/calendar'
-import { lessonSituation } from '../../lib/lessons'
+import { dayMonth, lessonSituation } from '../../lib/lessons'
 import { cn } from '../../lib/utils'
 import { entryTone } from './entryStyle'
 
@@ -34,7 +34,7 @@ export function EntryBlock({ entry, today, narrow, detailed = false, className, 
         ? `${entry.startTime} · ${lesson.roomName} · ${lesson.teacherName}`
         : `${lesson.roomName} · ${first(lesson.teacherName)}`
     repeats = !narrow && !lesson.makeupForDate && !lesson.movedFromDate && lesson.status !== 'cancelled'
-    if (!narrow && lesson.movedToDate) sub = `Movida para ${lesson.movedToDate.slice(8, 10)}/${lesson.movedToDate.slice(5, 7)}`
+    if (!narrow && lesson.movedToDate) sub = `Movida para ${dayMonth(lesson.movedToDate)}`
     const label = lessonSituation(lesson, today).label
     if (!narrow && lesson.status !== 'cancelled') {
       if (label === 'Presente') marker = <Check size={13} strokeWidth={3} className="text-success" aria-label="Presença registrada" />

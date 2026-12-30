@@ -2,6 +2,7 @@ package br.com.escolamusica.api.lessons
 
 import br.com.escolamusica.api.shared.database.SqlSession
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
 import java.time.LocalTime
@@ -216,6 +217,7 @@ class LessonRepository {
                     or exists (select 1 from lessons m where m.makeup_for_id = l.id)) as registered
               from lessons l
              where l.id = :id and l.school_id = :school
+               for update of l
             """,
         )
             .param("id", id)
@@ -234,7 +236,15 @@ class LessonRepository {
                     registered = rs.getBoolean("registered"),
                 )
             }
-            .single()
+            .optional()
+            .orElseThrow { NotFoundException("Aula não encontrada.") }
+
+    fun lockMoves(sql: SqlSession, schoolId: Long) {
+        sql.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+            .param("key", "lesson-move:$schoolId")
+            .query()
+            .singleRow()
+    }
 
     fun studentsOf(sql: SqlSession, lessonId: Long): List<Long> =
         sql.sql("select student_id from attendance where lesson_id = :id order by student_id")

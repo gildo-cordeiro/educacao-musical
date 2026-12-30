@@ -84,7 +84,7 @@ and its policies filter by `school_id = (select current_school_id())` and check 
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
-→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report)
+→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report; `makeup_for_id` and `moved_from_id` link a make-up or a moved lesson to the lesson it replaces)
 → `attendance` (the lesson's students, with their attendance once marked). `holidays` lists the dates the owner marked as holidays.
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
@@ -113,7 +113,7 @@ In the Flutter app, *Agenda* shows the active slots in a week grid (Monday to Sa
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
 free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
 is the same grid with no filter and no editing: RLS already returns only their own slots.
-On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)).
+On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)); the lesson card offers *Mover só esta aula* for one day only ([ADR 0058](adr/0058-move-a-single-lesson.md)).
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.

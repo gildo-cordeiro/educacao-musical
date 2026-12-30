@@ -271,6 +271,76 @@ class LessonWriteTest : ApiTestBase() {
     }
 
     @Test
+    fun `a lesson cannot move onto a time where one of its students already has a lesson`() {
+        val first = setup(1, "23:00", teacherLogin = null)
+        val secondTeacher = ScheduleTestData.teacher(jdbc, unique("Prof"))
+        val secondRoom = ScheduleTestData.room(jdbc, unique("Sala"))
+        val secondSlot = ScheduleTestData.slot(jdbc, secondTeacher, secondRoom, 2, "23:00")
+        val enrollment = ScheduleTestData.enroll(jdbc, first.student, secondTeacher, ScheduleTestData.plan(jdbc, unique("Plano"), 1), secondSlot)
+        jdbc.sql("update enrollments set start_date = current_date - 60, created_at = now() - interval '60 days' where id = :e").param("e", enrollment).update()
+        lessonOf(first.slot, futureMonday)
+        val lesson = lessonOf(secondSlot, futureTuesday)
+        move(OWNER, lesson, futureMonday, "23:00", secondRoom).andExpect { status { isUnprocessableEntity() } }
+        check(countMoved(lesson) == 0L)
+    }
+
+    @Test
+    fun `undoing a move is refused when the moved lesson was recorded, the original time is taken or the day became a holiday`() {
+        val recorded = setup(1, "00:30", teacherLogin = null)
+        val recordedLesson = lessonOf(recorded.slot, futureMonday)
+        move(OWNER, recordedLesson, futureTuesday, "00:30", recorded.room).andExpect { status { isOk() } }
+        jdbc.sql("update lessons set report = 'Registrada' where id = :l").param("l", movedOf(recordedLesson)).update()
+        send("delete", OWNER, "/lessons/$recordedLesson/move").andExpect { status { isUnprocessableEntity() } }
+        check(status(recordedLesson) == "cancelled")
+
+        val taken = setup(1, "00:00", teacherLogin = null)
+        val takenLesson = lessonOf(taken.slot, futureMonday)
+        move(OWNER, takenLesson, futureTuesday, "00:00", taken.room).andExpect { status { isOk() } }
+        jdbc.sql(
+            """
+            insert into lessons (school_id, date, teacher_id, room_id, start_time, duration_min)
+            select school_id, date, teacher_id, room_id, start_time, duration_min from lessons where id = :l
+            """,
+        ).param("l", takenLesson).update()
+        send("delete", OWNER, "/lessons/$takenLesson/move").andExpect { status { isUnprocessableEntity() } }
+        check(countMoved(takenLesson) == 1L)
+
+        val holiday = setup(1, "01:30", teacherLogin = null)
+        val nextMonday = futureMonday.plusDays(7)
+        val holidayLesson = lessonOf(holiday.slot, nextMonday)
+        move(OWNER, holidayLesson, futureTuesday, "01:30", holiday.room).andExpect { status { isOk() } }
+        send("put", OWNER, "/holidays/$nextMonday", """{"name":"Feriado novo"}""").andExpect { status { isNoContent() } }
+        send("delete", OWNER, "/lessons/$holidayLesson/move").andExpect { status { isUnprocessableEntity() } }
+        send("delete", OWNER, "/holidays/$nextMonday").andExpect { status { isNoContent() } }
+        send("delete", OWNER, "/lessons/$holidayLesson/move").andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `another school cannot move or undo the move of a lesson and a room of another school is not found`() {
+        val s = setup(1, "02:30", teacherLogin = null)
+        val lesson = lessonOf(s.slot, futureMonday)
+        move(OWNER_B, lesson, futureTuesday, "02:30", s.room).andExpect { status { isNotFound() } }
+        val roomB = jdbc.sql("select id from rooms where name = 'Sala B'").query(Long::class.java).single()
+        move(OWNER, lesson, futureTuesday, "02:30", roomB).andExpect { status { isNotFound() } }
+        move(OWNER, lesson, futureTuesday, "02:30", s.room).andExpect { status { isOk() } }
+        send("delete", OWNER_B, "/lessons/$lesson/move").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `a lesson cannot move more than a year ahead and a teacher can change the room`() {
+        val s = setup(1, "03:30", teacherLogin = null)
+        val lesson = lessonOf(s.slot, futureMonday)
+        move(OWNER, lesson, today.plusYears(1).plusDays(1), "10:00", s.room).andExpect { status { isUnprocessableEntity() } }
+
+        val mine = setup(3, "03:30")
+        val otherRoom = ScheduleTestData.room(jdbc, unique("Sala"))
+        val teacherLesson = lessonOf(mine.slot, futureMonday.plusDays(2))
+        move(TEACHER, teacherLesson, futureMonday.plusDays(2), "03:30", otherRoom).andExpect { status { isOk() } }
+        val room = jdbc.sql("select room_id from lessons where id = :l").param("l", movedOf(teacherLesson)).query(Long::class.java).single()
+        check(room == otherRoom)
+    }
+
+    @Test
     fun `a lesson can move within its own time without clashing with itself`() {
         val s = setup(1, "22:00", teacherLogin = null)
         val lesson = lessonOf(s.slot, futureMonday)

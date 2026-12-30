@@ -49,7 +49,7 @@ function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesso
   const situation = lessonSituation(lesson, today)
   const pending = pendingMakeups(lesson)[0]
   const cancelled = lesson.status === 'cancelled'
-  const movable = !cancelled && !lesson.makeupForDate && !lesson.attendance.some((row) => row.status !== null) && !hasEnded(entry)
+  const movable = !cancelled && !lesson.makeupForDate && !lesson.report && !lesson.attendance.some((row) => row.status !== null) && !hasEnded(entry)
 
   async function toggleCancelled() {
     setBusy(true)

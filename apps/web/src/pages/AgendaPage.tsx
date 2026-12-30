@@ -172,8 +172,10 @@ export function AgendaPage() {
     setDialog({ kind: 'move', lessonId: lesson.id })
   }
 
-  function undoMove(lesson: Lesson) {
-    return act(() => lessonsApi.undoMove(lesson.id), 'Não foi possível desfazer.')
+  async function undoMove(lesson: Lesson) {
+    const failure = await act(() => lessonsApi.undoMove(lesson.id), 'Não foi possível desfazer.')
+    if (!failure) closeCard()
+    return failure
   }
 
   function openSlot(slot: Slot) {

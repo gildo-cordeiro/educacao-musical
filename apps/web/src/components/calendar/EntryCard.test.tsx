@@ -102,6 +102,7 @@ describe('EntryCard', () => {
         { date: '2020-01-06' },
         { ...future, attendance: [{ studentId: 2, studentName: 'Helena Martins', status: 'present', note: null, makeup: null }] },
         { ...future, status: 'cancelled' },
+        { ...future, report: 'Escalas' },
         { ...future, makeupForDate: '2098-12-29' },
       ]
       for (const overrides of blocked) {
@@ -117,6 +118,13 @@ describe('EntryCard', () => {
       expect(screen.getByText('Aula movida, só neste dia')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Voltar para o dia original' }))
       expect(handlers.onUndoMove).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+    })
+
+    it('shows why undoing failed and keeps the card', async () => {
+      const handlers = { ...actions(), onUndoMove: vi.fn(async () => 'A aula movida já foi registrada: não dá para desfazer.') }
+      render(<EntryCard entry={lessonEntry({ ...future, movedFromDate: '2099-01-04' }, null)} today="2026-12-30" isOwner {...handlers} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Voltar para o dia original' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('A aula movida já foi registrada: não dá para desfazer.')
     })
 
     it('shows the original day of a moved lesson as moved, without recording or cancelling', () => {

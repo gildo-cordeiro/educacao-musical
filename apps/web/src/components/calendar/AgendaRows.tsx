@@ -1,6 +1,6 @@
 import { Repeat } from 'lucide-react'
 import { lessonTitle, type CalendarEntry } from '../../lib/calendar'
-import { lessonSituation } from '../../lib/lessons'
+import { dayMonth, lessonSituation } from '../../lib/lessons'
 import { cn } from '../../lib/utils'
 import { Badge } from '../ui/badge'
 import { EntryAnchor, type EntryAnchorProps } from './EntryAnchor'
@@ -57,7 +57,7 @@ export function AgendaRows({ entries, today, selectedKey, onSelect, renderCard, 
 
 function RowBadge({ entry, today }: { entry: CalendarEntry; today: string }) {
   if (entry.type === 'free') return <Badge variant={entry.slot.active ? 'success' : 'neutral'}>{entry.slot.active ? 'Livre' : 'Desativado'}</Badge>
-  if (entry.lesson.movedToDate) return <Badge variant="neutral">Movida para {entry.lesson.movedToDate.slice(8, 10)}/{entry.lesson.movedToDate.slice(5, 7)}</Badge>
+  if (entry.lesson.movedToDate) return <Badge variant="neutral">Movida para {dayMonth(entry.lesson.movedToDate)}</Badge>
   if (entry.lesson.movedFromDate) return <Badge variant="warning">Movida</Badge>
   if (entry.lesson.makeupForDate) return <Badge variant="warning">Reposição</Badge>
   if (entry.date <= today) {
