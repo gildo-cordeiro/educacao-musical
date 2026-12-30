@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ClipboardList, Plus } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
@@ -21,7 +21,15 @@ export function EnrollmentsPage() {
   const [error, setError] = useState<string | null>(null)
   const [teacherId, setTeacherId] = useState<number | null>(null)
   const [showEnded, setShowEnded] = useState(false)
-  const [creating, setCreating] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [creating, setCreating] = useState(params.has('novo'))
+  const slotId = Number(params.get('novo'))
+  const slotPrefill = slotId > 0 ? { slotId, teacherId: Number(params.get('professor')) || null } : undefined
+
+  function closeForm() {
+    setCreating(false)
+    if (params.has('novo')) setParams({}, { replace: true })
+  }
 
   const load = useCallback(async () => {
     setError(null)
@@ -42,7 +50,7 @@ export function EnrollmentsPage() {
     } catch (failure) {
       return failure instanceof ApiError ? failure.message : 'Não foi possível salvar a matrícula.'
     }
-    setCreating(false)
+    closeForm()
     await load()
     return null
   }
@@ -151,7 +159,7 @@ export function EnrollmentsPage() {
           )}
         </>
       )}
-      {creating && <EnrollmentFormModal onSubmit={create} onClose={() => setCreating(false)} />}
+      {creating && <EnrollmentFormModal slotPrefill={slotPrefill} onSubmit={create} onClose={closeForm} />}
     </main>
   )
 }

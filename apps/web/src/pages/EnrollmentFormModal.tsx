@@ -37,25 +37,26 @@ interface Catalog {
 interface EnrollmentFormModalProps {
   enrollment?: Enrollment
   prefill?: { studentId: number; instrumentId: number | null; teacherId: number | null }
+  slotPrefill?: { slotId: number; teacherId: number | null }
   onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
   onDelete?: (enrollment: Enrollment) => Promise<string | null>
   onClose: () => void
 }
 
-export function EnrollmentFormModal({ enrollment, prefill, onSubmit, onDelete, onClose }: EnrollmentFormModalProps) {
+export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit, onDelete, onClose }: EnrollmentFormModalProps) {
   const { api } = useAuth()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [studentId, setStudentId] = useState(enrollment ? String(enrollment.studentId) : prefill ? String(prefill.studentId) : '')
   const [instrumentId, setInstrumentId] = useState(enrollment ? String(enrollment.instrumentId) : prefill?.instrumentId ? String(prefill.instrumentId) : '')
-  const [teacherId, setTeacherId] = useState(enrollment ? String(enrollment.teacherId) : prefill?.teacherId ? String(prefill.teacherId) : '')
+  const [teacherId, setTeacherId] = useState(enrollment ? String(enrollment.teacherId) : (prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : '')
   const [planId, setPlanId] = useState(enrollment ? String(enrollment.planId) : '')
   const [fee, setFee] = useState(enrollment?.monthlyFee != null ? formatMoneyInput(enrollment.monthlyFee) : '')
   const [feeTouched, setFeeTouched] = useState(enrollment !== undefined)
   const [startDate, setStartDate] = useState(enrollment?.startDate ?? todayIso())
   const [dueDay, setDueDay] = useState(String(enrollment?.dueDay ?? dayOfMonth(todayIso())))
   const [dueDayTouched, setDueDayTouched] = useState(enrollment !== undefined)
-  const [slotIds, setSlotIds] = useState<number[]>(enrollment ? enrollment.slots.map((slot) => slot.id) : [])
+  const [slotIds, setSlotIds] = useState<number[]>(enrollment ? enrollment.slots.map((slot) => slot.id) : slotPrefill ? [slotPrefill.slotId] : [])
   const [active, setActive] = useState(enrollment ? enrollment.status === 'active' : true)
   const [saving, setSaving] = useState(false)
 
@@ -142,9 +143,13 @@ export function EnrollmentFormModal({ enrollment, prefill, onSubmit, onDelete, o
             Instrumento *
             <NativeSelect value={instrumentId}
               onChange={(event) => {
-                setInstrumentId(event.target.value)
-                setTeacherId('')
-                setSlotIds([])
+                const next = event.target.value
+                setInstrumentId(next)
+                const keepsTeacher = catalog?.teachers.some((teacher) => String(teacher.id) === teacherId && teacher.instruments.some((item) => String(item.id) === next))
+                if (!keepsTeacher) {
+                  setTeacherId('')
+                  setSlotIds([])
+                }
               }}
             >
               <option value="">Escolha o instrumento</option>

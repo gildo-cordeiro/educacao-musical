@@ -27,7 +27,6 @@ const GROUPS: NavGroup[] = [
     title: 'Ensino',
     items: [
       { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'] },
-      { label: 'Horários', to: '/horarios', roles: ['owner', 'teacher'] },
       { label: 'Aulas e agenda', short: 'Aulas', to: '/aulas', roles: ['owner', 'teacher'] },
       { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner'] },
     ],

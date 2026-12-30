@@ -96,7 +96,7 @@ prices don't affect saved enrollments; editing the fee on an enrollment updates 
 the current month on. The due day starts as the day the student began; if the owner changes the start date,
 the due day follows it, unless the owner already picked a different day.
 
-The owner creates weekly slots under *Horários* (teacher, room, weekday, start time, individual or group with N spots)
+The owner creates weekly slots in the calendar of *Aulas e agenda* on the site (teacher, room, weekday, start time, individual or group with N spots; [ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)), and under *Horários* in the Flutter app,
 and picks one per class of the plan in the enrollment form, or creates one there. The form saves through
 `POST /enrollments` (`EnrollmentService`), which writes the enrollment and its slots together ([ADR 0017](adr/0017-weekly-slots-saved-with-the-enrollment.md), [ADR 0050](adr/0050-enrollments-slots-and-lessons-in-the-api.md)).
 Slot ordering and free-spot counting are in `lib/domain/slots.dart`.
@@ -109,10 +109,11 @@ or mark the day as a holiday, when its lessons count as given. Tapping a lesson 
 Under a saved "Falta com reposição" the screen offers *Agendar reposição* (`makeup_form_screen.dart`: date, time, room), then
 shows the make-up with *Remarcar* and *Desmarcar* until something is recorded on it. The make-up is a lesson of its own on that day, labelled "Reposição da aula de …" ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md)).
 
-*Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
+In the Flutter app, *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
 free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
 is the same grid with no filter and no editing: RLS already returns only their own slots.
+On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)).
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.

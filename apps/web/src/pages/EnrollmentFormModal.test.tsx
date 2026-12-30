@@ -58,6 +58,22 @@ describe('EnrollmentFormModal', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('starts with the teacher and the slot clicked in the calendar', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<EnrollmentFormModal slotPrefill={{ slotId: 5, teacherId: 4 }} onSubmit={onSubmit} onClose={() => {}} />)
+    await screen.findByLabelText('Aluno *')
+    expect((screen.getByLabelText('Professor *') as HTMLSelectElement).value).toBe('4')
+    expect(screen.getByLabelText('Ter 17:00 · Sala 1').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('keeps the clicked teacher and slot when the chosen instrument is one they teach', async () => {
+    render(<EnrollmentFormModal slotPrefill={{ slotId: 5, teacherId: 4 }} onSubmit={async () => null} onClose={() => {}} />)
+    await screen.findByLabelText('Aluno *')
+    fireEvent.change(screen.getByLabelText('Instrumento *'), { target: { value: '2' } })
+    expect((screen.getByLabelText('Professor *') as HTMLSelectElement).value).toBe('4')
+    expect(screen.getByLabelText('Ter 17:00 · Sala 1').getAttribute('aria-checked')).toBe('true')
+  })
+
   const existing: Enrollment = {
     id: 9, studentId: 1, studentName: 'Ana', instrumentId: 2, instrumentName: 'Bateria', teacherId: 4, teacherName: 'Rodrigo',
     planId: 3, planName: 'Plano 1x', classesPerWeek: 1, monthlyFee: 350, startDate: '2027-02-01', dueDay: 5, status: 'active',
