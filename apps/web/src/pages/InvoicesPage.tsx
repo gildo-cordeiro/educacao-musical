@@ -29,7 +29,7 @@ function monthTitle(month: string): string {
 }
 
 export function InvoicesPage() {
-  const { api, profile, signOut } = useAuth()
+  const { api, profile, profileError, signOut } = useAuth()
   const gateway = useMemo(() => new InvoicesGateway(api), [api])
   const [month, setMonth] = useState(currentMonth)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
@@ -67,12 +67,17 @@ export function InvoicesPage() {
           ›
         </button>
       </nav>
+      {profileError && (
+        <p role="alert" className="text-danger">
+          {profileError}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-danger">
           {error}
         </p>
       )}
-      {!error && invoices === null && <p className="text-muted">Carregando...</p>}
+      {!error && !profileError && invoices === null && <p className="text-muted">Carregando...</p>}
       {invoices?.length === 0 && <p className="text-muted">Nenhuma mensalidade neste mês.</p>}
       <ul className="flex flex-col gap-2">
         {invoices?.map((invoice) => (
