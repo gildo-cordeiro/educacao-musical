@@ -27,3 +27,7 @@ Trial-class leads follow the same rule (issue #140): the API reads and writes th
 ## Home
 
 The home screen (issue #140) reads one endpoint, `GET /home`. It composes `LessonService` and `LeadService` instead of repeating their queries, so a teacher still sees only their own lessons and leads, and adds the money totals and the attention list only for the owner. All sums are made in the API; the site only shows them.
+
+## Daily notification
+
+The 8 o'clock summary (`POST /jobs/daily-summary`) now also opens the day's lessons for each school and adds the lessons and trial classes of the day: the administrator gets the count and the trial classes in the same message as the money, and a teacher who is not an administrator gets a second kind of message ("Suas aulas de hoje") with only their own lessons and trial classes. Nothing is sent to someone with nothing to hear, and the day is still marked once per school.

@@ -11,6 +11,12 @@ data class StoredVapidKeys(val publicKey: String, val publicJwk: String, val pri
 
 data class Amount(val count: Int, val total: BigDecimal)
 
+data class LessonToday(val teacherId: Long, val startTime: String, val roomName: String)
+
+data class TrialToday(val teacherId: Long?, val name: String, val time: String)
+
+data class TeacherTarget(val teacherId: Long, val target: PushTarget)
+
 data class MoneySummary(val dueToday: Amount, val overdue: Amount, val payoutsToPay: Amount)
 
 @Repository
@@ -70,7 +76,7 @@ class NotificationRepository {
             select s.id from schools s
              where not exists (select 1 from daily_summary_runs r where r.school_id = s.id and r.day = :today)
                and exists (select 1 from user_roles m join push_subscriptions p on p.user_id = m.user_id
-                            where m.school_id = s.id and m.role = 'owner' and m.left_at is null)
+                            where m.school_id = s.id and m.role in ('owner', 'teacher') and m.left_at is null)
              order by s.id
             """,
         )
@@ -105,8 +111,62 @@ class NotificationRepository {
             .query { rs, _ -> PushTarget(rs.getLong("id"), rs.getString("endpoint"), rs.getString("p256dh"), rs.getString("auth")) }
             .list()
 
+    fun lessonsToday(sql: ServiceSql, schoolId: Long, today: LocalDate): List<LessonToday> =
+        sql.sql(
+            """
+            select l.teacher_id, l.start_time, r.name as room_name
+              from lessons l
+              join rooms r on r.id = l.room_id
+             where l.school_id = :school and l.date = :today and l.status <> 'cancelled'
+             order by l.start_time, l.id
+            """,
+        )
+            .param("school", schoolId)
+            .param("today", today)
+            .query { rs, _ -> LessonToday(rs.getLong("teacher_id"), rs.getString("start_time").take(TIME_LENGTH), rs.getString("room_name")) }
+            .list()
+
+    fun trialsToday(sql: ServiceSql, schoolId: Long, today: LocalDate, zone: String): List<TrialToday> =
+        sql.sql(
+            """
+            select teacher_id, name, to_char(trial_class_at at time zone :zone, 'HH24:MI') as time
+              from leads
+             where school_id = :school and status = 'scheduled'
+               and (trial_class_at at time zone :zone)::date = :today
+             order by trial_class_at, id
+            """,
+        )
+            .param("school", schoolId)
+            .param("today", today)
+            .param("zone", zone)
+            .query { rs, _ -> TrialToday(rs.getLong("teacher_id").takeUnless { rs.wasNull() }, rs.getString("name"), rs.getString("time")) }
+            .list()
+
+    fun teacherSubscriptions(sql: ServiceSql, schoolId: Long): List<TeacherTarget> =
+        sql.sql(
+            """
+            select s.id, s.endpoint, s.p256dh, s.auth, t.id as teacher_id
+              from push_subscriptions s
+              join teachers t on t.profile_id = s.user_id and t.school_id = :school
+             where exists (select 1 from user_roles m
+                            where m.user_id = s.user_id and m.school_id = :school and m.role = 'teacher' and m.left_at is null)
+               and not exists (select 1 from user_roles m
+                                where m.user_id = s.user_id and m.school_id = :school and m.role = 'owner' and m.left_at is null)
+             order by s.id
+            """,
+        )
+            .param("school", schoolId)
+            .query { rs, _ ->
+                TeacherTarget(rs.getLong("teacher_id"), PushTarget(rs.getLong("id"), rs.getString("endpoint"), rs.getString("p256dh"), rs.getString("auth")))
+            }
+            .list()
+
     private fun amount(sql: ServiceSql, query: String, schoolId: Long, today: LocalDate): Amount =
         sql.sql(query).param("school", schoolId).param("today", today)
             .query { rs, _ -> Amount(rs.getInt(1), rs.getBigDecimal(2)) }
             .single()
+
+    private companion object {
+        const val TIME_LENGTH = 5
+    }
 }
