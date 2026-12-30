@@ -6,6 +6,8 @@ import { InvoicesPage } from './pages/InvoicesPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
 import { PayoutsPage } from './pages/PayoutsPage'
+import { StudentPage } from './pages/StudentPage'
+import { StudentsPage } from './pages/StudentsPage'
 
 function RequireLogin() {
   const { ready, session } = useAuth()
@@ -26,6 +28,8 @@ export function App() {
         <Route element={<AppShell />}>
           <Route path="/mensalidades" element={<InvoicesPage />} />
           <Route path="/repasses" element={<PayoutsPage />} />
+          <Route path="/alunos" element={<StudentsPage />} />
+          <Route path="/alunos/:id" element={<StudentPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="*" element={<Home />} />
         </Route>
