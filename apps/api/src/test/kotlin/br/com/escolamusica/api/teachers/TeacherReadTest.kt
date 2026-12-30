@@ -3,6 +3,7 @@ package br.com.escolamusica.api.teachers
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.ScheduleTestData.unique
+import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -21,13 +22,15 @@ class TeacherReadTest : ApiTestBase() {
         val instrument = ScheduleTestData.instrument(jdbc)
         jdbc.sql("insert into teacher_instruments (teacher_id, instrument_id) values (:t, :i)")
             .param("t", teacher).param("i", instrument).update()
-        list(OWNER).andExpect {
-            status { isOk() }
-            jsonPath("$.teachers[?(@.id == $teacher)].payoutPercentage") { value(listOf(50.0)) }
-            jsonPath("$.teachers[?(@.id == $teacher)].hasLogin") { value(listOf(false)) }
-            jsonPath("$.teachers[?(@.id == $teacher)].instruments[0].id") { value(listOf(instrument.toInt())) }
-            jsonPath("$.teachers[?(@.id == $teacherB)]") { isEmpty() }
-        }
+        val body = list(OWNER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val found = JsonPath.read<List<Map<String, Any>>>(body, "$.teachers[?(@.id == $teacher)]")
+        check(found.size == 1) { "expected one teacher, got $found" }
+        val row = found.single()
+        check((row["payoutPercentage"] as Number).toDouble() == 50.0) { "payoutPercentage in $row" }
+        check(row["hasLogin"] == false) { "hasLogin in $row" }
+        val instruments = row["instruments"] as List<*>
+        check(instruments.size == 1 && ((instruments.single() as Map<*, *>)["id"] as Number).toLong() == instrument) { "instruments in $row" }
+        check(JsonPath.read<List<Any>>(body, "$.teachers[?(@.id == $teacherB)]").isEmpty()) { "other school teacher in $body" }
         list(OWNER_B).andExpect { jsonPath("$.teachers[?(@.id == $teacher)]") { isEmpty() } }
         list(TEACHER).andExpect { status { isForbidden() } }
         list(OTHER_TEACHER).andExpect { status { isForbidden() } }

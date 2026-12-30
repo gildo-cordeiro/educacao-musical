@@ -3,6 +3,7 @@ package br.com.escolamusica.api.catalog
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.ScheduleTestData.unique
+import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -27,11 +28,10 @@ class CatalogReadTest : ApiTestBase() {
                 jsonPath("$.rooms[?(@.id == $room)]") { isNotEmpty() }
                 jsonPath("$.rooms[?(@.id == $roomB)]") { isEmpty() }
             }
-            get("/plans", user).andExpect {
-                status { isOk() }
-                jsonPath("$.plans[?(@.id == $plan)].classesPerWeek") { value(listOf(3)) }
-                jsonPath("$.plans[?(@.id == $planB)]") { isEmpty() }
-            }
+            val plans = get("/plans", user).andExpect { status { isOk() } }.andReturn().response.contentAsString
+            val found = JsonPath.read<List<Map<String, Any>>>(plans, "$.plans[?(@.id == $plan)]")
+            check(found.size == 1 && (found.single()["classesPerWeek"] as Number).toInt() == 3) { "plan in $found" }
+            check(JsonPath.read<List<Any>>(plans, "$.plans[?(@.id == $planB)]").isEmpty()) { "other school plan in $plans" }
             get("/instruments", user).andExpect {
                 status { isOk() }
                 jsonPath("$.instruments[?(@.id == $instrument)]") { isNotEmpty() }
