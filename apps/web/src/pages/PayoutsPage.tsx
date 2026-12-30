@@ -74,7 +74,7 @@ export function PayoutsPage() {
   const totals = totalsOf(payouts ?? [])
   const cards = [
     { label: 'Total', value: totals.total, tone: 'bg-surface' },
-    { label: 'Pago', value: totals.paid, tone: 'bg-accent' },
+    { label: 'Pago', value: totals.paid, tone: 'bg-primary' },
     { label: 'A pagar', value: totals.pending, tone: 'bg-surface text-danger' },
   ]
 
@@ -89,13 +89,13 @@ export function PayoutsPage() {
           {error}
         </p>
       )}
-      {!error && payouts === null && <p className="text-muted">Carregando...</p>}
-      {payouts?.length === 0 && <p className="text-muted">Nenhum repasse neste mês.</p>}
+      {!error && payouts === null && <p className="text-muted-foreground">Carregando...</p>}
+      {payouts?.length === 0 && <p className="text-muted-foreground">Nenhum repasse neste mês.</p>}
       {payouts && payouts.length > 0 && (
         <section aria-label="Resumo do mês" className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
           {cards.map((card) => (
             <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border-[1.5px] border-ink p-4 md:px-5 ${card.tone}`}>
-              <span className="text-sm font-medium text-muted">{card.label}</span>
+              <span className="text-sm font-medium text-muted-foreground">{card.label}</span>
               <span className="font-display text-2xl font-semibold whitespace-nowrap md:text-3xl">{formatMoney(card.value)}</span>
             </div>
           ))}
@@ -115,7 +115,7 @@ export function PayoutsPage() {
               </div>
               <div className="min-w-0 flex-1 basis-64">
                 <h2 className="m-0 font-display text-2xl font-semibold">{group.teacherName}</h2>
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   {group.teacherPixKey ? (
                     <>
                       Pix: {group.teacherPixKey}
@@ -138,7 +138,7 @@ export function PayoutsPage() {
               </div>
               {pendingIds.length > 0 && (
                 <button
-                  className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+                  className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
                   onClick={() => startMarking(pendingIds)}
                 >
                   Pagar tudo · {formatMoney(sums.pending)}
@@ -153,7 +153,7 @@ export function PayoutsPage() {
                 >
                   <div>
                     <span className="text-base font-semibold">{payout.studentName}</span>
-                    <span className="text-sm text-muted"> · {payout.instrumentName}</span>
+                    <span className="text-sm text-muted-foreground"> · {payout.instrumentName}</span>
                   </div>
                   <span className="font-medium">{formatMoney(payout.amount)}</span>
                   <div>
@@ -164,12 +164,12 @@ export function PayoutsPage() {
                     >
                       {payout.status === 'paid' ? 'Pago' : 'A pagar'}
                     </span>
-                    {payout.paidOn && <span className="ml-1.5 text-[13px] text-muted">{formatDate(payout.paidOn).slice(0, 5)}</span>}
+                    {payout.paidOn && <span className="ml-1.5 text-[13px] text-muted-foreground">{formatDate(payout.paidOn).slice(0, 5)}</span>}
                   </div>
                   <div className="flex md:justify-end">
                     {payout.status === 'pending' ? (
                       <button
-                        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+                        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
                         onClick={() => startMarking([payout.id])}
                       >
                         Marcar como pago
@@ -216,7 +216,7 @@ export function PayoutsPage() {
               <button
                 type="submit"
                 disabled={!paidOn}
-                className="rounded-lg border-[1.5px] border-ink bg-accent px-4 py-2 font-semibold disabled:opacity-50"
+                className="rounded-lg border-[1.5px] border-ink bg-primary px-4 py-2 font-semibold disabled:opacity-50"
               >
                 Salvar
               </button>

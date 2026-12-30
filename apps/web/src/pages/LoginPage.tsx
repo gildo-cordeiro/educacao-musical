@@ -59,7 +59,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={loading || !login || !password}
-          className="rounded-xl border-[1.5px] border-ink bg-accent p-3 font-semibold text-ink disabled:opacity-50"
+          className="rounded-xl border-[1.5px] border-ink bg-primary p-3 font-semibold text-ink disabled:opacity-50"
         >
           {loading ? 'Entrando...' : 'Entrar'}
         </button>

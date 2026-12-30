@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ApiError } from '../api/apiClient'
+import { useAuth } from '../auth/AuthProvider'
+import { Button } from '../components/ui/button'
+import { Checkbox } from '../components/ui/checkbox'
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../components/ui/dialog'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { NativeSelect } from '../components/ui/native-select'
+import { Switch } from '../components/ui/switch'
+import {
+  dayOfMonth,
+  eligibleSlots,
+  formatMoneyInput,
+  parseMoneyInput,
+  suggestedFee,
+  type InstrumentOption,
+  type PlanOption,
+} from '../lib/enrollmentForm'
+import { stackedField } from '../lib/utils'
+import { slotLabel } from '../lib/schedule'
+import { todayIso } from '../lib/months'
+import { CatalogGateway, type TeacherOption } from './catalogGateway'
+import type { SaveEnrollment } from './enrollmentsGateway'
+import { SlotsGateway, type Slot } from './slotsGateway'
+import { StudentsGateway, type Student } from './studentsGateway'
+
+interface Catalog {
+  students: Student[]
+  instruments: InstrumentOption[]
+  plans: PlanOption[]
+  teachers: TeacherOption[]
+  slots: Slot[]
+}
+
+interface EnrollmentFormModalProps {
+  onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
+  onClose: () => void
+}
+
+export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalProps) {
+  const { api } = useAuth()
+  const [catalog, setCatalog] = useState<Catalog | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [studentId, setStudentId] = useState('')
+  const [instrumentId, setInstrumentId] = useState('')
+  const [teacherId, setTeacherId] = useState('')
+  const [planId, setPlanId] = useState('')
+  const [fee, setFee] = useState('')
+  const [feeTouched, setFeeTouched] = useState(false)
+  const [startDate, setStartDate] = useState(todayIso)
+  const [dueDay, setDueDay] = useState(String(dayOfMonth(todayIso())))
+  const [dueDayTouched, setDueDayTouched] = useState(false)
+  const [slotIds, setSlotIds] = useState<number[]>([])
+  const [active, setActive] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const catalogApi = new CatalogGateway(api)
+    Promise.all([new StudentsGateway(api).list(), catalogApi.instruments(), catalogApi.plans(), catalogApi.teachers(), new SlotsGateway(api).list()])
+      .then(([students, instruments, plans, teachers, slots]) => setCatalog({ students, instruments, plans, teachers, slots }))
+      .catch((failure: unknown) => setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar os dados do formulário.'))
+  }, [api])
+
+  const plan = catalog?.plans.find((item) => item.id === Number(planId))
+  const instrument = catalog?.instruments.find((item) => item.id === Number(instrumentId))
+  const teachers = useMemo(
+    () => (catalog?.teachers ?? []).filter((teacher) => teacher.active && (instrumentId === '' || teacher.instruments.some((item) => item.id === Number(instrumentId)))),
+    [catalog, instrumentId],
+  )
+  const slots = useMemo(() => eligibleSlots(catalog?.slots ?? [], teacherId === '' ? null : Number(teacherId), null), [catalog, teacherId])
+
+  useEffect(() => {
+    if (feeTouched) return
+    const suggestion = suggestedFee(plan, instrument)
+    setFee(suggestion === null ? '' : formatMoneyInput(suggestion))
+  }, [plan, instrument, feeTouched])
+
+  function toggleSlot(id: number) {
+    setSlotIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const monthlyFee = parseMoneyInput(fee)
+    if (!studentId) return setError('Escolha o aluno.')
+    if (!instrumentId) return setError('Escolha o instrumento.')
+    if (!teacherId) return setError('Escolha o professor.')
+    if (!plan) return setError('Escolha o plano.')
+    if (monthlyFee === null || monthlyFee <= 0) return setError('A mensalidade precisa ser maior que zero.')
+    const day = Number(dueDay)
+    if (!Number.isInteger(day) || day < 1 || day > 31) return setError('O dia de vencimento vai de 1 a 31.')
+    if (active && slotIds.length !== plan.classesPerWeek) {
+      return setError(`O plano tem ${plan.classesPerWeek} aula(s) por semana: escolha ${plan.classesPerWeek} horário(s).`)
+    }
+    setError(null)
+    setSaving(true)
+    const failure = await onSubmit({
+      studentId: Number(studentId),
+      instrumentId: Number(instrumentId),
+      teacherId: Number(teacherId),
+      planId: plan.id,
+      monthlyFee,
+      startDate,
+      dueDay: day,
+      status: active ? 'active' : 'ended',
+      slotIds,
+    })
+    setSaving(false)
+    if (failure) setError(failure)
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Nova matrícula</DialogTitle>
+        <div className="mt-4">
+      {!catalog && !error && <p className="text-muted-foreground">Carregando...</p>}
+      {!catalog && error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+      {catalog && (
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <Label className={stackedField}>
+            Aluno *
+            <NativeSelect value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+              <option value="">Escolha o aluno</option>
+              {catalog.students.filter((student) => student.active).map((student) => (
+                <option key={student.id} value={student.id}>
+                  {student.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Label>
+          <Label className={stackedField}>
+            Instrumento *
+            <NativeSelect value={instrumentId}
+              onChange={(event) => {
+                setInstrumentId(event.target.value)
+                setTeacherId('')
+                setSlotIds([])
+              }}
+            >
+              <option value="">Escolha o instrumento</option>
+              {catalog.instruments.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Label>
+          <Label className={stackedField}>
+            Professor *
+            <NativeSelect value={teacherId}
+              onChange={(event) => {
+                setTeacherId(event.target.value)
+                setSlotIds([])
+              }}
+            >
+              <option value="">Escolha o professor</option>
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Label>
+          <Label className={stackedField}>
+            Plano *
+            <NativeSelect value={planId} onChange={(event) => setPlanId(event.target.value)}>
+              <option value="">Escolha o plano</option>
+              {catalog.plans.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} ({item.classesPerWeek}x por semana)
+                </option>
+              ))}
+            </NativeSelect>
+          </Label>
+          <Label className={stackedField}>
+            Mensalidade *
+            <Input
+              inputMode="decimal"
+              value={fee}
+              onChange={(event) => {
+                setFeeTouched(true)
+                setFee(event.target.value)
+              }}
+            />
+            <span className="text-[13px] text-muted-foreground">Sugerida pelo plano e instrumento; pode ajustar</span>
+          </Label>
+          <Label className={stackedField}>
+            Início
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(event) => {
+                setStartDate(event.target.value)
+                if (!dueDayTouched && event.target.value) setDueDay(String(dayOfMonth(event.target.value)))
+              }}
+            />
+          </Label>
+          <Label className={stackedField}>
+            Dia do vencimento
+            <Input
+              inputMode="numeric"
+              value={dueDay}
+              onChange={(event) => {
+                setDueDayTouched(true)
+                setDueDay(event.target.value)
+              }}
+            />
+            <span className="text-[13px] text-muted-foreground">Por padrão, o dia em que o aluno começou</span>
+          </Label>
+          <fieldset className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ink p-3">
+            <legend className="px-1 text-sm font-semibold">Horários{plan ? ` · escolha ${plan.classesPerWeek}` : ''}</legend>
+            {!teacherId && <p className="m-0 text-sm text-muted-foreground">Escolha o professor para ver os horários livres.</p>}
+            {teacherId && slots.length === 0 && <p className="m-0 text-sm text-muted-foreground">Esse professor não tem horário livre.</p>}
+            {slots.map((slot) => (
+              <Label key={slot.id} className="min-h-11 flex-row items-center gap-3 font-normal">
+                <Checkbox checked={slotIds.includes(slot.id)} onCheckedChange={() => toggleSlot(slot.id)} />
+                {slotLabel(slot.weekday, slot.startTime)} · {slot.roomName}
+              </Label>
+            ))}
+          </fieldset>
+          <Label className="flex-row items-center justify-between gap-3 font-normal">
+            <span>
+              Matrícula ativa
+              <span className="block text-[13px] text-muted-foreground">Desligue quando o aluno parar este instrumento</span>
+            </span>
+            <Switch checked={active} onCheckedChange={setActive} />
+          </Label>
+          {error && (
+            <p role="alert" className="text-danger">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </form>
+      )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

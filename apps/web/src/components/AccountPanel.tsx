@@ -19,7 +19,7 @@ export function AccountPanel() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{profile.name}</div>
-          <div className="truncate text-[13px] text-muted">
+          <div className="truncate text-[13px] text-muted-foreground">
             {roleLabel(activeRole)}
             {profile.schoolName ? ` · ${profile.schoolName}` : ''}
           </div>
@@ -27,7 +27,7 @@ export function AccountPanel() {
       </div>
       {canSwitch && (
         <button
-          className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-3 text-left text-[15px] font-semibold"
+          className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-3 text-left text-[15px] font-semibold"
           aria-expanded={choosing}
           onClick={() => setChoosing(!choosing)}
         >
@@ -52,7 +52,7 @@ export function AccountPanel() {
           ))}
         </ul>
       )}
-      <button className="min-h-11 rounded-xl px-3 text-left text-[15px] text-muted" onClick={() => void signOut()}>
+      <button className="min-h-11 rounded-xl px-3 text-left text-[15px] text-muted-foreground" onClick={() => void signOut()}>
         Sair
       </button>
     </div>

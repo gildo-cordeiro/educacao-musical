@@ -15,6 +15,13 @@ const GROUPS: NavGroup[] = [
     items: [{ label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] }],
   },
   {
+    title: 'Ensino',
+    items: [
+      { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'] },
+      { label: 'Horários', to: '/horarios', roles: ['owner', 'teacher'] },
+    ],
+  },
+  {
     title: 'Financeiro',
     items: [
       { label: 'Mensalidades', to: '/mensalidades', roles: ['owner'] },

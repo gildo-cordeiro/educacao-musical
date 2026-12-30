@@ -39,7 +39,7 @@ export function UndoPaymentModal({ invoice, onConfirm, onClose }: UndoPaymentMod
         <button
           type="button"
           disabled={saving}
-          className="rounded-lg border-[1.5px] border-ink bg-accent px-4 py-2 font-semibold disabled:opacity-50"
+          className="rounded-lg border-[1.5px] border-ink bg-primary px-4 py-2 font-semibold disabled:opacity-50"
           onClick={() => void confirm()}
         >
           {saving ? 'Desfazendo...' : 'Desfazer pagamento'}

@@ -4,7 +4,9 @@ import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Modal } from '../components/Modal'
 import { ageFrom, formatCpf, formatPhone } from '../lib/formatters'
+import { formatDate } from '../lib/money'
 import { todayIso } from '../lib/months'
+import { EnrollmentsGateway, scheduleOf, type Enrollment } from './enrollmentsGateway'
 import { StudentFormModal } from './StudentFormModal'
 import { StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
 
@@ -12,7 +14,7 @@ function Field({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
       <div className="text-[15px]">{value || '—'}</div>
-      <div className="text-[13px] text-muted">{label}</div>
+      <div className="text-[13px] text-muted-foreground">{label}</div>
     </div>
   )
 }
@@ -24,6 +26,7 @@ export function StudentPage() {
   const { api, profile, activeRole } = useAuth()
   const gateway = useMemo(() => new StudentsGateway(api), [api])
   const [student, setStudent] = useState<Student | null>(null)
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -34,10 +37,11 @@ export function StudentPage() {
     setError(null)
     try {
       setStudent(await gateway.get(studentId))
+      setEnrollments(await new EnrollmentsGateway(api).list(studentId))
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o aluno.')
     }
-  }, [gateway, studentId])
+  }, [api, gateway, studentId])
 
   useEffect(() => {
     if (profile) void load()
@@ -68,7 +72,7 @@ export function StudentPage() {
 
   return (
     <main className="flex max-w-3xl flex-col gap-5 px-5 md:px-0">
-      <Link to="/alunos" className="text-sm text-muted underline">
+      <Link to="/alunos" className="text-sm text-muted-foreground underline">
         Alunos
       </Link>
       {error && (
@@ -76,7 +80,7 @@ export function StudentPage() {
           {error}
         </p>
       )}
-      {!error && !student && <p className="text-muted">Carregando...</p>}
+      {!error && !student && <p className="text-muted-foreground">Carregando...</p>}
       {student && (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -88,10 +92,10 @@ export function StudentPage() {
             </div>
             <div className="min-w-0 flex-1 basis-60">
               <h1 className="m-0 font-display text-3xl font-medium tracking-tight md:text-4xl">{student.name}</h1>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <span
                   className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
-                    student.active ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted'
+                    student.active ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'
                   }`}
                 >
                   {student.active ? 'Ativo' : 'Inativo'}
@@ -106,7 +110,7 @@ export function StudentPage() {
             </div>
             {isOwner && (
               <button
-                className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+                className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
                 onClick={() => setEditing(true)}
               >
                 Editar aluno
@@ -129,7 +133,30 @@ export function StudentPage() {
           <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
             <h2 className="m-0 font-display text-xl font-medium">Necessidades específicas</h2>
             <p className="m-0">{student.specialNeeds || '—'}</p>
-            <p className="m-0 text-[13px] text-muted">Visível só para o administrador e os professores do aluno</p>
+            <p className="m-0 text-[13px] text-muted-foreground">Visível só para o administrador e os professores do aluno</p>
+          </section>
+          <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+            <h2 className="m-0 font-display text-xl font-medium">Matrículas</h2>
+            {enrollments.length === 0 && <p className="m-0 text-muted-foreground">Nenhuma matrícula.</p>}
+            {enrollments.map((enrollment) => (
+              <div key={enrollment.id} className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="font-semibold">
+                    {enrollment.instrumentName} · {enrollment.planName}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Com {enrollment.teacherName} desde {formatDate(enrollment.startDate)} · {scheduleOf(enrollment)}
+                  </div>
+                </div>
+                <span
+                  className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
+                    enrollment.status === 'active' ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'
+                  }`}
+                >
+                  {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
+                </span>
+              </div>
+            ))}
           </section>
           {isOwner && (
             <button className="self-start text-danger underline" onClick={() => setDeleting(true)}>

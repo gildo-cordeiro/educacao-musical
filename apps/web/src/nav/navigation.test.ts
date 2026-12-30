@@ -3,8 +3,8 @@ import { firstRoute, roleLabel, visibleGroups } from './navigation'
 
 describe('navigation', () => {
   it('shows the finance group to the owner only', () => {
-    expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Pessoas', 'Financeiro'])
-    expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Pessoas'])
+    expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Pessoas', 'Ensino', 'Financeiro'])
+    expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Pessoas', 'Ensino'])
     expect(visibleGroups(null)).toEqual([])
   })
 

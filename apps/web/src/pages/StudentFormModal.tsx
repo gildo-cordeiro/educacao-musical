@@ -88,7 +88,7 @@ export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModa
             value={specialNeeds}
             onChange={(event) => setSpecialNeeds(event.target.value)}
           />
-          <span className="text-[13px] text-muted">Visível só para o administrador e o professor do aluno</span>
+          <span className="text-[13px] text-muted-foreground">Visível só para o administrador e o professor do aluno</span>
         </label>
         <fieldset className="flex flex-col gap-3 rounded-xl border-[1.5px] border-ink p-3">
           <legend className="px-1 text-sm font-semibold">Responsável (obrigatório para menor de idade)</legend>
@@ -120,7 +120,7 @@ export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModa
         <label className="flex items-center justify-between gap-3">
           <span>
             Aluno ativo
-            <span className="block text-[13px] text-muted">Desative quando o aluno sair da escola</span>
+            <span className="block text-[13px] text-muted-foreground">Desative quando o aluno sair da escola</span>
           </span>
           <input type="checkbox" className="size-6 accent-ink" checked={active} onChange={(event) => setActive(event.target.checked)} />
         </label>
@@ -136,7 +136,7 @@ export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModa
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 font-semibold disabled:opacity-50"
+            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 font-semibold disabled:opacity-50"
           >
             Salvar
           </button>

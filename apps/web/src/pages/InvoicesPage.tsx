@@ -97,7 +97,7 @@ export function InvoicesPage() {
       </button>
     ) : (
       <button
-        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+        className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
         onClick={() => setPaying(invoice)}
       >
         Dar baixa
@@ -107,7 +107,7 @@ export function InvoicesPage() {
 
   const cards = [
     { label: 'Previsto', value: summary.expected, tone: 'bg-surface' },
-    { label: 'Recebido', value: summary.received, tone: 'bg-accent' },
+    { label: 'Recebido', value: summary.received, tone: 'bg-primary' },
     { label: 'Pendente', value: summary.pending, tone: 'bg-surface text-danger' },
     { label: 'Fica para a escola', value: summary.schoolKeeps, tone: 'bg-surface' },
   ]
@@ -129,17 +129,17 @@ export function InvoicesPage() {
         </p>
       )}
       {notice && (
-        <p role="status" className="text-muted">
+        <p role="status" className="text-muted-foreground">
           {notice}
         </p>
       )}
-      {!error && !profileError && invoices === null && <p className="text-muted">Carregando...</p>}
+      {!error && !profileError && invoices === null && <p className="text-muted-foreground">Carregando...</p>}
       {invoices && (
         <>
           <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {cards.map((card) => (
               <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border-[1.5px] border-ink p-4 md:px-5 ${card.tone}`}>
-                <span className="text-sm font-medium text-muted">{card.label}</span>
+                <span className="text-sm font-medium text-muted-foreground">{card.label}</span>
                 <span className="font-display text-2xl font-semibold whitespace-nowrap md:text-3xl">{formatMoney(card.value)}</span>
               </div>
             ))}
@@ -168,11 +168,11 @@ export function InvoicesPage() {
               ))}
             </div>
           </div>
-          {invoices.length === 0 && <p className="text-muted">Nenhuma mensalidade neste mês.</p>}
-          {invoices.length > 0 && visible.length === 0 && <p className="text-muted">Nenhuma mensalidade com esse filtro.</p>}
+          {invoices.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade neste mês.</p>}
+          {invoices.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade com esse filtro.</p>}
           {visible.length > 0 && (
             <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
-              <div className="hidden grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
+              <div className="hidden grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno</span>
                 <span>Vence</span>
                 <span>Valor</span>
@@ -187,16 +187,16 @@ export function InvoicesPage() {
                   >
                     <div>
                       <div className="text-base font-semibold">{invoice.studentName}</div>
-                      <div className="text-sm text-muted">{invoice.instrumentName}</div>
+                      <div className="text-sm text-muted-foreground">{invoice.instrumentName}</div>
                     </div>
                     <span>
-                      <span className="text-sm text-muted md:hidden">Vence </span>
+                      <span className="text-sm text-muted-foreground md:hidden">Vence </span>
                       {shortDate(invoice.dueDate)}
                     </span>
                     <span className="font-medium">{formatMoney(invoice.amount)}</span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusPill status={invoice.status} />
-                      {paidInfo(invoice) && <span className="text-[13px] text-muted">{paidInfo(invoice)}</span>}
+                      {paidInfo(invoice) && <span className="text-[13px] text-muted-foreground">{paidInfo(invoice)}</span>}
                     </div>
                     <div className="flex justify-end">{actions(invoice)}</div>
                   </li>

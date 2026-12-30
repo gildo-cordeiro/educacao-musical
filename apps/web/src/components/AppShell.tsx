@@ -18,7 +18,7 @@ export function AppShell() {
         <Logo size={36} />
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title} className="flex flex-col gap-0.5">
-            <span className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-widest text-muted">{group.title}</span>
+            <span className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{group.title}</span>
             {group.items.map((item) => (
               <NavLink key={item.to} to={item.to} className={SIDE_LINK}>
                 {item.label}
