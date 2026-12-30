@@ -14,9 +14,6 @@ class EnrollmentReadTest : ApiTestBase() {
         header("Authorization", "Bearer ${token(sub = user)}")
     }
 
-    private fun teacherOf(user: UUID): Long =
-        jdbc.sql("select id from teachers where profile_id = :user").param("user", user).query(Long::class.java).single()
-
     @Test
     fun `the owner reads enrollments with the fee and the weekly slots, and can filter by student`() {
         val teacher = ScheduleTestData.teacher(jdbc, unique("Prof"))
@@ -45,7 +42,7 @@ class EnrollmentReadTest : ApiTestBase() {
 
     @Test
     fun `a teacher reads only the active enrollments of their students, without the fee`() {
-        val mine = teacherOf(TEACHER)
+        val mine = ScheduleTestData.teacherOf(jdbc, TEACHER)
         val someoneElse = ScheduleTestData.teacher(jdbc, unique("Prof"))
         val room = ScheduleTestData.room(jdbc, unique("Sala"))
         val plan = ScheduleTestData.plan(jdbc, unique("Plano"), 1)
@@ -67,7 +64,7 @@ class EnrollmentReadTest : ApiTestBase() {
 
     @Test
     fun `another teacher and the owner of another school see nothing of it`() {
-        val mine = teacherOf(TEACHER)
+        val mine = ScheduleTestData.teacherOf(jdbc, TEACHER)
         val room = ScheduleTestData.room(jdbc, unique("Sala"))
         val plan = ScheduleTestData.plan(jdbc, unique("Plano"), 1)
         val slot = ScheduleTestData.slot(jdbc, mine, room, 5, "10:00")

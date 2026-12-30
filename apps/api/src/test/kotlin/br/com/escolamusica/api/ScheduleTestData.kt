@@ -15,6 +15,12 @@ object ScheduleTestData {
         jdbc.sql("insert into teachers (name, payout_percentage, school_id) values (:name, 50, :school) returning id")
             .param("name", name).param("school", school(jdbc, school)).query(Long::class.java).single()
 
+    fun teacherOf(jdbc: JdbcClient, user: UUID, school: String = SCHOOL_A): Long =
+        jdbc.sql("select id from teachers where profile_id = :user").param("user", user).query(Long::class.java).optional().orElseGet {
+            jdbc.sql("insert into teachers (name, payout_percentage, school_id, profile_id) values (:name, 50, :school, :user) returning id")
+                .param("name", unique("Prof")).param("school", school(jdbc, school)).param("user", user).query(Long::class.java).single()
+        }
+
     fun room(jdbc: JdbcClient, name: String, school: String = SCHOOL_A): Long =
         jdbc.sql("insert into rooms (name, school_id) values (:name, :school) returning id")
             .param("name", name).param("school", school(jdbc, school)).query(Long::class.java).single()
