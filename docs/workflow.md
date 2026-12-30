@@ -6,7 +6,7 @@
 3. You review locally:
 
    ```
-   cd ~/projetos/music-school-app
+   cd ~/projetos/educacao-musical
    git fetch
    git switch <branch>
    git pull

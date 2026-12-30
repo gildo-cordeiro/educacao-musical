@@ -48,7 +48,7 @@ The repository is public, so the release can be downloaded without logging in to
 
 - **Latest `main`** (the usual case): open the repository > **Releases** > **Última versão (main)** >
   tap `escola-musica.apk`. Bookmark it: the link is always
-  `https://github.com/gildo-cordeiro/music-school-app/releases/download/latest/escola-musica.apk`.
+  `https://github.com/gildo-cordeiro/educacao-musical/releases/download/latest/escola-musica.apk`.
 - **A branch under review**: start a run on that branch, then open it in **Actions** >
   **Artifacts** at the bottom > download. It comes as a `.zip`; open it in **My Files** (Meus arquivos)
   and extract it to get the `.apk`.
