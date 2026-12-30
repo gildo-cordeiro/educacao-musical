@@ -182,13 +182,16 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`SlotService` through `LessonRepository`, ADR 0050),
     which the next opening recreates.
   - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
-    only the owner cancels lessons and marks `holidays`.
+    only the owner cancels lessons and marks `holidays`. Moving one lesson is the API's job (ADR 0058).
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
     `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled`
     stays as it is. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
+- **Moving one lesson** ([ADR 0058](adr/0058-move-a-single-lesson.md), migration 0032): `POST /lessons/{id}/move` cancels the lesson's day and creates a lesson with no
+  slot (`moved_from_id` = the original) with the same teacher, length and students on the new day, time and room; `DELETE /lessons/{id}/move` undoes it. The owner or the lesson's
+  teacher; nothing recorded, not in the past, not on a holiday, nothing busy (teacher, student, room).
 - **Make-up lessons** ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md), migration 0018):
   - `schedule_makeup(lesson, student, date, start, room)` creates, or moves, the make-up of a saved `absent_makeup`: a lesson with no
     slot, `makeup_for_id` = the missed lesson, the same teacher and length, and that one student. Only the missed lesson's teacher

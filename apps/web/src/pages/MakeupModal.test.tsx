@@ -18,7 +18,7 @@ const lesson: Lesson = {
   roomName: 'Sala 2',
   teacherId: 1,
   teacherName: 'Rodrigo Mendes',
-  makeupForDate: null,
+  makeupForDate: null, movedFromDate: null, movedToDate: null,
   attendance: [row],
 }
 const rooms = [

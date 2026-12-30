@@ -5,6 +5,7 @@ import br.com.escolamusica.api.lessons.dto.LessonIdResponse
 import br.com.escolamusica.api.lessons.dto.LessonStatusRequest
 import br.com.escolamusica.api.lessons.dto.LessonsGeneratedResponse
 import br.com.escolamusica.api.lessons.dto.MakeupRequest
+import br.com.escolamusica.api.lessons.dto.MoveRequest
 import br.com.escolamusica.api.lessons.dto.SaveLessonRecordRequest
 import br.com.escolamusica.api.lessons.dto.toResponse
 import br.com.escolamusica.api.shared.security.UserToken
@@ -55,6 +56,16 @@ class LessonController(private val lessons: LessonService) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun unscheduleMakeup(token: UserToken, @PathVariable id: Long, @PathVariable studentId: Long) {
         lessons.unscheduleMakeup(token, id, studentId)
+    }
+
+    @PostMapping("/lessons/{id}/move")
+    fun move(token: UserToken, @PathVariable id: Long, @Valid @RequestBody request: MoveRequest) =
+        LessonIdResponse(lessons.move(token, id, request.toCommand()))
+
+    @DeleteMapping("/lessons/{id}/move")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun undoMove(token: UserToken, @PathVariable id: Long) {
+        lessons.undoMove(token, id)
     }
 
     @PutMapping("/holidays/{date}")

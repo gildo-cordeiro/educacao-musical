@@ -33,6 +33,8 @@ export interface Lesson {
   teacherId: number
   teacherName: string
   makeupForDate: string | null
+  movedFromDate: string | null
+  movedToDate: string | null
   attendance: AttendanceRow[]
 }
 

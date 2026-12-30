@@ -24,4 +24,5 @@ Terms used in the code and the docs, and their names in the app.
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
 | Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada) or `cancelled` (Cancelada) (`makeup` is unused); on a holiday it shows "Feriado" and counts as given. |
 | Make-up lesson | Reposição in the app: a lesson with `makeup_for_id` set to the missed lesson, for one student (ADR 0023). |
+| Moved lesson | Aula movida on the site: one lesson changed to another day, time or room without touching its weekly slot; the old day stays cancelled and the new lesson has `moved_from_id` (ADR 0058). |
 | Attendance / Report | Presença / relatório da aula in the app (`attendance`, `lessons.report`). An attendance `status` is `present` (Presente), `absent` (Falta) or `absent_makeup` (Falta com reposição), with an optional `note` (Observação). |

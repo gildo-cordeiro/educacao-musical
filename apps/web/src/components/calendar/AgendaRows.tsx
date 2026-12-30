@@ -57,6 +57,8 @@ export function AgendaRows({ entries, today, selectedKey, onSelect, renderCard, 
 
 function RowBadge({ entry, today }: { entry: CalendarEntry; today: string }) {
   if (entry.type === 'free') return <Badge variant={entry.slot.active ? 'success' : 'neutral'}>{entry.slot.active ? 'Livre' : 'Desativado'}</Badge>
+  if (entry.lesson.movedToDate) return <Badge variant="neutral">Movida para {entry.lesson.movedToDate.slice(8, 10)}/{entry.lesson.movedToDate.slice(5, 7)}</Badge>
+  if (entry.lesson.movedFromDate) return <Badge variant="warning">Movida</Badge>
   if (entry.lesson.makeupForDate) return <Badge variant="warning">Reposição</Badge>
   if (entry.date <= today) {
     const situation = lessonSituation(entry.lesson, today)

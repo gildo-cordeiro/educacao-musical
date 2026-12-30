@@ -51,7 +51,7 @@ function lesson(overrides: Partial<Lesson> = {}): Lesson {
     roomName: 'Sala 1',
     teacherId: 1,
     teacherName: 'Marcos Teixeira',
-    makeupForDate: null,
+    makeupForDate: null, movedFromDate: null, movedToDate: null,
     attendance: [{ studentId: 1, studentName: 'Helena Martins', status: null, note: null, makeup: null }],
     ...overrides,
   }

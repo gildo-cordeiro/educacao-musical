@@ -70,6 +70,10 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
             Reposição (só neste dia)
           </li>
           <li className="flex items-center gap-2.5">
+            <span className={`${SAMPLE} border border-ink/30 bg-primary/35`} />
+            Aula movida (só neste dia)
+          </li>
+          <li className="flex items-center gap-2.5">
             <span className={`${SAMPLE} border-[1.5px] border-dashed border-accent-strong`} />
             Horário livre
           </li>

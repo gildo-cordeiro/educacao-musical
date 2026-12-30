@@ -33,14 +33,16 @@ import { CatalogGateway, type Room, type TeacherOption } from './catalogGateway'
 import { HolidayModal } from './HolidayModal'
 import { LessonRecordModal } from './LessonRecordModal'
 import { DayList } from './LessonsDayList'
-import { LessonsGateway, type LessonsOfPeriod, type MakeupRequest } from './lessonsGateway'
+import { LessonsGateway, type LessonsOfPeriod, type MakeupRequest, type MoveRequest } from './lessonsGateway'
 import { MakeupModal } from './MakeupModal'
+import { MoveLessonModal } from './MoveLessonModal'
 import { SlotFormModal } from './SlotFormModal'
 import { SlotsGateway, type SaveSlot, type Slot } from './slotsGateway'
 
 type Dialogs =
   | { kind: 'record'; lessonId: number }
   | { kind: 'makeup'; lessonId: number; studentId: number }
+  | { kind: 'move'; lessonId: number }
   | { kind: 'holiday' }
   | { kind: 'slot'; slotId: number | null; prefill?: { weekday: number; startTime: string } }
 
@@ -151,7 +153,7 @@ export function AgendaPage() {
   }
 
   const lessonOf = (id: number): Lesson | undefined => lessons.find((lesson) => lesson.id === id)
-  const current = dialog && (dialog.kind === 'record' || dialog.kind === 'makeup') ? lessonOf(dialog.lessonId) : undefined
+  const current = dialog && (dialog.kind === 'record' || dialog.kind === 'makeup' || dialog.kind === 'move') ? lessonOf(dialog.lessonId) : undefined
   const makeupRow = dialog?.kind === 'makeup' ? current?.attendance.find((row) => row.studentId === dialog.studentId) : undefined
   const slotInDialog = dialog?.kind === 'slot' && dialog.slotId !== null ? slots.find((slot) => slot.id === dialog.slotId) : undefined
 
@@ -163,6 +165,15 @@ export function AgendaPage() {
   function openMakeup(lesson: Lesson, row: AttendanceRow) {
     closeCard()
     setDialog({ kind: 'makeup', lessonId: lesson.id, studentId: row.studentId })
+  }
+
+  function openMove(lesson: Lesson) {
+    closeCard()
+    setDialog({ kind: 'move', lessonId: lesson.id })
+  }
+
+  function undoMove(lesson: Lesson) {
+    return act(() => lessonsApi.undoMove(lesson.id), 'Não foi possível desfazer.')
   }
 
   function openSlot(slot: Slot) {
@@ -207,6 +218,8 @@ export function AgendaPage() {
       onRegister={openRecord}
       onMakeup={openMakeup}
       onCancelLesson={cancelLesson}
+      onMove={openMove}
+      onUndoMove={undoMove}
       onEditSlot={openSlot}
       onEnroll={enroll}
     />
@@ -397,6 +410,18 @@ export function AgendaPage() {
           rooms={rooms}
           onSubmit={(request) => saveMakeup(current, request)}
           onClose={() => setDialog({ kind: 'record', lessonId: current.id })}
+        />
+      )}
+      {dialog?.kind === 'move' && current && (
+        <MoveLessonModal
+          lesson={current}
+          rooms={rooms}
+          onSubmit={async (request: MoveRequest) => {
+            const failure = await act(() => lessonsApi.move(current.id, request), 'Não foi possível mover a aula.')
+            if (!failure) setDialog(null)
+            return failure
+          }}
+          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === 'slot' && isOwner && (dialog.slotId === null || slotInDialog) && (

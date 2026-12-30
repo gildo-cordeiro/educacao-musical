@@ -86,11 +86,14 @@ class LessonRepository {
         sql.sql(
             """
             select l.id, l.date, l.start_time, l.duration_min, l.status::text as status, l.report,
-                   l.room_id, r.name as room_name, l.teacher_id, t.name as teacher_name, o.date as makeup_for_date
+                   l.room_id, r.name as room_name, l.teacher_id, t.name as teacher_name, o.date as makeup_for_date,
+                   f.date as moved_from_date, mv.date as moved_to_date
               from lessons l
               join rooms r on r.id = l.room_id
               join teachers t on t.id = l.teacher_id
               left join lessons o on o.id = l.makeup_for_id
+              left join lessons f on f.id = l.moved_from_id
+              left join lateral (select n.date from lessons n where n.moved_from_id = l.id limit 1) mv on true
              where l.school_id = :school and l.date between :from and :to
              order by l.date, l.start_time, l.id
             """,
@@ -111,6 +114,8 @@ class LessonRepository {
                     teacherId = rs.getLong("teacher_id"),
                     teacherName = rs.getString("teacher_name"),
                     makeupForDate = rs.getObject("makeup_for_date", LocalDate::class.java),
+                    movedFromDate = rs.getObject("moved_from_date", LocalDate::class.java),
+                    movedToDate = rs.getObject("moved_to_date", LocalDate::class.java),
                 )
             }
             .list()
@@ -179,13 +184,13 @@ class LessonRepository {
             .singleRow()
     }
 
-    fun cancel(sql: UserSql, lessonId: Long) {
+    fun cancel(sql: SqlSession, lessonId: Long) {
         sql.sql("update lessons set status = 'cancelled' where id = :id")
             .param("id", lessonId)
             .update()
     }
 
-    fun restore(sql: UserSql, lessonId: Long) {
+    fun restore(sql: SqlSession, lessonId: Long) {
         sql.sql(
             """
             update lessons l
@@ -197,6 +202,152 @@ class LessonRepository {
              where l.id = :id
             """,
         )
+            .param("id", lessonId)
+            .update()
+    }
+
+    fun findMovable(sql: SqlSession, schoolId: Long, id: Long): MovableLesson =
+        sql.sql(
+            """
+            select l.id, l.date, l.start_time, l.duration_min, l.status::text as status, l.room_id, l.teacher_id,
+                   l.makeup_for_id is not null as is_makeup, l.moved_from_id,
+                   (l.report is not null
+                    or exists (select 1 from attendance a where a.lesson_id = l.id and a.status is not null)
+                    or exists (select 1 from lessons m where m.makeup_for_id = l.id)) as registered
+              from lessons l
+             where l.id = :id and l.school_id = :school
+            """,
+        )
+            .param("id", id)
+            .param("school", schoolId)
+            .query { rs, _ ->
+                MovableLesson(
+                    id = rs.getLong("id"),
+                    date = rs.getObject("date", LocalDate::class.java),
+                    startTime = rs.getObject("start_time", LocalTime::class.java),
+                    durationMin = rs.getInt("duration_min"),
+                    status = rs.getString("status"),
+                    roomId = rs.getLong("room_id"),
+                    teacherId = rs.getLong("teacher_id"),
+                    isMakeup = rs.getBoolean("is_makeup"),
+                    movedFromId = rs.getLong("moved_from_id").takeUnless { rs.wasNull() },
+                    registered = rs.getBoolean("registered"),
+                )
+            }
+            .single()
+
+    fun studentsOf(sql: SqlSession, lessonId: Long): List<Long> =
+        sql.sql("select student_id from attendance where lesson_id = :id order by student_id")
+            .param("id", lessonId)
+            .query(Long::class.java)
+            .list()
+
+    fun hasMove(sql: SqlSession, lessonId: Long): Boolean =
+        sql.sql("select exists (select 1 from lessons where moved_from_id = :id)")
+            .param("id", lessonId)
+            .query(Boolean::class.java)
+            .single()
+
+    fun movePair(sql: SqlSession, schoolId: Long, lessonId: Long): MovePair? =
+        sql.sql(
+            """
+            select o.id as original_id, n.id as moved_id
+              from lessons n join lessons o on o.id = n.moved_from_id
+             where (n.id = :id or o.id = :id) and n.school_id = :school
+            """,
+        )
+            .param("id", lessonId)
+            .param("school", schoolId)
+            .query { rs, _ -> MovePair(rs.getLong("original_id"), rs.getLong("moved_id")) }
+            .optional()
+            .orElse(null)
+
+    fun roomExists(sql: SqlSession, schoolId: Long, roomId: Long): Boolean =
+        sql.sql("select exists (select 1 from rooms where id = :id and school_id = :school)")
+            .param("id", roomId)
+            .param("school", schoolId)
+            .query(Boolean::class.java)
+            .single()
+
+    fun isHoliday(sql: SqlSession, schoolId: Long, date: LocalDate): Boolean =
+        sql.sql("select exists (select 1 from holidays where school_id = :school and date = :date)")
+            .param("school", schoolId)
+            .param("date", date)
+            .query(Boolean::class.java)
+            .single()
+
+    fun timeTaken(
+        sql: SqlSession,
+        schoolId: Long,
+        slot: TimeSlot,
+        teacherId: Long,
+        roomId: Long,
+        studentIds: List<Long>,
+        ignoredLessonId: Long,
+    ): String? =
+        sql.sql(
+            """
+            select case
+                     when bool_or(busy.teacher_id = :teacher) then 'O professor já tem aula nesse horário.'
+                     when bool_or(busy.has_student) then 'Um dos alunos já tem aula nesse horário.'
+                     when bool_or(busy.room_id = :room) then 'A sala já está ocupada nesse horário.'
+                   end
+              from (
+                select l.teacher_id, l.room_id,
+                       exists (select 1 from attendance a where a.lesson_id = l.id and a.student_id in (:students)) as has_student
+                  from lessons l
+                 where l.school_id = :school and l.date = :date and l.status <> 'cancelled' and l.id <> :ignored
+                   and minute_range(l.start_time, l.duration_min) && minute_range(:start, :duration)
+              ) busy
+            """,
+        )
+            .param("school", schoolId)
+            .param("date", slot.date)
+            .param("start", slot.startTime)
+            .param("duration", slot.durationMin)
+            .param("teacher", teacherId)
+            .param("room", roomId)
+            .param("students", studentIds.ifEmpty { listOf(NO_STUDENT) })
+            .param("ignored", ignoredLessonId)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+
+    fun insertMoved(sql: SqlSession, schoolId: Long, original: MovableLesson, command: MoveCommand): Long {
+        val id = sql.sql(
+            """
+            insert into lessons (school_id, date, teacher_id, room_id, start_time, duration_min, moved_from_id)
+            values (:school, :date, :teacher, :room, :start, :duration, :original)
+            returning id
+            """,
+        )
+            .param("school", schoolId)
+            .param("date", command.date)
+            .param("teacher", original.teacherId)
+            .param("room", command.roomId)
+            .param("start", command.startTime)
+            .param("duration", original.durationMin)
+            .param("original", original.id)
+            .query(Long::class.java)
+            .single()
+        sql.sql("insert into attendance (lesson_id, student_id) select :moved, student_id from attendance where lesson_id = :original")
+            .param("moved", id)
+            .param("original", original.id)
+            .update()
+        return id
+    }
+
+    fun reschedule(sql: SqlSession, lessonId: Long, command: MoveCommand) {
+        sql.sql("update lessons set date = :date, start_time = :start, room_id = :room where id = :id")
+            .param("date", command.date)
+            .param("start", command.startTime)
+            .param("room", command.roomId)
+            .param("id", lessonId)
+            .update()
+    }
+
+    fun delete(sql: SqlSession, lessonId: Long) {
+        sql.sql("delete from lessons where id = :id")
             .param("id", lessonId)
             .update()
     }
@@ -240,6 +391,7 @@ class LessonRepository {
 
     private companion object {
         const val DAYS_IN_WEEK = 7
+        const val NO_STUDENT = 0L
 
         const val UNTOUCHED = """l.status = 'scheduled' and l.report is null
                and not exists (select 1 from attendance a where a.lesson_id = l.id and a.status is not null)

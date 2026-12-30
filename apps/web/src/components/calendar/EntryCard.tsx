@@ -1,6 +1,6 @@
-import { DoorOpen, Pencil, Repeat, User, Users } from 'lucide-react'
+import { CalendarClock, DoorOpen, Pencil, Repeat, Undo2, User, Users } from 'lucide-react'
 import { useState } from 'react'
-import { lessonTitle, slotRule, spotsText, type CalendarEntry } from '../../lib/calendar'
+import { hasEnded, lessonTitle, slotRule, spotsText, type CalendarEntry } from '../../lib/calendar'
 import { dayMonth, lessonSituation, longDate, pendingMakeups, timeRange, type AttendanceRow, type Lesson } from '../../lib/lessons'
 import type { Slot } from '../../pages/slotsGateway'
 import { Badge } from '../ui/badge'
@@ -10,6 +10,8 @@ export interface EntryCardActions {
   onRegister: (lesson: Lesson) => void
   onMakeup: (lesson: Lesson, row: AttendanceRow) => void
   onCancelLesson: (lesson: Lesson, cancelled: boolean) => Promise<string | null>
+  onMove: (lesson: Lesson) => void
+  onUndoMove: (lesson: Lesson) => Promise<string | null>
   onEditSlot: (slot: Slot) => void
   onEnroll: (slot: Slot) => void
 }
@@ -40,18 +42,27 @@ export function EntryCard(props: EntryCardProps) {
   return props.entry.type === 'lesson' ? <LessonCard {...props} entry={props.entry} /> : <FreeCard {...props} entry={props.entry} />
 }
 
-function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesson, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
+function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesson, onMove, onUndoMove, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
   const { lesson, slot } = entry
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const situation = lessonSituation(lesson, today)
   const pending = pendingMakeups(lesson)[0]
   const cancelled = lesson.status === 'cancelled'
+  const movable = !cancelled && !lesson.makeupForDate && !lesson.attendance.some((row) => row.status !== null) && !hasEnded(entry)
 
   async function toggleCancelled() {
     setBusy(true)
     setError(null)
     const failure = await onCancelLesson(lesson, !cancelled)
+    setBusy(false)
+    if (failure) setError(failure)
+  }
+
+  async function undo() {
+    setBusy(true)
+    setError(null)
+    const failure = await onUndoMove(lesson)
     setBusy(false)
     if (failure) setError(failure)
   }
@@ -75,7 +86,7 @@ function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesso
         </Row>
       </div>
       <div className="flex flex-wrap gap-2">
-        {pending ? (
+        {lesson.movedToDate ? null : pending ? (
           <Button size="sm" onClick={() => onMakeup(lesson, pending)}>
             Agendar reposição
           </Button>
@@ -89,7 +100,13 @@ function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesso
             Matricular aluno aqui
           </Button>
         )}
-        {isOwner && (
+        {movable && (
+          <Button size="sm" variant="secondary" onClick={() => onMove(lesson)}>
+            <CalendarClock aria-hidden="true" />
+            Mover só esta aula
+          </Button>
+        )}
+        {isOwner && !lesson.movedToDate && (
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => void toggleCancelled()}>
             {cancelled ? 'Reativar aula' : 'Cancelar só esta aula'}
           </Button>
@@ -101,7 +118,31 @@ function LessonCard({ entry, today, isOwner, onRegister, onMakeup, onCancelLesso
         </p>
       )}
       <div className="rounded-xl border border-line bg-background p-3 text-[13px]">
-        {lesson.makeupForDate ? (
+        {lesson.movedToDate ? (
+          <>
+            <p className="m-0 flex items-center gap-1.5 font-semibold">
+              <CalendarClock size={15} aria-hidden="true" />
+              Aula movida
+            </p>
+            <p className="m-0 mt-1 text-muted-foreground">Esta aula foi para {longDate(lesson.movedToDate)}. O horário fixo não muda.</p>
+            <Button size="sm" variant="secondary" className="mt-2" disabled={busy} onClick={() => void undo()}>
+              <Undo2 aria-hidden="true" />
+              Desfazer e manter neste dia
+            </Button>
+          </>
+        ) : lesson.movedFromDate ? (
+          <>
+            <p className="m-0 flex items-center gap-1.5 font-semibold">
+              <CalendarClock size={15} aria-hidden="true" />
+              Aula movida, só neste dia
+            </p>
+            <p className="m-0 mt-1 text-muted-foreground">Era {longDate(lesson.movedFromDate)}. O horário fixo não muda.</p>
+            <Button size="sm" variant="secondary" className="mt-2" disabled={busy} onClick={() => void undo()}>
+              <Undo2 aria-hidden="true" />
+              Voltar para o dia original
+            </Button>
+          </>
+        ) : lesson.makeupForDate ? (
           <>
             <p className="m-0 flex items-center gap-1.5 font-semibold">Aula avulsa, só neste dia</p>
             <p className="m-0 mt-1 text-muted-foreground">Reposição da aula de {dayMonth(lesson.makeupForDate)}. O horário fixo não muda.</p>
