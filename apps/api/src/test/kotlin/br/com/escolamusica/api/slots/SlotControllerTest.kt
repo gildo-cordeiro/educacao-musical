@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.slots
 
+import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.ScheduleTestData.unique
@@ -10,6 +11,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 class SlotControllerTest : ApiTestBase() {
@@ -153,7 +155,7 @@ class SlotControllerTest : ApiTestBase() {
         val teacher = ScheduleTestData.teacher(jdbc, unique("Prof"))
         val room = ScheduleTestData.room(jdbc, unique("Sala"))
         val slot = ScheduleTestData.slot(jdbc, teacher, room, 1, "14:00")
-        val today = LocalDate.now()
+        val today = LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE))
         val past = lessonOn(slot, today.minusDays(14))
         val upcoming = lessonOn(slot, today.plusDays(7))
         val cancelled = lessonOn(slot, today.plusDays(14))
@@ -169,12 +171,12 @@ class SlotControllerTest : ApiTestBase() {
         val teacher = ScheduleTestData.teacher(jdbc, unique("Prof"))
         val room = ScheduleTestData.room(jdbc, unique("Sala"))
         val clean = ScheduleTestData.slot(jdbc, teacher, room, 5, "10:00")
-        lessonOn(clean, LocalDate.now().minusDays(3))
+        lessonOn(clean, LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE)).minusDays(3))
         delete(OWNER, clean).andExpect { status { isNoContent() } }
         check(count("select count(*) from slots where id = :s", "s" to clean) == 0L)
 
         val held = ScheduleTestData.slot(jdbc, teacher, room, 5, "12:00")
-        val lesson = lessonOn(held, LocalDate.now().minusDays(3))
+        val lesson = lessonOn(held, LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE)).minusDays(3))
         jdbc.sql("update lessons set report = 'Escalas' where id = :id").param("id", lesson).update()
         delete(OWNER, held).andExpect { status { isConflict() } }
         check(count("select count(*) from slots where id = :s", "s" to held) == 1L)
