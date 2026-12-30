@@ -15,7 +15,7 @@ It can also be started by hand: **Actions > Deploy > Run workflow** (on `main`),
 The address is `https://educacao-musical.pages.dev`. If Cloudflare already had a site with that name, it adds a few letters to
 the end: the run's summary and Cloudflare (**Workers & Pages > educacao-musical**) show the real address.
 
-GitHub Pages wasn't used because the repository is private, and GitHub Pages for private repositories needs a paid plan.
+GitHub Pages wasn't used because the repository was private at the time, and GitHub Pages for private repositories needs a paid plan.
 
 ## One-time setup
 

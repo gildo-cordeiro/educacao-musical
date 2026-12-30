@@ -30,8 +30,9 @@ without changing anything; finish this setup and run it again.
 ### 1. Create the two secrets
 
 The workflow needs two secrets. You create them on GitHub yourself; never paste them in a chat or a file.
-The weekly backup ([production.md](production.md#backups)) uses the same two: if you reset the database password,
-update `SUPABASE_DB_PASSWORD` too.
+The weekly backup ([production.md](production.md#backups)) uses the same two, plus its own encryption key, the Variable `BACKUP_AGE_PUBLIC_KEY`
+([production.md](production.md#one-time-setup-of-the-key)): if you reset
+the database password, update `SUPABASE_DB_PASSWORD` too.
 
 **Supabase access token**
 
