@@ -3,6 +3,7 @@ import { useAuth } from './auth/AuthProvider'
 import { AppShell } from './components/AppShell'
 import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
+import { EnrollmentsPage } from './pages/EnrollmentsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
 import { PayoutsPage } from './pages/PayoutsPage'
@@ -30,6 +31,7 @@ export function App() {
           <Route path="/repasses" element={<PayoutsPage />} />
           <Route path="/alunos" element={<StudentsPage />} />
           <Route path="/alunos/:id" element={<StudentPage />} />
+          <Route path="/matriculas" element={<EnrollmentsPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="*" element={<Home />} />
         </Route>

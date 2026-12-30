@@ -4,7 +4,9 @@ import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Modal } from '../components/Modal'
 import { ageFrom, formatCpf, formatPhone } from '../lib/formatters'
+import { formatDate } from '../lib/money'
 import { todayIso } from '../lib/months'
+import { EnrollmentsGateway, scheduleOf, type Enrollment } from './enrollmentsGateway'
 import { StudentFormModal } from './StudentFormModal'
 import { StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
 
@@ -24,6 +26,7 @@ export function StudentPage() {
   const { api, profile, activeRole } = useAuth()
   const gateway = useMemo(() => new StudentsGateway(api), [api])
   const [student, setStudent] = useState<Student | null>(null)
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -34,10 +37,11 @@ export function StudentPage() {
     setError(null)
     try {
       setStudent(await gateway.get(studentId))
+      setEnrollments(await new EnrollmentsGateway(api).list(studentId))
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o aluno.')
     }
-  }, [gateway, studentId])
+  }, [api, gateway, studentId])
 
   useEffect(() => {
     if (profile) void load()
@@ -130,6 +134,29 @@ export function StudentPage() {
             <h2 className="m-0 font-display text-xl font-medium">Necessidades específicas</h2>
             <p className="m-0">{student.specialNeeds || '—'}</p>
             <p className="m-0 text-[13px] text-muted">Visível só para o administrador e os professores do aluno</p>
+          </section>
+          <section className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-ink bg-surface p-5">
+            <h2 className="m-0 font-display text-xl font-medium">Matrículas</h2>
+            {enrollments.length === 0 && <p className="m-0 text-muted">Nenhuma matrícula.</p>}
+            {enrollments.map((enrollment) => (
+              <div key={enrollment.id} className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="font-semibold">
+                    {enrollment.instrumentName} · {enrollment.planName}
+                  </div>
+                  <div className="text-sm text-muted">
+                    Com {enrollment.teacherName} desde {formatDate(enrollment.startDate)} · {scheduleOf(enrollment)}
+                  </div>
+                </div>
+                <span
+                  className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
+                    enrollment.status === 'active' ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted'
+                  }`}
+                >
+                  {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
+                </span>
+              </div>
+            ))}
           </section>
           {isOwner && (
             <button className="self-start text-danger underline" onClick={() => setDeleting(true)}>
