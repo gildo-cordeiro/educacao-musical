@@ -1,8 +1,5 @@
 import type { ApiClient } from '../api/apiClient'
-
-function apiMonth(month: string): string {
-  return month.slice(0, 7)
-}
+import { apiMonth } from '../lib/months'
 
 export interface Invoice {
   id: number
@@ -12,6 +9,7 @@ export interface Invoice {
   status: 'paid' | 'overdue' | 'due_soon' | 'open'
   paidOn: string | null
   paymentMethod: 'pix' | 'cash' | 'card' | null
+  schoolNet: number | null
   studentName: string
   guardianName: string | null
   instrumentName: string
@@ -31,8 +29,8 @@ export class InvoicesGateway {
     return this.api.post(`/invoices/generate?month=${apiMonth(month)}`)
   }
 
-  recordPayment(id: number, paidOn: string, method: PaymentMethod): Promise<void> {
-    return this.api.post(`/invoices/${id}/payment`, { paidOn, method })
+  recordPayment(id: number, paidOn: string, method: PaymentMethod, cardFee: number | null): Promise<void> {
+    return this.api.post(`/invoices/${id}/payment`, { paidOn, method, ...(cardFee === null ? {} : { cardFee }) })
   }
 
   undoPayment(id: number): Promise<{ payoutKept: boolean }> {

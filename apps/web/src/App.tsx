@@ -1,7 +1,13 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthProvider'
+import { AppShell } from './components/AppShell'
+import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { LoginPage } from './pages/LoginPage'
+import { MenuPage } from './pages/MenuPage'
+import { PayoutsPage } from './pages/PayoutsPage'
+import { StudentPage } from './pages/StudentPage'
+import { StudentsPage } from './pages/StudentsPage'
 
 function RequireLogin() {
   const { ready, session } = useAuth()
@@ -9,14 +15,25 @@ function RequireLogin() {
   return session ? <Outlet /> : <Navigate to="/entrar" replace />
 }
 
+function Home() {
+  const { activeRole } = useAuth()
+  return <Navigate to={firstRoute(activeRole)} replace />
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/entrar" element={<LoginPage />} />
       <Route element={<RequireLogin />}>
-        <Route path="/mensalidades" element={<InvoicesPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/mensalidades" element={<InvoicesPage />} />
+          <Route path="/repasses" element={<PayoutsPage />} />
+          <Route path="/alunos" element={<StudentsPage />} />
+          <Route path="/alunos/:id" element={<StudentPage />} />
+          <Route path="/menu" element={<MenuPage />} />
+          <Route path="*" element={<Home />} />
+        </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/mensalidades" replace />} />
     </Routes>
   )
 }

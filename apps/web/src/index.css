@@ -10,6 +10,12 @@
   --color-muted: #4a443a;
   --color-danger: #b3361b;
   --color-success: #17623a;
+  --color-danger-soft: #fadcd3;
+  --color-danger-ink: #8e2a14;
+  --color-warning-soft: #fbe8b8;
+  --color-warning-ink: #5c4200;
+  --color-success-soft: #d9efdf;
+  --color-neutral-soft: #ece6d8;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
 }
