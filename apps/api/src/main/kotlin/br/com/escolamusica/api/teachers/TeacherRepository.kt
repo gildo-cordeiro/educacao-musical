@@ -41,4 +41,61 @@ class TeacherRepository {
             .query { rs, _ -> rs.getLong("teacher_id") to TeacherInstrument(rs.getLong("id"), rs.getString("name")) }
             .list()
             .groupBy({ it.first }, { it.second })
+
+    fun insert(sql: UserSql, teacher: SaveTeacher): Long =
+        sql.sql(
+            """
+            insert into teachers (name, phone, pix_key, payout_percentage, active)
+            values (:name, :phone, :pix, :percentage, :active)
+            returning id
+            """,
+        )
+            .param("name", teacher.name)
+            .param("phone", teacher.phone)
+            .param("pix", teacher.pixKey)
+            .param("percentage", teacher.payoutPercentage)
+            .param("active", teacher.active)
+            .query(Long::class.java)
+            .single()
+
+    fun update(sql: UserSql, schoolId: Long, id: Long, teacher: SaveTeacher): Int =
+        sql.sql(
+            """
+            update teachers set name = :name, phone = :phone, pix_key = :pix, payout_percentage = :percentage, active = :active
+             where id = :id and school_id = :school
+            """,
+        )
+            .param("name", teacher.name)
+            .param("phone", teacher.phone)
+            .param("pix", teacher.pixKey)
+            .param("percentage", teacher.payoutPercentage)
+            .param("active", teacher.active)
+            .param("id", id)
+            .param("school", schoolId)
+            .update()
+
+    fun delete(sql: UserSql, schoolId: Long, id: Long): Int =
+        sql.sql("delete from teachers where id = :id and school_id = :school")
+            .param("id", id)
+            .param("school", schoolId)
+            .update()
+
+    fun countInstruments(sql: UserSql, schoolId: Long, ids: List<Long>): Long =
+        sql.sql("select count(*) from instruments where school_id = :school and id in (:ids)")
+            .param("school", schoolId)
+            .param("ids", ids)
+            .query(Long::class.java)
+            .single()
+
+    fun replaceInstruments(sql: UserSql, teacherId: Long, ids: List<Long>) {
+        sql.sql("delete from teacher_instruments where teacher_id = :teacher")
+            .param("teacher", teacherId)
+            .update()
+        ids.forEach {
+            sql.sql("insert into teacher_instruments (teacher_id, instrument_id) values (:teacher, :instrument)")
+                .param("teacher", teacherId)
+                .param("instrument", it)
+                .update()
+        }
+    }
 }
