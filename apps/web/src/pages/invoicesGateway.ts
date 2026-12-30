@@ -1,4 +1,5 @@
 import type { ApiClient } from '../api/apiClient'
+import { apiMonth } from '../lib/months'
 
 export interface Invoice {
   id: number
@@ -19,12 +20,12 @@ export class InvoicesGateway {
   constructor(private readonly api: ApiClient) {}
 
   async list(month: string): Promise<Invoice[]> {
-    const response = await this.api.get<{ invoices: Invoice[] }>(`/invoices?month=${month}`)
+    const response = await this.api.get<{ invoices: Invoice[] }>(`/invoices?month=${apiMonth(month)}`)
     return response.invoices
   }
 
   generate(month: string): Promise<{ created: number }> {
-    return this.api.post(`/invoices/generate?month=${month}`)
+    return this.api.post(`/invoices/generate?month=${apiMonth(month)}`)
   }
 
   recordPayment(id: number, paidOn: string, method: PaymentMethod, cardFee: number | null): Promise<void> {
