@@ -4,10 +4,10 @@ import { useAuth } from '../auth/AuthProvider'
 import { NAV_ICONS } from '../nav/icons'
 import { visibleGroups } from '../nav/navigation'
 import { AccountPanel } from './AccountPanel'
-import { Logo } from './Logo'
+import { Logo, LogoCompact } from './Logo'
 
 const SIDE_LINK =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-colors hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-background aria-[current=page]:hover:bg-ink'
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:hover:bg-primary'
 const TAB_LINK = 'group flex min-h-15 min-w-0 flex-1 px-0.5 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium aria-[current=page]:font-semibold'
 const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border-[1.5px] border-transparent group-aria-[current=page]:border-ink group-aria-[current=page]:bg-primary'
 
@@ -25,11 +25,11 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-66 shrink-0 flex-col gap-6 border-r-[1.5px] border-ink bg-[#efe8d8] p-4 md:flex">
-        <Logo size={36} />
+      <aside className="hidden w-66 shrink-0 flex-col gap-6 border-r-[1.5px] border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
+        <Logo />
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1">
-            <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">{group.title}</span>
+            <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-sidebar-muted select-none">{group.title}</span>
             {group.items.map((item) => {
               const Icon = NAV_ICONS[item.to] ?? CalendarDays
               return (
@@ -41,23 +41,23 @@ export function AppShell() {
             })}
           </nav>
         ))}
-        <div className="mt-auto border-t border-ink/20 pt-3">
+        <div className="mt-auto border-t border-white/15 pt-3">
           <AccountPanel />
         </div>
       </aside>
-      <header className="flex items-center justify-between px-5 py-4 md:hidden">
-        <Logo size={30} />
+      <header className="flex items-center justify-between bg-sidebar px-5 py-3 md:hidden">
+        <LogoCompact />
         {profile && (
           <Link
             to="/menu"
             aria-label="Conta"
-            className="flex size-10 items-center justify-center rounded-full bg-ink font-display text-lg text-background"
+            className="flex size-10 items-center justify-center rounded-full bg-primary font-display text-lg text-ink"
           >
             {profile.name.charAt(0).toUpperCase()}
           </Link>
         )}
       </header>
-      <div className="flex-1 pb-20 md:px-12 md:py-9 md:pb-9">
+      <div className="flex-1 pt-5 pb-20 md:px-12 md:py-9 md:pb-9">
         <Outlet />
       </div>
       <nav

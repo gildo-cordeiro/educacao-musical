@@ -2,24 +2,24 @@
 @import "tw-animate-css";
 
 :root {
-  --background: #f6f1e7;
-  --foreground: #17130e;
-  --card: #fffdf8;
-  --card-foreground: #17130e;
-  --popover: #fffdf8;
-  --popover-foreground: #17130e;
-  --primary: #f2b632;
-  --primary-foreground: #17130e;
-  --secondary: #fffdf8;
-  --secondary-foreground: #17130e;
-  --muted: #ece6d8;
-  --muted-foreground: #4a443a;
-  --accent: #ece6d8;
-  --accent-foreground: #17130e;
+  --background: #f5f3ec;
+  --foreground: #14110c;
+  --card: #fffefb;
+  --card-foreground: #14110c;
+  --popover: #fffefb;
+  --popover-foreground: #14110c;
+  --primary: #e6b02a;
+  --primary-foreground: #14110c;
+  --secondary: #fffefb;
+  --secondary-foreground: #14110c;
+  --muted: #ebe8dd;
+  --muted-foreground: #4b4b47;
+  --accent: #ebe8dd;
+  --accent-foreground: #14110c;
   --destructive: #b3361b;
-  --border: #17130e;
-  --input: #17130e;
-  --ring: #17130e;
+  --border: #14110c;
+  --input: #14110c;
+  --ring: #14110c;
   --radius: 0.75rem;
 }
 
@@ -49,9 +49,14 @@
 }
 
 @theme {
-  --color-surface: #fffdf8;
-  --color-ink: #17130e;
-  --color-outline: #17130e;
+  --color-surface: #fffefb;
+  --color-ink: #14110c;
+  --color-outline: #14110c;
+  --color-accent-strong: #b8860b;
+  --color-sidebar: #0f0e0a;
+  --color-sidebar-foreground: #e9e5dd;
+  --color-sidebar-muted: #a3a39c;
+  --color-sidebar-border: #e6b02a;
   --color-danger: #b3361b;
   --color-success: #17623a;
   --color-danger-soft: #fadcd3;
@@ -59,7 +64,7 @@
   --color-warning-soft: #fbe8b8;
   --color-warning-ink: #5c4200;
   --color-success-soft: #d9efdf;
-  --color-neutral-soft: #ece6d8;
+  --color-neutral-soft: #ebe8dd;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
 }

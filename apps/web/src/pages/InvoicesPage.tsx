@@ -155,7 +155,7 @@ export function InvoicesPage() {
                   key={option.value}
                   variant="secondary"
                   aria-pressed={filter === option.value}
-                  className="rounded-full px-4 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-background"
+                  className="rounded-full px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-ink"
                   onClick={() => setFilter(option.value)}
                 >
                   {option.label} ({counts[option.value]})

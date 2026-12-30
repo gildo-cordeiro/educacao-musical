@@ -1,6 +1,6 @@
 # 0052. Notare web visual identity: Partitura
 
-- Status: Accepted
+- Status: Superseded by 0054
 - Date: 2026-12-30
 
 ## Context
