@@ -52,3 +52,20 @@ export function groupByTeacher(payouts: Payout[]): TeacherPayouts[] {
   }
   return [...groups.values()].sort((a, b) => a.teacherName.localeCompare(b.teacherName, 'pt-BR'))
 }
+
+export interface PayoutTotals {
+  total: number
+  paid: number
+  pending: number
+}
+
+export function totalsOf(payouts: Payout[]): PayoutTotals {
+  let paid = 0
+  let pending = 0
+  for (const payout of payouts) {
+    const value = Math.round(payout.amount * 100)
+    if (payout.status === 'paid') paid += value
+    else pending += value
+  }
+  return { total: (paid + pending) / 100, paid: paid / 100, pending: pending / 100 }
+}

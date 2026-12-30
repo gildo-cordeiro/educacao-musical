@@ -9,6 +9,7 @@ export interface Invoice {
   status: 'paid' | 'overdue' | 'due_soon' | 'open'
   paidOn: string | null
   paymentMethod: 'pix' | 'cash' | 'card' | null
+  schoolNet: number | null
   studentName: string
   guardianName: string | null
   instrumentName: string

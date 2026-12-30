@@ -11,6 +11,7 @@ const invoice: Invoice = {
   status: 'open',
   paidOn: null,
   paymentMethod: null,
+  schoolNet: null,
   studentName: 'Ana',
   guardianName: null,
   instrumentName: 'Violão',
