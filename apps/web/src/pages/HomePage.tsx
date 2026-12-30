@@ -12,7 +12,7 @@ import { formatMoney } from '../lib/money'
 import { listBox, listItems, listRow } from '../lib/utils'
 import { HomeGateway, type HomeSummary } from './homeGateway'
 
-const CARD = 'flex flex-col gap-1 rounded-2xl border-[1.5px] border-ink bg-surface p-4'
+const CARD = 'flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 shadow-card'
 
 function Stat({ label, value, hint, alert = false }: { label: string; value: number; hint: string; alert?: boolean }) {
   return (
@@ -93,7 +93,7 @@ export function HomePage() {
       )}
       {!error && !summary && <ListSkeleton summary />}
       {summary && banner && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-ink bg-primary/25 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-primary/25 px-4 py-3 shadow-card">
           <span className="font-semibold">{banner}.</span>
           <Button asChild>
             <Link to="/mensalidades">Ver mensalidades</Link>
