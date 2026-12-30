@@ -1,6 +1,7 @@
+import { Plus, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -85,8 +86,22 @@ export function StudentsPage() {
               Mostrar inativos
             </Label>
           </div>
-          {students.length === 0 && <p className="text-muted-foreground">Nenhum aluno cadastrado.</p>}
-          {students.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum aluno encontrado.</p>}
+          {students.length === 0 && (
+          <EmptyState
+            icon={Users}
+            title="Nenhum aluno cadastrado"
+            hint="Cadastre o primeiro aluno para matriculá-lo."
+            action={{ label: 'Novo aluno', onClick: () => setCreating(true) }}
+          />
+        )}
+          {students.length > 0 && visible.length === 0 && (
+          <EmptyState
+            icon={Users}
+            title="Nenhum aluno encontrado"
+            hint="Confira o nome ou mostre os inativos."
+            action={{ label: 'Limpar busca', secondary: true, onClick: () => { setSearch(''); setShowInactive(false) } }}
+          />
+        )}
           {visible.length > 0 && (
             <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">

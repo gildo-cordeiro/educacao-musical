@@ -1,4 +1,6 @@
+import { Clock } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -76,8 +78,21 @@ export function SlotsPage() {
               Mostrar desativados
             </Label>
           </div>
-          {slots.length === 0 && <p className="text-muted-foreground">Nenhum horário cadastrado.</p>}
-          {slots.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum horário com esse filtro.</p>}
+          {slots.length === 0 && (
+          <EmptyState
+            icon={Clock}
+            title="Nenhum horário cadastrado"
+            hint="Os horários semanais aparecem aqui quando forem criados na matrícula."
+          />
+        )}
+          {slots.length > 0 && visible.length === 0 && (
+          <EmptyState
+            icon={Clock}
+            title="Nenhum horário com esse filtro"
+            hint="Mude o professor ou mostre os desativados."
+            action={{ label: 'Limpar filtro', secondary: true, onClick: () => { setTeacherId(null); setShowInactive(false) } }}
+          />
+        )}
           {visible.length > 0 && (
             <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
