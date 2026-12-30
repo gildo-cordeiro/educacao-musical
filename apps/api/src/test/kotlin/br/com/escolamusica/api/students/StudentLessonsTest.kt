@@ -12,13 +12,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
+private val nextHour = java.util.concurrent.atomic.AtomicInteger()
+
 class StudentLessonsTest : ApiTestBase() {
 
     private val today: LocalDate = LocalDate.now(ZoneId.of(TimeConfig.SCHOOL_ZONE))
-
-    private companion object {
-        val nextHour = java.util.concurrent.atomic.AtomicInteger()
-    }
 
     private class Setup(val student: Long, val teacher: Long, val room: Long, val slot: Long)
 
