@@ -12,6 +12,10 @@ export interface NavGroup {
 
 const GROUPS: NavGroup[] = [
   {
+    title: 'Hoje',
+    items: [{ label: 'Início', to: '/inicio', roles: ['owner', 'teacher'] }],
+  },
+  {
     title: 'Pessoas',
     items: [
       { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] },

@@ -23,3 +23,7 @@ The site needs the day's lessons, the lesson record, make-ups and holidays (issu
 ## Leads
 
 Trial-class leads follow the same rule (issue #140): the API reads and writes them as the user, so RLS keeps a teacher to their own leads and the database trigger still stops a teacher from enrolling one. Converting a lead is the site's job in two calls (create the student, then `PUT /leads/{id}/student`), so the student rules stay in the students module.
+
+## Home
+
+The home screen (issue #140) reads one endpoint, `GET /home`. It composes `LessonService` and `LeadService` instead of repeating their queries, so a teacher still sees only their own lessons and leads, and adds the money totals and the attention list only for the owner. All sums are made in the API; the site only shows them.

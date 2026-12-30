@@ -11,7 +11,7 @@ const SIDE_LINK =
 const TAB_LINK = 'group flex min-h-15 min-w-0 flex-1 px-0.5 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium aria-[current=page]:font-semibold'
 const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border border-transparent group-aria-[current=page]:bg-primary'
 
-const TAB_ORDER = ['/mensalidades', '/alunos', '/aulas', '/horarios']
+const TAB_ORDER = ['/inicio', '/mensalidades', '/alunos', '/aulas']
 
 export function AppShell() {
   const { activeRole, profile, profileError } = useAuth()
