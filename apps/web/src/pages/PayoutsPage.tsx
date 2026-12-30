@@ -1,5 +1,7 @@
+import { Wallet } from 'lucide-react'
 import { stackedField } from '@/lib/utils'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -96,7 +98,13 @@ export function PayoutsPage() {
         </p>
       )}
       {!error && payouts === null && <ListSkeleton summary />}
-      {payouts?.length === 0 && <p className="text-muted-foreground">Nenhum repasse neste mês.</p>}
+      {payouts?.length === 0 && (
+        <EmptyState
+          icon={Wallet}
+          title="Nenhum repasse neste mês"
+          hint="Os repasses aparecem quando houver mensalidades pagas de alunos dos professores. Veja outro mês nas setas."
+        />
+      )}
       {payouts && payouts.length > 0 && (
         <section aria-label="Resumo do mês" className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
           {cards.map((card) => (

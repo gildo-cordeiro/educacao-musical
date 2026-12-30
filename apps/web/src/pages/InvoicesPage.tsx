@@ -1,4 +1,6 @@
+import { Banknote } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { MonthNav } from '../components/MonthNav'
@@ -163,8 +165,21 @@ export function InvoicesPage() {
               ))}
             </div>
           </div>
-          {invoices.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade neste mês.</p>}
-          {invoices.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma mensalidade com esse filtro.</p>}
+          {invoices.length === 0 && (
+          <EmptyState
+            icon={Banknote}
+            title="Nenhuma mensalidade neste mês"
+            hint="Elas são geradas pelas matrículas ativas. Veja outro mês nas setas."
+          />
+        )}
+          {invoices.length > 0 && visible.length === 0 && (
+          <EmptyState
+            icon={Banknote}
+            title="Nenhuma mensalidade com esse filtro"
+            hint="Mude a situação ou a busca."
+            action={{ label: 'Limpar filtro', secondary: true, onClick: () => { setFilter('all'); setSearch('') } }}
+          />
+        )}
           {visible.length > 0 && (
             <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_90px_110px_minmax(0,2fr)_200px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">

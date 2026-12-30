@@ -1,0 +1,21 @@
+# 0055. Lessons, attendance, make-ups and holidays in the API
+
+- Status: Accepted
+- Date: 2026-12-30
+
+## Context
+
+The site needs the day's lessons, the lesson record, make-ups and holidays (issue #140). The Flutter app does these straight on the database. ADR 0050 already moved opening a day (`POST /lessons/generate`) to the API.
+
+## Decision
+
+- Reading (`GET /lessons`) opens each day of the period first, so the site never sees a day without its lessons, then reads as the user: RLS keeps a teacher to their own lessons.
+- Writes call the database functions that already hold the rules (`save_lesson_record`, `schedule_makeup`, `unschedule_makeup`) and the triggers that block attendance before the day, on cancelled lessons and on holidays. Their messages come out as 422 through the error handler. Moving those rules into Kotlin is left to the last step of ADR 0033.
+- The service checks the role where the database does not: cancelling a lesson and marking holidays are owner only; a lesson the caller cannot see is 404.
+- The period is at most 31 days, which covers the week grid and the day list.
+- Restoring a cancelled lesson brings back `held` when every student already has an attendance mark, otherwise `scheduled`, so cancelling never loses the register.
+
+## Consequences
+
+- The site has everything the lessons screens of the app have, without touching the database.
+- The rules stay in one place (the database) until ADR 0033's last step; the API tests cover each endpoint for the owner, the lesson's teacher and another teacher.

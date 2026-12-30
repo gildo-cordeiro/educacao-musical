@@ -68,7 +68,7 @@ set the variables (`PROJECT_ID`, `REGION`, `GITHUB_REPO`, `DEPLOYER`) again befo
 ```
 PROJECT_ID=<project-id>
 REGION=southamerica-east1
-GITHUB_REPO=gildo-cordeiro/music-school-app
+GITHUB_REPO=gildo-cordeiro/educacao-musical
 gcloud config set project $PROJECT_ID
 
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com \

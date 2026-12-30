@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { ClipboardList, Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -93,8 +94,22 @@ export function EnrollmentsPage() {
               Mostrar encerradas
             </Label>
           </div>
-          {enrollments.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula cadastrada.</p>}
-          {enrollments.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula com esse filtro.</p>}
+          {enrollments.length === 0 && (
+            <EmptyState
+              icon={ClipboardList}
+              title="Nenhuma matrícula cadastrada"
+              hint="Matricule o primeiro aluno para ele aparecer na agenda e nas mensalidades."
+              action={{ label: 'Nova matrícula', onClick: () => setCreating(true) }}
+            />
+          )}
+          {enrollments.length > 0 && visible.length === 0 && (
+            <EmptyState
+              icon={ClipboardList}
+              title="Nenhuma matrícula com esse filtro"
+              hint="Mude o professor ou mostre as encerradas."
+              action={{ label: 'Limpar filtro', secondary: true, onClick: () => { setTeacherId(null); setShowEnded(false) } }}
+            />
+          )}
           {visible.length > 0 && (
             <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">

@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react'
+import { GraduationCap, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -71,7 +72,14 @@ export function TeachersPage() {
         </p>
       )}
       {!error && teachers === null && <ListSkeleton />}
-      {teachers?.length === 0 && <p className="text-muted-foreground">Nenhum professor cadastrado.</p>}
+      {teachers?.length === 0 && (
+        <EmptyState
+          icon={GraduationCap}
+          title="Nenhum professor cadastrado"
+          hint="Cadastre o primeiro professor para montar horários e matrículas."
+          action={{ label: 'Novo professor', onClick: () => setEditing('new') }}
+        />
+      )}
       {teachers && teachers.length > 0 && (
         <div className={listBox}>
           <div className={`hidden gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid ${COLUMNS}`}>

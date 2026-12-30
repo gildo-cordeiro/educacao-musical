@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react'
+import { DoorOpen, ListChecks, Music, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -95,7 +96,14 @@ export function CatalogPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="instruments">
-            {instruments.length === 0 && <p className="text-muted-foreground">Nenhum instrumento cadastrado.</p>}
+            {instruments.length === 0 && (
+              <EmptyState
+                icon={Music}
+                title="Nenhum instrumento cadastrado"
+                hint="Cadastre os instrumentos que a escola ensina."
+                action={{ label: 'Novo instrumento', onClick: () => setEditing({ section: 'instruments', item: null }) }}
+              />
+            )}
             <div className={listBox}>
               <ul className={listItems}>
                 {instruments.map((item) => (
@@ -116,7 +124,14 @@ export function CatalogPage() {
             </div>
           </TabsContent>
           <TabsContent value="rooms">
-            {rooms.length === 0 && <p className="text-muted-foreground">Nenhuma sala cadastrada.</p>}
+            {rooms.length === 0 && (
+              <EmptyState
+                icon={DoorOpen}
+                title="Nenhuma sala cadastrada"
+                hint="Cadastre as salas para organizar os horários."
+                action={{ label: 'Nova sala', onClick: () => setEditing({ section: 'rooms', item: null }) }}
+              />
+            )}
             <div className={listBox}>
               <ul className={listItems}>
                 {rooms.map((item) => (
@@ -134,7 +149,14 @@ export function CatalogPage() {
             </div>
           </TabsContent>
           <TabsContent value="plans">
-            {plans.length === 0 && <p className="text-muted-foreground">Nenhum plano cadastrado.</p>}
+            {plans.length === 0 && (
+              <EmptyState
+                icon={ListChecks}
+                title="Nenhum plano cadastrado"
+                hint="Os planos definem quantas aulas por semana e o preço da mensalidade."
+                action={{ label: 'Novo plano', onClick: () => setEditing({ section: 'plans', item: null }) }}
+              />
+            )}
             <div className={listBox}>
               <ul className={listItems}>
                 {plans.map((item) => (
