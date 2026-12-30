@@ -1,5 +1,6 @@
 import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { DeleteButton } from '../components/DeleteButton'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -13,10 +14,13 @@ interface FormShellProps {
   saving: boolean
   onSubmit: (event: FormEvent) => void
   onClose: () => void
+  onDelete?: () => Promise<string | null>
+  deleteTitle?: string
+  deleteSubtitle?: string
   children: ReactNode
 }
 
-function FormShell({ title, error, saving, onSubmit, onClose, children }: FormShellProps) {
+function FormShell({ title, error, saving, onSubmit, onClose, onDelete, deleteTitle, deleteSubtitle, children }: FormShellProps) {
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -26,13 +30,16 @@ function FormShell({ title, error, saving, onSubmit, onClose, children }: FormSh
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={saving}>
-            Salvar
-          </Button>
+        <div className="flex items-center justify-between gap-3">
+          {onDelete && deleteTitle ? <DeleteButton title={deleteTitle} subtitle={deleteSubtitle} onDelete={onDelete} /> : <span />}
+          <div className="flex gap-3">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Salvar
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>
@@ -57,10 +64,11 @@ function useSubmit(onSubmit: () => Promise<string | null> | string | null) {
 interface InstrumentFormModalProps {
   instrument: InstrumentOption | null
   onSubmit: (instrument: SaveInstrument) => Promise<string | null>
+  onDelete?: () => Promise<string | null>
   onClose: () => void
 }
 
-export function InstrumentFormModal({ instrument, onSubmit, onClose }: InstrumentFormModalProps) {
+export function InstrumentFormModal({ instrument, onSubmit, onDelete, onClose }: InstrumentFormModalProps) {
   const [name, setName] = useState(instrument?.name ?? '')
   const [priceTier, setPriceTier] = useState<SaveInstrument['priceTier']>(instrument?.priceTier ?? 'standard')
   const { error, saving, submit } = useSubmit(() =>
@@ -68,7 +76,7 @@ export function InstrumentFormModal({ instrument, onSubmit, onClose }: Instrumen
   )
 
   return (
-    <FormShell title={instrument ? 'Editar instrumento' : 'Novo instrumento'} error={error} saving={saving} onSubmit={submit} onClose={onClose}>
+    <FormShell title={instrument ? 'Editar instrumento' : 'Novo instrumento'} error={error} saving={saving} onSubmit={submit} onClose={onClose} onDelete={instrument ? onDelete : undefined} deleteTitle="Excluir instrumento" deleteSubtitle={instrument?.name}>
       <Label className={stackedField}>
         Nome *
         <Input value={name} onChange={(event) => setName(event.target.value)} />
@@ -101,17 +109,18 @@ export function InstrumentFormModal({ instrument, onSubmit, onClose }: Instrumen
 interface RoomFormModalProps {
   room: Room | null
   onSubmit: (room: SaveRoom) => Promise<string | null>
+  onDelete?: () => Promise<string | null>
   onClose: () => void
 }
 
-export function RoomFormModal({ room, onSubmit, onClose }: RoomFormModalProps) {
+export function RoomFormModal({ room, onSubmit, onDelete, onClose }: RoomFormModalProps) {
   const [name, setName] = useState(room?.name ?? '')
   const { error, saving, submit } = useSubmit(() =>
     name.trim() === '' ? 'Informe o nome da sala.' : onSubmit({ name: name.trim() }),
   )
 
   return (
-    <FormShell title={room ? 'Editar sala' : 'Nova sala'} error={error} saving={saving} onSubmit={submit} onClose={onClose}>
+    <FormShell title={room ? 'Editar sala' : 'Nova sala'} error={error} saving={saving} onSubmit={submit} onClose={onClose} onDelete={room ? onDelete : undefined} deleteTitle="Excluir sala" deleteSubtitle={room?.name}>
       <Label className={stackedField}>
         Nome *
         <Input value={name} onChange={(event) => setName(event.target.value)} />
@@ -123,10 +132,11 @@ export function RoomFormModal({ room, onSubmit, onClose }: RoomFormModalProps) {
 interface PlanFormModalProps {
   plan: PlanOption | null
   onSubmit: (plan: SavePlan) => Promise<string | null>
+  onDelete?: () => Promise<string | null>
   onClose: () => void
 }
 
-export function PlanFormModal({ plan, onSubmit, onClose }: PlanFormModalProps) {
+export function PlanFormModal({ plan, onSubmit, onDelete, onClose }: PlanFormModalProps) {
   const [name, setName] = useState(plan?.name ?? '')
   const [classes, setClasses] = useState(plan ? String(plan.classesPerWeek) : '')
   const [drums, setDrums] = useState(plan ? formatMoneyInput(plan.drumsPrice) : '')
@@ -144,7 +154,7 @@ export function PlanFormModal({ plan, onSubmit, onClose }: PlanFormModalProps) {
   })
 
   return (
-    <FormShell title={plan ? 'Editar plano' : 'Novo plano'} error={error} saving={saving} onSubmit={submit} onClose={onClose}>
+    <FormShell title={plan ? 'Editar plano' : 'Novo plano'} error={error} saving={saving} onSubmit={submit} onClose={onClose} onDelete={plan ? onDelete : undefined} deleteTitle="Excluir plano" deleteSubtitle={plan?.name}>
       <Label className={stackedField}>
         Nome *
         <Input value={name} onChange={(event) => setName(event.target.value)} />

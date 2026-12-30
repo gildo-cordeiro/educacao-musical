@@ -50,6 +50,15 @@ class EnrollmentService(
         saved
     }
 
+    fun delete(token: UserToken, id: Long) {
+        db.asUser(token) { sql ->
+            val caller = sql.caller
+            caller.requireOwner()
+            if (!repository.lock(sql, caller.schoolId, id)) throw NotFoundException("Matrícula não encontrada.")
+            repository.delete(sql, caller.schoolId, id)
+        }
+    }
+
     private fun requireReferences(sql: UserSql, school: Long, enrollment: SaveEnrollment): Int {
         if (!repository.studentExists(sql, school, enrollment.studentId)) throw NotFoundException("Aluno não encontrado.")
         if (!repository.instrumentExists(sql, school, enrollment.instrumentId)) throw NotFoundException("Instrumento não encontrado.")

@@ -35,3 +35,11 @@ The 8 o'clock summary (`POST /jobs/daily-summary`) now also opens the day's less
 ## Student profile
 
 The student's page (issue #140) reads two more endpoints. `GET /students/{id}/lessons` returns the past lessons with the student's attendance, and the same RLS that limits a teacher to their own lessons limits what they read here. `GET /students/{id}/invoices` is owner-only and reuses the invoice shape, so the reminder by WhatsApp is built on the site from the same fields as in the month list.
+
+## Changing your own name
+
+`PUT /profile/name` replaces the `set_my_name` database function the app uses. It follows ADR 0045: the login can't update `profiles`, so the API reads the caller's profile as the user and then writes only that row with `ServiceDatabase.run`, keeping the function's rules (required, at most 60 letters) in the request validation.
+
+## Deleting records
+
+`DELETE /enrollments/{id}` and `DELETE /leads/{id}` complete the deletes the app did straight on the database (teachers, instruments, rooms, plans and students already had theirs). They are owner-only and plain `delete`s as the user, so the history rules of ADR 0032 stay in the database triggers and their messages reach the site as 422 answers. The site asks to confirm and shows that message when the delete is refused.

@@ -23,7 +23,9 @@ interface AuthState {
   activeRole: string | null
   setActiveRole: (role: string) => void
   api: ApiClient
+  renameSelf: (name: string) => Promise<string | null>
   needsPassword: boolean
+  needsRoleChoice: boolean
   signIn: (email: string, password: string) => Promise<string | null>
   requestPasswordReset: (email: string) => Promise<string | null>
   acceptInvite: (email: string, code: string) => Promise<string | null>
@@ -34,6 +36,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null)
 
 const RECOVERY_KEY = `${brand.storageKeyPrefix}.recovering`
+const ROLE_CHOSEN_KEY = `${brand.storageKeyPrefix}.roleChosenBy`
 const NETWORK_FAILURE = 'Não foi possível entrar. Verifique a internet.'
 
 function isNetworkFailure(error: { status?: number; name?: string }): boolean {
@@ -59,6 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else sessionStorage.removeItem(RECOVERY_KEY)
     setRecoveringState(value)
   }, [])
+  const [roleChosenBy, setRoleChosenByState] = useState<string | null>(() => sessionStorage.getItem(ROLE_CHOSEN_KEY))
+  const setRoleChosenBy = useCallback((userId: string | null) => {
+    if (userId) sessionStorage.setItem(ROLE_CHOSEN_KEY, userId)
+    else sessionStorage.removeItem(ROLE_CHOSEN_KEY)
+    setRoleChosenByState(userId)
+  }, [])
   const lastUser = useRef<string | null>(null)
 
   useEffect(() => {
@@ -68,11 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
-      if (event === 'SIGNED_OUT') setRecovering(false)
+      if (event === 'SIGNED_OUT') {
+        setRecovering(false)
+        setRoleChosenBy(null)
+      }
       setSession(next)
     })
     return () => data.subscription.unsubscribe()
-  }, [supabase, setRecovering])
+  }, [supabase, setRecovering, setRoleChosenBy])
 
   useEffect(() => {
     if (!session) {
@@ -141,8 +153,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         api.role = role
         storeRole(role)
         setActiveRoleState(role)
+        if (session) setRoleChosenBy(session.user.id)
       },
+      needsRoleChoice: !!profile && !!session && profile.roles.length > 1 && roleChosenBy !== session.user.id,
       api,
+      renameSelf: async (name) => {
+        try {
+          const saved = await api.put<Profile>('/profile/name', { name })
+          if (session) storeProfile(PROFILE_CACHE_KEY, session.user.id, saved)
+          setProfile(saved)
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível salvar o nome. Verifique a internet.'
+        }
+      },
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? 'E-mail, telefone ou senha incorretos.' : null
@@ -174,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut()
       },
     }),
-    [ready, session, profile, profileError, activeRole, recovering, setRecovering, api, supabase],
+    [ready, session, profile, profileError, activeRole, recovering, setRecovering, roleChosenBy, setRoleChosenBy, api, supabase],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

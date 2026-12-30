@@ -50,6 +50,17 @@ export function TeachersPage() {
     return null
   }
 
+  async function remove(teacher: Teacher) {
+    try {
+      await gateway.remove(teacher.id)
+    } catch (failure) {
+      return failure instanceof ApiError ? failure.message : 'Não foi possível excluir o professor.'
+    }
+    setEditing(null)
+    await load()
+    return null
+  }
+
   async function invite(teacher: Teacher, email: string) {
     return (await gateway.invite(teacher.id, email)).code
   }
@@ -123,6 +134,7 @@ export function TeachersPage() {
           instruments={instruments}
           onSubmit={save}
           onInvite={invite}
+          onDelete={remove}
           onClose={() => setEditing(null)}
         />
       )}

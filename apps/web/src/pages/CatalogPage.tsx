@@ -190,6 +190,7 @@ export function CatalogPage() {
         <InstrumentFormModal
           instrument={editing.item as InstrumentOption | null}
           onSubmit={(body: SaveInstrument) => save(() => gateway.saveInstrument(idOf(editing.item as InstrumentOption | null), body), 'Não foi possível salvar o instrumento.')}
+          onDelete={() => save(() => gateway.removeInstrument((editing.item as InstrumentOption).id), 'Não foi possível excluir o instrumento.')}
           onClose={() => setEditing(null)}
         />
       )}
@@ -197,6 +198,7 @@ export function CatalogPage() {
         <RoomFormModal
           room={editing.item as Room | null}
           onSubmit={(body: SaveRoom) => save(() => gateway.saveRoom(idOf(editing.item as Room | null), body), 'Não foi possível salvar a sala.')}
+          onDelete={() => save(() => gateway.removeRoom((editing.item as Room).id), 'Não foi possível excluir a sala.')}
           onClose={() => setEditing(null)}
         />
       )}
@@ -204,6 +206,7 @@ export function CatalogPage() {
         <PlanFormModal
           plan={editing.item as PlanOption | null}
           onSubmit={(body: SavePlan) => save(() => gateway.savePlan(idOf(editing.item as PlanOption | null), body), 'Não foi possível salvar o plano.')}
+          onDelete={() => save(() => gateway.removePlan((editing.item as PlanOption).id), 'Não foi possível excluir o plano.')}
           onClose={() => setEditing(null)}
         />
       )}

@@ -1,6 +1,8 @@
 package br.com.escolamusica.api.profiles.dto
 
 import br.com.escolamusica.api.profiles.Profile
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 import java.util.UUID
 
 data class ProfileResponse(
@@ -21,4 +23,10 @@ fun Profile.toResponse() = ProfileResponse(
     schoolId = school?.id,
     schoolName = school?.name,
     accentColor = school?.accentColor,
+)
+
+data class RenameRequest(
+    @field:NotBlank(message = "Informe seu nome.")
+    @field:Size(max = 60, message = "Use no máximo 60 letras no nome.")
+    val name: String = "",
 )

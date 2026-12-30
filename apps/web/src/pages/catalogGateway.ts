@@ -48,6 +48,18 @@ export class CatalogGateway {
     return (await this.api.get<{ teachers: TeacherOption[] }>('/teachers')).teachers
   }
 
+  removeInstrument(id: number): Promise<void> {
+    return this.api.delete(`/instruments/${id}`)
+  }
+
+  removeRoom(id: number): Promise<void> {
+    return this.api.delete(`/rooms/${id}`)
+  }
+
+  removePlan(id: number): Promise<void> {
+    return this.api.delete(`/plans/${id}`)
+  }
+
   saveInstrument(id: number | null, body: SaveInstrument): Promise<{ id: number }> {
     return id === null ? this.api.post('/instruments', body) : this.api.put(`/instruments/${id}`, body)
   }

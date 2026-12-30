@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell'
 import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { EnrollmentsPage } from './pages/EnrollmentsPage'
+import { ChooseProfilePage } from './pages/ChooseProfilePage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { InvitePage } from './pages/InvitePage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
@@ -20,10 +21,11 @@ import { StudentPage } from './pages/StudentPage'
 import { StudentsPage } from './pages/StudentsPage'
 
 function RequireLogin() {
-  const { ready, session, needsPassword } = useAuth()
+  const { ready, session, needsPassword, needsRoleChoice } = useAuth()
   if (!ready) return <p className="p-4 text-muted-foreground">Carregando...</p>
   if (!session) return <Navigate to="/entrar" replace />
-  return needsPassword ? <SetPasswordPage /> : <Outlet />
+  if (needsPassword) return <SetPasswordPage />
+  return needsRoleChoice ? <ChooseProfilePage /> : <Outlet />
 }
 
 function Home() {

@@ -48,6 +48,15 @@ class LeadService(private val db: UserDatabase, private val repository: LeadRepo
         id
     }
 
+    fun delete(token: UserToken, id: Long) {
+        db.asUser(token) { sql ->
+            val caller = sql.caller
+            caller.requireOwner()
+            if (repository.statusOf(sql, caller.schoolId, id) == null) throw NotFoundException(NOT_FOUND)
+            repository.delete(sql, caller.schoolId, id)
+        }
+    }
+
     private fun requireOfSchool(sql: UserSql, schoolId: Long, lead: SaveLead) {
         if (lead.instrumentId != null && !repository.instrumentExists(sql, schoolId, lead.instrumentId)) {
             throw BadRequestException("Escolha um instrumento cadastrado.")

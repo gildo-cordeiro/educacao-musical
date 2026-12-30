@@ -66,6 +66,10 @@ class EnrollmentRepository {
             .update()
     }
 
+    fun delete(sql: UserSql, schoolId: Long, id: Long) {
+        sql.sql("delete from enrollments where id = :id and school_id = :school").param("id", id).param("school", schoolId).update()
+    }
+
     fun deleteLinks(sql: UserSql, id: Long) {
         sql.sql("delete from enrollment_slots where enrollment_id = :id").param("id", id).update()
     }

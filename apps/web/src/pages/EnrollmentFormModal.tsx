@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { DeleteButton } from '../components/DeleteButton'
 import { Button } from '../components/ui/button'
 import { Checkbox } from '../components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../components/ui/dialog'
@@ -21,7 +22,7 @@ import { stackedField } from '../lib/utils'
 import { slotLabel } from '../lib/schedule'
 import { todayIso } from '../lib/months'
 import { CatalogGateway, type TeacherOption } from './catalogGateway'
-import type { SaveEnrollment } from './enrollmentsGateway'
+import type { Enrollment, SaveEnrollment } from './enrollmentsGateway'
 import { SlotsGateway, type Slot } from './slotsGateway'
 import { StudentsGateway, type Student } from './studentsGateway'
 
@@ -34,27 +35,29 @@ interface Catalog {
 }
 
 interface EnrollmentFormModalProps {
+  enrollment?: Enrollment
   prefill?: { studentId: number; instrumentId: number | null; teacherId: number | null }
   slotPrefill?: { slotId: number; teacherId: number | null }
   onSubmit: (enrollment: SaveEnrollment) => Promise<string | null>
+  onDelete?: (enrollment: Enrollment) => Promise<string | null>
   onClose: () => void
 }
 
-export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }: EnrollmentFormModalProps) {
+export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit, onDelete, onClose }: EnrollmentFormModalProps) {
   const { api } = useAuth()
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [studentId, setStudentId] = useState(prefill ? String(prefill.studentId) : '')
-  const [instrumentId, setInstrumentId] = useState(prefill?.instrumentId ? String(prefill.instrumentId) : '')
-  const [teacherId, setTeacherId] = useState((prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : '')
-  const [planId, setPlanId] = useState('')
-  const [fee, setFee] = useState('')
-  const [feeTouched, setFeeTouched] = useState(false)
-  const [startDate, setStartDate] = useState(todayIso)
-  const [dueDay, setDueDay] = useState(String(dayOfMonth(todayIso())))
-  const [dueDayTouched, setDueDayTouched] = useState(false)
-  const [slotIds, setSlotIds] = useState<number[]>(slotPrefill ? [slotPrefill.slotId] : [])
-  const [active, setActive] = useState(true)
+  const [studentId, setStudentId] = useState(enrollment ? String(enrollment.studentId) : prefill ? String(prefill.studentId) : '')
+  const [instrumentId, setInstrumentId] = useState(enrollment ? String(enrollment.instrumentId) : prefill?.instrumentId ? String(prefill.instrumentId) : '')
+  const [teacherId, setTeacherId] = useState(enrollment ? String(enrollment.teacherId) : (prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : '')
+  const [planId, setPlanId] = useState(enrollment ? String(enrollment.planId) : '')
+  const [fee, setFee] = useState(enrollment?.monthlyFee != null ? formatMoneyInput(enrollment.monthlyFee) : '')
+  const [feeTouched, setFeeTouched] = useState(enrollment !== undefined)
+  const [startDate, setStartDate] = useState(enrollment?.startDate ?? todayIso())
+  const [dueDay, setDueDay] = useState(String(enrollment?.dueDay ?? dayOfMonth(todayIso())))
+  const [dueDayTouched, setDueDayTouched] = useState(enrollment !== undefined)
+  const [slotIds, setSlotIds] = useState<number[]>(enrollment ? enrollment.slots.map((slot) => slot.id) : slotPrefill ? [slotPrefill.slotId] : [])
+  const [active, setActive] = useState(enrollment ? enrollment.status === 'active' : true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -67,10 +70,10 @@ export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }:
   const plan = catalog?.plans.find((item) => item.id === Number(planId))
   const instrument = catalog?.instruments.find((item) => item.id === Number(instrumentId))
   const teachers = useMemo(
-    () => (catalog?.teachers ?? []).filter((teacher) => teacher.active && (instrumentId === '' || teacher.instruments.some((item) => item.id === Number(instrumentId)))),
+    () => (catalog?.teachers ?? []).filter((teacher) => (teacher.active || teacher.id === enrollment?.teacherId) && (instrumentId === '' || teacher.instruments.some((item) => item.id === Number(instrumentId)))),
     [catalog, instrumentId],
   )
-  const slots = useMemo(() => eligibleSlots(catalog?.slots ?? [], teacherId === '' ? null : Number(teacherId), null), [catalog, teacherId])
+  const slots = useMemo(() => eligibleSlots(catalog?.slots ?? [], teacherId === '' ? null : Number(teacherId), enrollment?.id ?? null), [catalog, teacherId, enrollment])
 
   useEffect(() => {
     if (feeTouched) return
@@ -115,7 +118,7 @@ export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }:
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent aria-describedby={undefined}>
-        <DialogTitle>Nova matrícula</DialogTitle>
+        <DialogTitle>{enrollment ? 'Editar matrícula' : 'Nova matrícula'}</DialogTitle>
         <div className="mt-4">
       {!catalog && !error && <p className="text-muted-foreground">Carregando...</p>}
       {!catalog && error && (
@@ -127,9 +130,9 @@ export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }:
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className={stackedField}>
             Aluno *
-            <NativeSelect value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+            <NativeSelect value={studentId} disabled={enrollment !== undefined} onChange={(event) => setStudentId(event.target.value)}>
               <option value="">Escolha o aluno</option>
-              {catalog.students.filter((student) => student.active).map((student) => (
+              {catalog.students.filter((student) => student.active || student.id === Number(studentId)).map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.name}
                 </option>
@@ -243,6 +246,11 @@ export function EnrollmentFormModal({ prefill, slotPrefill, onSubmit, onClose }:
             </p>
           )}
           <DialogFooter>
+            {enrollment && onDelete && (
+              <span className="mr-auto">
+                <DeleteButton title="Excluir matrícula" subtitle={`${enrollment.studentName} · ${enrollment.instrumentName}`} onDelete={() => onDelete(enrollment)} />
+              </span>
+            )}
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
             </Button>

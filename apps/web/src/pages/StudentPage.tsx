@@ -10,7 +10,8 @@ import { ageFrom, formatCpf, formatPhone } from '../lib/formatters'
 import { formatDate } from '../lib/money'
 import { todayIso } from '../lib/months'
 import { whatsAppUrl } from '../lib/whatsapp'
-import { EnrollmentsGateway, scheduleOf, type Enrollment } from './enrollmentsGateway'
+import { EnrollmentFormModal } from './EnrollmentFormModal'
+import { EnrollmentsGateway, scheduleOf, type Enrollment, type SaveEnrollment } from './enrollmentsGateway'
 import { StudentFormModal } from './StudentFormModal'
 import { StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
 import { Button } from '../components/ui/button'
@@ -34,6 +35,7 @@ export function StudentPage() {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [editingEnrollment, setEditingEnrollment] = useState<Enrollment | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const isOwner = activeRole === 'owner'
@@ -59,6 +61,28 @@ export function StudentPage() {
       return failure instanceof ApiError ? failure.message : 'Não foi possível salvar o aluno.'
     }
     setEditing(false)
+    await load()
+    return null
+  }
+
+  async function saveEnrollment(enrollment: Enrollment, values: SaveEnrollment) {
+    try {
+      await new EnrollmentsGateway(api).update(enrollment.id, values)
+    } catch (failure) {
+      return failure instanceof ApiError ? failure.message : 'Não foi possível salvar a matrícula.'
+    }
+    setEditingEnrollment(null)
+    await load()
+    return null
+  }
+
+  async function removeEnrollment(enrollment: Enrollment) {
+    try {
+      await new EnrollmentsGateway(api).remove(enrollment.id)
+    } catch (failure) {
+      return failure instanceof ApiError ? failure.message : 'Não foi possível excluir a matrícula.'
+    }
+    setEditingEnrollment(null)
     await load()
     return null
   }
@@ -157,13 +181,20 @@ export function StudentPage() {
                     Com {enrollment.teacherName} desde {formatDate(enrollment.startDate)} · {scheduleOf(enrollment)}
                   </div>
                 </div>
-                <span
-                  className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
-                    enrollment.status === 'active' ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'
-                  }`}
-                >
-                  {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
+                      enrollment.status === 'active' ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'
+                    }`}
+                  >
+                    {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
+                  </span>
+                  {isOwner && (
+                    <Button variant="secondary" aria-label={`Editar matrícula de ${enrollment.instrumentName}`} onClick={() => setEditingEnrollment(enrollment)}>
+                      Editar
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </section>
@@ -174,6 +205,14 @@ export function StudentPage() {
             </Button>
           )}
         </>
+      )}
+      {editingEnrollment && (
+        <EnrollmentFormModal
+          enrollment={editingEnrollment}
+          onSubmit={(values) => saveEnrollment(editingEnrollment, values)}
+          onDelete={removeEnrollment}
+          onClose={() => setEditingEnrollment(null)}
+        />
       )}
       {editing && student && <StudentFormModal student={student} onSubmit={save} onClose={() => setEditing(false)} />}
       {deleting && student && (

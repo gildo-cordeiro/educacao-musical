@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EnrollmentFormModal } from './EnrollmentFormModal'
+import type { Enrollment } from './enrollmentsGateway'
 
 const responses: Record<string, unknown> = {
   '/students': { students: [{ id: 1, name: 'Ana', active: true, birthDate: null, phone: null, instagram: null, specialNeeds: null, guardian: null }] },
@@ -71,5 +72,41 @@ describe('EnrollmentFormModal', () => {
     fireEvent.change(screen.getByLabelText('Instrumento *'), { target: { value: '2' } })
     expect((screen.getByLabelText('Professor *') as HTMLSelectElement).value).toBe('4')
     expect(screen.getByLabelText('Ter 17:00 · Sala 1').getAttribute('aria-checked')).toBe('true')
+  })
+
+  const existing: Enrollment = {
+    id: 9, studentId: 1, studentName: 'Ana', instrumentId: 2, instrumentName: 'Bateria', teacherId: 4, teacherName: 'Rodrigo',
+    planId: 3, planName: 'Plano 1x', classesPerWeek: 1, monthlyFee: 350, startDate: '2027-02-01', dueDay: 5, status: 'active',
+    slots: [{ id: 5, weekday: 2, startTime: '17:00:00', durationMin: 60, roomName: 'Sala 1' }],
+  }
+
+  it('opens an existing enrollment filled in, with the student locked, and saves the changes', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<EnrollmentFormModal enrollment={existing} onSubmit={onSubmit} onClose={() => {}} />)
+    await screen.findByText('Editar matrícula')
+    await waitFor(() => expect((screen.getByLabelText('Aluno *') as HTMLSelectElement).value).toBe('1'))
+    expect((screen.getByLabelText('Aluno *') as HTMLSelectElement).disabled).toBe(true)
+    expect((screen.getByLabelText(/Mensalidade/) as HTMLInputElement).value).toBe('350,00')
+    fireEvent.click(screen.getByLabelText('Ter 17:00 · Sala 1'))
+    fireEvent.click(screen.getByLabelText('Ter 17:00 · Sala 1'))
+    fireEvent.click(screen.getByRole('switch'))
+    fireEvent.click(screen.getByText('Salvar'))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        studentId: 1, instrumentId: 2, teacherId: 4, planId: 3, monthlyFee: 350, startDate: '2027-02-01',
+        dueDay: 5, status: 'ended', slotIds: [5],
+      }),
+    )
+  })
+
+  it('deletes after confirming, and shows the refusal when the API says no', async () => {
+    const onDelete = vi.fn(async () => 'Esta matrícula tem mensalidade paga e não pode ser excluída. Encerre a matrícula.')
+    render(<EnrollmentFormModal enrollment={existing} onSubmit={async () => null} onDelete={onDelete} onClose={() => {}} />)
+    await screen.findByText('Editar matrícula')
+    fireEvent.click(screen.getByText('Excluir'))
+    expect(await screen.findByText('Excluir matrícula')).toBeTruthy()
+    fireEvent.click(screen.getAllByText('Excluir')[1]!)
+    expect(await screen.findByText('Esta matrícula tem mensalidade paga e não pode ser excluída. Encerre a matrícula.')).toBeTruthy()
+    expect(onDelete).toHaveBeenCalledWith(existing)
   })
 })
