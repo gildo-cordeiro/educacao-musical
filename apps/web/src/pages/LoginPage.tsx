@@ -1,3 +1,4 @@
+import { brand } from '../brand'
 import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
@@ -33,7 +34,7 @@ export function LoginPage() {
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <h1 className="m-0">
         <Logo size={56} />
-        <span className="sr-only">Notare</span>
+        <span className="sr-only">{brand.name}</span>
       </h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Label className={stackedField}>

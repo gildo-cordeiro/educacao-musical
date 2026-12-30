@@ -1,4 +1,6 @@
-const STORAGE_KEY = 'notare.activeRole'
+import { brand } from '../brand'
+
+const STORAGE_KEY = `${brand.storageKeyPrefix}.activeRole`
 
 export function pickActiveRole(held: string[], preferred: string | null): string | null {
   if (preferred && held.includes(preferred)) return preferred
