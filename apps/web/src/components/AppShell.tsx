@@ -7,7 +7,7 @@ import { AccountPanel } from './AccountPanel'
 import { Logo } from './Logo'
 
 const SIDE_LINK =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-background aria-[current=page]:hover:bg-ink'
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-colors hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-background aria-[current=page]:hover:bg-ink'
 const TAB_LINK = 'group flex min-h-15 min-w-0 flex-1 px-0.5 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium aria-[current=page]:font-semibold'
 const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border-[1.5px] border-transparent group-aria-[current=page]:border-ink group-aria-[current=page]:bg-primary'
 

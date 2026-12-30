@@ -1,3 +1,5 @@
+import { brand } from '../brand'
+
 type LogoProps = {
   size?: number
   showName?: boolean
@@ -35,7 +37,7 @@ export function Logo({ size = 40, showName = true }: LogoProps) {
       <LogoMark size={size} />
       {showName && (
         <span className="font-semibold tracking-tight text-ink" style={{ fontSize: size * 0.78 }}>
-          notare
+          {brand.wordmark}
         </span>
       )}
     </span>

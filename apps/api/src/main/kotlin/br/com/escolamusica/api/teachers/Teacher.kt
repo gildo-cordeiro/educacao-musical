@@ -15,3 +15,12 @@ data class TeacherRow(
 data class TeacherInstrument(val id: Long, val name: String)
 
 data class TeacherDetails(val row: TeacherRow, val instruments: List<TeacherInstrument>)
+
+data class SaveTeacher(
+    val name: String,
+    val phone: String?,
+    val pixKey: String?,
+    val payoutPercentage: BigDecimal,
+    val active: Boolean,
+    val instrumentIds: List<Long>,
+)

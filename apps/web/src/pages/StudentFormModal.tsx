@@ -117,7 +117,7 @@ export function StudentFormModal({ student, onSubmit, onClose }: StudentFormModa
             />
           </Label>
         </fieldset>
-        <Label className="flex-row items-center justify-between gap-3 font-normal">
+        <Label className="flex-row items-center justify-between gap-3 font-normal leading-normal">
           <span>
             Aluno ativo
             <span className="block text-[13px] text-muted-foreground">Desative quando o aluno sair da escola</span>
