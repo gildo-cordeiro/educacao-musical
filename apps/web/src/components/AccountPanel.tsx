@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../nav/navigation'
 import { Modal } from './Modal'
 import { RenameModal } from './RenameModal'
+import { usePushNotifications } from './usePushNotifications'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import {
@@ -32,6 +33,7 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
   const { profile, activeRole, setActiveRole, renameSelf, signOut } = useAuth()
   const [choosing, setChoosing] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const push = usePushNotifications()
   if (!profile) return null
   const canSwitch = profile.roles.length > 1
   const roleLine = `${roleLabel(activeRole)}${profile.schoolName ? ` · ${profile.schoolName}` : ''}`
@@ -90,6 +92,11 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
             </ul>
           </Modal>
         )}
+        {push.state === 'on' && (
+          <Button variant="outline" disabled={push.busy} onClick={() => void push.disable()}>
+            Desativar avisos
+          </Button>
+        )}
         <Button variant="outline" onClick={() => void signOut()}>
           Sair
         </Button>
@@ -136,6 +143,11 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
         <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" onSelect={() => setRenaming(true)}>
           Mudar meu nome
         </DropdownMenuItem>
+        {push.state === 'on' && (
+          <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" disabled={push.busy} onSelect={() => void push.disable()}>
+            Desativar avisos
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem className="min-h-12 rounded-none px-3.5 text-[15px] font-medium" onSelect={() => void signOut()}>
           Sair
         </DropdownMenuItem>
