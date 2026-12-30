@@ -20,7 +20,7 @@ function Avatar({ name, size }: { name: string; size: 'md' | 'lg' }) {
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-ink font-display text-background ${size === 'lg' ? 'size-12 text-[22px]' : 'size-10 text-lg'}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-primary font-display text-ink ${size === 'lg' ? 'size-12 text-[22px]' : 'size-10 text-lg'}`}
     >
       {name.charAt(0).toUpperCase()}
     </div>
@@ -84,13 +84,13 @@ export function AccountPanel({ variant = 'menu' }: { variant?: 'menu' | 'card' }
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex w-full items-center gap-2.5 rounded-xl p-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl p-3 text-left text-sidebar-foreground outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="Conta"
         >
           <Avatar name={profile.name} size="md" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{profile.name}</span>
-            <span className="block truncate text-[13px] text-muted-foreground">{roleLine}</span>
+            <span className="block truncate text-[13px] text-sidebar-muted">{roleLine}</span>
           </span>
         </button>
       </DropdownMenuTrigger>

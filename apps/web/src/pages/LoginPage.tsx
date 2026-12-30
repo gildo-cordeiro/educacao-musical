@@ -31,38 +31,39 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="m-0">
-        <Logo size={56} />
-        <span className="sr-only">{brand.name}</span>
-      </h1>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Label className={stackedField}>
-          E-mail ou telefone
-          <Input
-            value={login}
-            onChange={(event) => setLogin(event.target.value)}
-            autoComplete="username"
-          />
-        </Label>
-        <Label className={stackedField}>
-          Senha
-          <Input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-          />
-        </Label>
-        {error && (
-          <p role="alert" className="text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" disabled={loading || !login || !password}>
-          {loading ? 'Entrando...' : 'Entrar'}
-        </Button>
-      </form>
+    <main className="flex min-h-dvh items-center justify-center bg-sidebar p-6">
+      <div className="w-full max-w-sm overflow-hidden rounded-3xl bg-surface">
+        <h1 className="m-0">
+          <Logo className="block w-full" />
+        </h1>
+        <form onSubmit={submit} className="flex flex-col gap-4 p-6">
+          <Label className={stackedField}>
+            E-mail ou telefone
+            <Input
+              value={login}
+              onChange={(event) => setLogin(event.target.value)}
+              autoComplete="username"
+            />
+          </Label>
+          <Label className={stackedField}>
+            Senha
+            <Input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+            />
+          </Label>
+          {error && (
+            <p role="alert" className="text-danger">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={loading || !login || !password}>
+            {loading ? 'Entrando...' : 'Entrar'}
+          </Button>
+        </form>
+      </div>
     </main>
   )
 }
