@@ -4,6 +4,7 @@ import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.BillingTestData
 import br.com.escolamusica.api.shared.security.UserToken
+import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
@@ -171,5 +172,23 @@ class InvoiceControllerTest : ApiTestBase() {
     fun `a wrong month format is a 400 and no token is a 401`() {
         list(OWNER, "dezembro").andExpect { status { isBadRequest() } }
         mockMvc.get("/invoices?month=2041-03").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `the owner lists every invoice of one student and no one else does`() {
+        val enrollment = BillingTestData.enrollment(jdbc, "Aluno Historico Mensalidades")
+        val invoice = BillingTestData.invoiceOf(jdbc, enrollment)
+        val student = jdbc.sql("select student_id from enrollments where id = :e").param("e", enrollment).query(Long::class.java).single()
+        val path = "/students/$student/invoices"
+        val body = mockMvc.get(path) { header("Authorization", "Bearer ${token(sub = OWNER)}") }
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val ids = JsonPath.read<List<Number>>(body, "$.invoices[*].id").map { it.toLong() }
+        check(ids == listOf(invoice)) { "ids were $ids" }
+        for (teacher in listOf(TEACHER, OTHER_TEACHER)) {
+            mockMvc.get(path) { header("Authorization", "Bearer ${token(sub = teacher)}") }.andExpect { status { isForbidden() } }
+        }
+        val other = mockMvc.get(path) { header("Authorization", "Bearer ${token(sub = OWNER_B)}") }
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Any>>(other, "$.invoices").isEmpty())
     }
 }

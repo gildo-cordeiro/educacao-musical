@@ -41,6 +41,13 @@ class InvoiceRepository {
             .query { rs, _ -> map(rs) }
             .list()
 
+    fun listOfStudent(sql: UserSql, schoolId: Long, studentId: Long): List<Invoice> =
+        sql.sql("$SELECT where i.school_id = :school and e.student_id = :student order by i.reference_month desc, i.id")
+            .param("school", schoolId)
+            .param("student", studentId)
+            .query { rs, _ -> map(rs) }
+            .list()
+
     fun find(sql: UserSql, schoolId: Long, id: Long): Invoice? =
         sql.sql("$SELECT where i.school_id = :school and i.id = :id")
             .param("school", schoolId)

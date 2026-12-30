@@ -28,6 +28,17 @@ export interface SaveStudent {
   guardian: { name: string; phone: string | null; cpf: string | null } | null
 }
 
+export interface StudentLesson {
+  lessonId: number
+  date: string
+  startTime: string
+  lessonStatus: 'scheduled' | 'held' | 'cancelled' | 'makeup'
+  report: string | null
+  teacherName: string
+  attendance: 'present' | 'absent' | 'absent_makeup' | null
+  note: string | null
+}
+
 export class StudentsGateway {
   constructor(private readonly api: ApiClient) {}
 
@@ -38,6 +49,11 @@ export class StudentsGateway {
 
   get(id: number): Promise<Student> {
     return this.api.get(`/students/${id}`)
+  }
+
+  async lessons(id: number): Promise<StudentLesson[]> {
+    const response = await this.api.get<{ lessons: StudentLesson[] }>(`/students/${id}/lessons`)
+    return response.lessons
   }
 
   create(student: SaveStudent): Promise<{ id: number }> {

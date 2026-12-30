@@ -13,7 +13,9 @@ const invoice: Invoice = {
   paymentMethod: null,
   schoolNet: null,
   studentName: 'Ana',
+  studentPhone: null,
   guardianName: null,
+  guardianPhone: null,
   instrumentName: 'Violão',
 }
 

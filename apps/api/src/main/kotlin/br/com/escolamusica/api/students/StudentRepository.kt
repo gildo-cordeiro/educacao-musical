@@ -4,6 +4,7 @@ import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.time.LocalDate
+import java.time.LocalTime
 
 @Repository
 class StudentRepository {
@@ -35,6 +36,37 @@ class StudentRepository {
             .query { rs, _ -> rs.toStudent(withCpf = false) }
             .optional()
             .orElse(null)
+
+    fun lessonsOf(sql: UserSql, schoolId: Long, studentId: Long, until: LocalDate, limit: Int): List<StudentLesson> =
+        sql.sql(
+            """
+            select l.id, l.date, l.start_time, l.status::text as lesson_status, l.report, t.name as teacher_name,
+                   a.status::text as attendance, a.note
+              from attendance a
+              join lessons l on l.id = a.lesson_id
+              join teachers t on t.id = l.teacher_id
+             where a.student_id = :student and l.school_id = :school and l.date <= :until
+             order by l.date desc, l.start_time desc
+             limit :limit
+            """,
+        )
+            .param("student", studentId)
+            .param("school", schoolId)
+            .param("until", until)
+            .param("limit", limit)
+            .query { rs, _ ->
+                StudentLesson(
+                    lessonId = rs.getLong("id"),
+                    date = rs.getObject("date", LocalDate::class.java),
+                    startTime = rs.getObject("start_time", LocalTime::class.java),
+                    lessonStatus = rs.getString("lesson_status"),
+                    report = rs.getString("report"),
+                    teacherName = rs.getString("teacher_name"),
+                    attendance = rs.getString("attendance"),
+                    note = rs.getString("note"),
+                )
+            }
+            .list()
 
     fun guardianIdOf(sql: UserSql, schoolId: Long, studentId: Long): Long? =
         sql.sql("select guardian_id from students where id = :id and school_id = :school for update")

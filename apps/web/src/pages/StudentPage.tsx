@@ -1,12 +1,15 @@
+import { MessageCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DetailSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Modal } from '../components/Modal'
+import { StudentHistory } from '../components/StudentHistory'
 import { ageFrom, formatCpf, formatPhone } from '../lib/formatters'
 import { formatDate } from '../lib/money'
 import { todayIso } from '../lib/months'
+import { whatsAppUrl } from '../lib/whatsapp'
 import { EnrollmentsGateway, scheduleOf, type Enrollment } from './enrollmentsGateway'
 import { StudentFormModal } from './StudentFormModal'
 import { StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
@@ -70,6 +73,7 @@ export function StudentPage() {
     void navigate('/alunos', { replace: true })
   }
 
+  const whatsApp = student ? whatsAppUrl(student.phone || student.guardian?.phone || null) : null
   const age = student?.birthDate ? ageFrom(student.birthDate, todayIso()) : null
 
   return (
@@ -110,9 +114,17 @@ export function StudentPage() {
                 )}
               </div>
             </div>
-            {isOwner && (
-              <Button onClick={() => setEditing(true)}>Editar aluno</Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {whatsApp && (
+                <Button variant="secondary" asChild>
+                  <a href={whatsApp} target="_blank" rel="noreferrer">
+                    <MessageCircle aria-hidden="true" />
+                    Abrir no WhatsApp
+                  </a>
+                </Button>
+              )}
+              {isOwner && <Button onClick={() => setEditing(true)}>Editar aluno</Button>}
+            </div>
           </div>
           <section className="flex flex-col gap-3 rounded-2xl border border-line shadow-card bg-surface p-5">
             <h2 className="m-0 font-display text-xl font-medium">Contato</h2>
@@ -155,6 +167,7 @@ export function StudentPage() {
               </div>
             ))}
           </section>
+          <StudentHistory studentId={studentId} isOwner={isOwner} />
           {isOwner && (
             <Button variant="ghost" className="self-start px-0 text-danger hover:bg-transparent" onClick={() => setDeleting(true)}>
               Excluir aluno

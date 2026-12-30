@@ -11,7 +11,9 @@ export interface Invoice {
   paymentMethod: 'pix' | 'cash' | 'card' | null
   schoolNet: number | null
   studentName: string
+  studentPhone: string | null
   guardianName: string | null
+  guardianPhone: string | null
   instrumentName: string
 }
 
@@ -22,6 +24,11 @@ export class InvoicesGateway {
 
   async list(month: string): Promise<Invoice[]> {
     const response = await this.api.get<{ invoices: Invoice[] }>(`/invoices?month=${apiMonth(month)}`)
+    return response.invoices
+  }
+
+  async ofStudent(studentId: number): Promise<Invoice[]> {
+    const response = await this.api.get<{ invoices: Invoice[] }>(`/students/${studentId}/invoices`)
     return response.invoices
   }
 

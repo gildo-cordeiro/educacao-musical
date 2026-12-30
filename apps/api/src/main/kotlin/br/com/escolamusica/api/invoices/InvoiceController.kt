@@ -29,6 +29,9 @@ class InvoiceController(private val invoices: InvoiceService) {
         @RequestParam @DateTimeFormat(pattern = "yyyy-MM") month: YearMonth,
     ): InvoiceMonthResponse = invoices.ofMonth(token, month).toResponse()
 
+    @GetMapping("/students/{studentId}/invoices")
+    fun ofStudent(token: UserToken, @PathVariable studentId: Long): InvoiceMonthResponse = invoices.ofStudent(token, studentId).toResponse()
+
     @PostMapping("/invoices/generate")
     fun generate(
         token: UserToken,

@@ -3,6 +3,7 @@ package br.com.escolamusica.api.students
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.students.dto.SaveStudentRequest
 import br.com.escolamusica.api.students.dto.StudentIdResponse
+import br.com.escolamusica.api.students.dto.StudentLessonListResponse
 import br.com.escolamusica.api.students.dto.StudentListResponse
 import br.com.escolamusica.api.students.dto.toResponse
 import jakarta.validation.Valid
@@ -24,6 +25,9 @@ class StudentController(private val students: StudentService) {
 
     @GetMapping("/students/{id}")
     fun get(token: UserToken, @PathVariable id: Long) = students.get(token, id).toResponse()
+
+    @GetMapping("/students/{id}/lessons")
+    fun lessons(token: UserToken, @PathVariable id: Long) = StudentLessonListResponse(students.lessonsOf(token, id).map { it.toResponse() })
 
     @PostMapping("/students")
     @ResponseStatus(HttpStatus.CREATED)
