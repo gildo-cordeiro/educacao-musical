@@ -27,6 +27,10 @@ export class TeachersGateway {
     return (await this.api.get<{ teachers: Teacher[] }>('/teachers')).teachers ?? []
   }
 
+  remove(id: number): Promise<void> {
+    return this.api.delete(`/teachers/${id}`)
+  }
+
   save(id: number | null, body: SaveTeacher): Promise<{ id: number }> {
     return id === null ? this.api.post('/teachers', body) : this.api.put(`/teachers/${id}`, body)
   }

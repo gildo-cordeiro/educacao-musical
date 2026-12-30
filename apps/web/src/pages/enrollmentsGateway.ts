@@ -51,6 +51,14 @@ export class EnrollmentsGateway {
   create(enrollment: SaveEnrollment): Promise<{ id: number }> {
     return this.api.post('/enrollments', enrollment)
   }
+
+  update(id: number, enrollment: SaveEnrollment): Promise<{ id: number }> {
+    return this.api.put(`/enrollments/${id}`, enrollment)
+  }
+
+  remove(id: number): Promise<void> {
+    return this.api.delete(`/enrollments/${id}`)
+  }
 }
 
 export function scheduleOf(enrollment: Enrollment): string {

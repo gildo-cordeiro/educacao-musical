@@ -80,6 +80,10 @@ class LeadRepository {
             .update()
     }
 
+    fun delete(sql: UserSql, schoolId: Long, id: Long) {
+        sql.sql("delete from leads where id = :id and school_id = :school").param("id", id).param("school", schoolId).update()
+    }
+
     fun setStatus(sql: UserSql, schoolId: Long, id: Long, status: String) {
         sql.sql("update leads set status = cast(:status as lead_status) where id = :id and school_id = :school")
             .param("status", status)

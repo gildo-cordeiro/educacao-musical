@@ -1,5 +1,6 @@
 import { stackedField } from '@/lib/utils'
 import { useState, type FormEvent } from 'react'
+import { DeleteButton } from '../components/DeleteButton'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -14,12 +15,13 @@ interface LeadFormModalProps {
   instruments: { id: number; name: string }[]
   teachers: { id: number; name: string }[]
   onSubmit: (lead: SaveLead) => Promise<string | null>
+  onDelete?: (lead: Lead) => Promise<string | null>
   onClose: () => void
 }
 
 const EDITABLE: Exclude<LeadStatus, 'enrolled'>[] = ['scheduled', 'attended', 'dropped']
 
-export function LeadFormModal({ lead, instruments, teachers, onSubmit, onClose }: LeadFormModalProps) {
+export function LeadFormModal({ lead, instruments, teachers, onSubmit, onDelete, onClose }: LeadFormModalProps) {
   const [name, setName] = useState(lead?.name ?? '')
   const [phone, setPhone] = useState(formatPhone(lead?.phone ?? ''))
   const [instrumentId, setInstrumentId] = useState(lead?.instrumentId ? String(lead.instrumentId) : '')
@@ -116,13 +118,16 @@ export function LeadFormModal({ lead, instruments, teachers, onSubmit, onClose }
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={saving}>
-            Salvar
-          </Button>
+        <div className="flex items-center justify-between gap-3">
+          {lead && onDelete ? <DeleteButton title="Excluir interessado" subtitle={lead.name} onDelete={() => onDelete(lead)} /> : <span />}
+          <div className="flex gap-3">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Salvar
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

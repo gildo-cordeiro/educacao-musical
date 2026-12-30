@@ -18,6 +18,10 @@ export class LeadsGateway {
     return response.leads
   }
 
+  remove(id: number): Promise<void> {
+    return this.api.delete(`/leads/${id}`)
+  }
+
   save(id: number | null, lead: SaveLead): Promise<{ id: number }> {
     return id === null ? this.api.post('/leads', lead) : this.api.put(`/leads/${id}`, lead)
   }
