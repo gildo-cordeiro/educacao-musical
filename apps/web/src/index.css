@@ -1,7 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
+  color-scheme: light;
   --background: #f5f3ec;
   --foreground: #14110c;
   --card: #fffefb;
