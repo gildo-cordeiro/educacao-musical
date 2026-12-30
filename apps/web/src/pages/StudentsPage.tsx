@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
@@ -6,6 +7,7 @@ import { formatPhone } from '../lib/formatters'
 import { StudentFormModal } from './StudentFormModal'
 import { filterStudents, StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
 import { Button } from '../components/ui/button'
+import { listBox, listItems, listRow } from '../lib/utils'
 import { Checkbox } from '../components/ui/checkbox'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
@@ -51,7 +53,13 @@ export function StudentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Alunos</h1>
         {isOwner && (
-          <Button onClick={() => setCreating(true)}>Novo aluno</Button>
+          <Button
+            className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
+            onClick={() => setCreating(true)}
+          >
+            <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
+            Novo aluno
+          </Button>
         )}
       </div>
       {error && (
@@ -79,19 +87,19 @@ export function StudentsPage() {
           {students.length === 0 && <p className="text-muted-foreground">Nenhum aluno cadastrado.</p>}
           {students.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum aluno encontrado.</p>}
           {visible.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
+            <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno</span>
                 <span>Telefone</span>
                 <span>Responsável</span>
                 <span>Situação</span>
               </div>
-              <ul className="m-0 list-none p-0">
+              <ul className={listItems}>
                 {visible.map((student) => (
-                  <li key={student.id} className="border-t border-ink/15 first:border-t-0 md:first:border-t">
+                  <li key={student.id} className={listRow}>
                     <Link
                       to={`/alunos/${student.id}`}
-                      className="flex min-h-14 flex-col gap-1 px-4 py-3 md:grid md:grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] md:items-center md:gap-4 md:px-6"
+                      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 p-3 md:grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] md:gap-4 md:px-6"
                     >
                       <span className="flex items-center gap-3">
                         <span
@@ -102,9 +110,9 @@ export function StudentsPage() {
                         </span>
                         <span className="text-base font-semibold">{student.name}</span>
                       </span>
-                      <span>{student.phone ? formatPhone(student.phone) : '—'}</span>
-                      <span className="text-muted-foreground">{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
-                      <span>
+                      <span className="col-span-2 row-start-2 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base md:text-foreground">{student.phone ? formatPhone(student.phone) : '—'}</span>
+                      <span className="col-span-2 row-start-3 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base">{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
+                      <span className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
                         <span
                           className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
                             student.active ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'

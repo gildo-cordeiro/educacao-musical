@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { listBox, listItems, listRow } from '../lib/utils'
 import { Checkbox } from '../components/ui/checkbox'
 import { Label } from '../components/ui/label'
 import { NativeSelect } from '../components/ui/native-select'
@@ -51,7 +53,13 @@ export function EnrollmentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
         {activeRole === 'owner' && (
-          <Button onClick={() => setCreating(true)}>Nova matrícula</Button>
+          <Button
+            className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
+            onClick={() => setCreating(true)}
+          >
+            <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
+            Nova matrícula
+          </Button>
         )}
       </div>
       {error && (
@@ -87,7 +95,7 @@ export function EnrollmentsPage() {
           {enrollments.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula cadastrada.</p>}
           {enrollments.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula com esse filtro.</p>}
           {visible.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
+            <div className={listBox}>
               <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno e instrumento</span>
                 <span>Plano</span>
@@ -95,21 +103,26 @@ export function EnrollmentsPage() {
                 <span>Horários</span>
                 <span>Situação</span>
               </div>
-              <ul className="m-0 list-none p-0">
+              <ul className={listItems}>
                 {visible.map((enrollment) => (
-                  <li key={enrollment.id} className="border-t border-ink/15 first:border-t-0 md:first:border-t">
+                  <li key={enrollment.id} className={listRow}>
                     <Link
                       to={`/alunos/${enrollment.studentId}`}
-                      className="flex min-h-14 flex-col gap-1 px-4 py-3 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] md:items-center md:gap-4 md:px-6"
+                      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 p-3.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] md:items-center md:gap-4 md:px-6 md:py-3"
                     >
-                      <span>
-                        <span className="block text-base font-semibold">{enrollment.studentName}</span>
-                        <span className="block text-sm text-muted-foreground">{enrollment.instrumentName}</span>
+                      <span className="min-w-0">
+                        <span className="text-base font-semibold md:block">{enrollment.studentName}</span>
+                        <span className="text-base font-semibold before:content-['_·_'] md:block md:text-sm md:font-normal md:text-muted-foreground md:before:content-none">
+                          {enrollment.instrumentName}
+                        </span>
                       </span>
-                      <span>{enrollment.planName}</span>
-                      <span>{enrollment.teacherName}</span>
-                      <span className="text-muted-foreground">{scheduleOf(enrollment)}</span>
-                      <span>
+                      <span className="col-span-2 row-start-2 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base md:text-foreground">
+                        {enrollment.planName}
+                        <span className="md:hidden"> com {enrollment.teacherName}</span>
+                      </span>
+                      <span className="hidden md:inline">{enrollment.teacherName}</span>
+                      <span className="col-span-2 row-start-3 text-[13px] md:col-span-1 md:row-start-auto md:text-base md:text-muted-foreground">{scheduleOf(enrollment)}</span>
+                      <span className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
                         <Badge variant={enrollment.status === 'active' ? 'success' : 'neutral'}>
                           {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
                         </Badge>

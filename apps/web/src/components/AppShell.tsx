@@ -1,29 +1,44 @@
-import { NavLink, Outlet } from 'react-router'
+import { CalendarDays, Ellipsis } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { NAV_ICONS } from '../nav/icons'
 import { visibleGroups } from '../nav/navigation'
 import { AccountPanel } from './AccountPanel'
 import { Logo } from './Logo'
 
-const SIDE_LINK = 'flex min-h-11 items-center rounded-xl px-3 text-[15px] aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-background'
-const TAB_LINK = 'flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium aria-[current=page]:font-semibold aria-[current=page]:underline'
+const SIDE_LINK =
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-background aria-[current=page]:hover:bg-ink'
+const TAB_LINK = 'group flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium aria-[current=page]:font-semibold'
+const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border-[1.5px] border-transparent group-aria-[current=page]:border-ink group-aria-[current=page]:bg-primary'
+
+const TAB_ORDER = ['/mensalidades', '/alunos', '/matriculas', '/horarios']
 
 export function AppShell() {
-  const { activeRole } = useAuth()
+  const { activeRole, profile } = useAuth()
+  const { pathname } = useLocation()
   const groups = visibleGroups(activeRole)
-  const tabs = groups.flatMap((group) => group.items)
+  const tabs = groups
+    .flatMap((group) => group.items)
+    .filter((item) => TAB_ORDER.includes(item.to))
+    .sort((a, b) => TAB_ORDER.indexOf(a.to) - TAB_ORDER.indexOf(b.to))
+  const moreActive = !tabs.some((item) => pathname.startsWith(item.to))
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-66 shrink-0 flex-col gap-5 border-r-[1.5px] border-ink bg-[#efe8d8] p-4 md:flex">
+      <aside className="hidden w-66 shrink-0 flex-col gap-6 border-r-[1.5px] border-ink bg-[#efe8d8] p-4 md:flex">
         <Logo size={36} />
         {groups.map((group) => (
-          <nav key={group.title} aria-label={group.title} className="flex flex-col gap-0.5">
-            <span className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{group.title}</span>
-            {group.items.map((item) => (
-              <NavLink key={item.to} to={item.to} className={SIDE_LINK}>
-                {item.label}
-              </NavLink>
-            ))}
+          <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1">
+            <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 select-none">{group.title}</span>
+            {group.items.map((item) => {
+              const Icon = NAV_ICONS[item.to] ?? CalendarDays
+              return (
+                <NavLink key={item.to} to={item.to} className={SIDE_LINK}>
+                  <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                  {item.label}
+                </NavLink>
+              )
+            })}
           </nav>
         ))}
         <div className="mt-auto border-t border-ink/20 pt-3">
@@ -32,6 +47,15 @@ export function AppShell() {
       </aside>
       <header className="flex items-center justify-between px-5 py-4 md:hidden">
         <Logo size={30} />
+        {profile && (
+          <Link
+            to="/menu"
+            aria-label="Conta"
+            className="flex size-10 items-center justify-center rounded-full bg-ink font-display text-lg text-background"
+          >
+            {profile.name.charAt(0).toUpperCase()}
+          </Link>
+        )}
       </header>
       <div className="flex-1 pb-20 md:px-12 md:py-9 md:pb-9">
         <Outlet />
@@ -40,12 +64,21 @@ export function AppShell() {
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 flex border-t-[1.5px] border-ink bg-surface pb-2 md:hidden"
       >
-        {tabs.map((item) => (
-          <NavLink key={item.to} to={item.to} className={TAB_LINK}>
-            {item.label}
-          </NavLink>
-        ))}
-        <NavLink to="/menu" className={TAB_LINK}>
+        {tabs.map((item) => {
+          const Icon = NAV_ICONS[item.to] ?? CalendarDays
+          return (
+            <NavLink key={item.to} to={item.to} className={TAB_LINK}>
+              <span className={TAB_PILL}>
+                <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              {item.label}
+            </NavLink>
+          )
+        })}
+        <NavLink to="/menu" className={TAB_LINK} aria-current={moreActive ? 'page' : undefined}>
+          <span className={TAB_PILL}>
+            <Ellipsis size={22} strokeWidth={1.8} aria-hidden="true" />
+          </span>
           Mais
         </NavLink>
       </nav>
