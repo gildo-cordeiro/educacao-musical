@@ -12,7 +12,10 @@ export interface NavGroup {
 const GROUPS: NavGroup[] = [
   {
     title: 'Financeiro',
-    items: [{ label: 'Mensalidades', to: '/mensalidades', roles: ['owner'] }],
+    items: [
+      { label: 'Mensalidades', to: '/mensalidades', roles: ['owner'] },
+      { label: 'Repasses', to: '/repasses', roles: ['owner'] },
+    ],
   },
 ]
 

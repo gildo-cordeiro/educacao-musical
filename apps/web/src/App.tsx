@@ -5,6 +5,7 @@ import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
+import { PayoutsPage } from './pages/PayoutsPage'
 
 function RequireLogin() {
   const { ready, session } = useAuth()
@@ -24,6 +25,7 @@ export function App() {
       <Route element={<RequireLogin />}>
         <Route element={<AppShell />}>
           <Route path="/mensalidades" element={<InvoicesPage />} />
+          <Route path="/repasses" element={<PayoutsPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="*" element={<Home />} />
         </Route>

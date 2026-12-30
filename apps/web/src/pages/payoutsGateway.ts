@@ -1,0 +1,54 @@
+import type { ApiClient } from '../api/apiClient'
+import { apiMonth } from '../lib/months'
+
+export interface Payout {
+  id: number
+  amount: number
+  status: 'pending' | 'paid'
+  paidOn: string | null
+  teacherId: number
+  teacherName: string
+  teacherPixKey: string | null
+  referenceMonth: string
+  studentName: string
+  instrumentName: string
+}
+
+export class PayoutsGateway {
+  constructor(private readonly api: ApiClient) {}
+
+  async list(month: string): Promise<Payout[]> {
+    const response = await this.api.get<{ payouts: Payout[] }>(`/payouts?month=${apiMonth(month)}`)
+    return response.payouts
+  }
+
+  markPaid(ids: number[], paidOn: string): Promise<{ marked: number }> {
+    return this.api.post('/payouts/paid', { ids, paidOn })
+  }
+
+  undoPayment(id: number): Promise<void> {
+    return this.api.delete(`/payouts/${id}/payment`)
+  }
+}
+
+export interface TeacherPayouts {
+  teacherId: number
+  teacherName: string
+  teacherPixKey: string | null
+  payouts: Payout[]
+}
+
+export function groupByTeacher(payouts: Payout[]): TeacherPayouts[] {
+  const groups = new Map<number, TeacherPayouts>()
+  for (const payout of payouts) {
+    const group = groups.get(payout.teacherId) ?? {
+      teacherId: payout.teacherId,
+      teacherName: payout.teacherName,
+      teacherPixKey: payout.teacherPixKey,
+      payouts: [],
+    }
+    group.payouts.push(payout)
+    groups.set(payout.teacherId, group)
+  }
+  return [...groups.values()].sort((a, b) => a.teacherName.localeCompare(b.teacherName, 'pt-BR'))
+}
