@@ -10,6 +10,11 @@ function clientWith(response: Response | Error, token: string | null = 'jwt') {
   return { client, fetcher }
 }
 
+function freshClient() {
+  const fetcher = vi.fn(async () => Response.json({ ok: true }))
+  return { client: new ApiClient('https://api.test', async () => 'jwt', fetcher as unknown as typeof fetch), fetcher }
+}
+
 describe('ApiClient', () => {
   it('sends the bearer token and the active role', async () => {
     const { client, fetcher } = clientWith(Response.json({ ok: true }))
@@ -46,5 +51,58 @@ describe('ApiClient', () => {
   it('reports a network failure', async () => {
     const { client } = clientWith(new TypeError('fail'))
     await expect(client.get('/profile')).rejects.toMatchObject({ status: 0 })
+  })
+
+  describe('read cache', () => {
+    it('answers a repeated read from memory and shares a read already in flight', async () => {
+      const { client, fetcher } = freshClient()
+      const first = client.get('/invoices')
+      const second = client.get('/invoices')
+      await Promise.all([first, second])
+      await client.get('/invoices')
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps one entry per path and per role', async () => {
+      const { client, fetcher } = freshClient()
+      await client.get('/a')
+      await client.get('/b')
+      client.role = 'teacher'
+      await client.get('/a')
+      expect(fetcher).toHaveBeenCalledTimes(3)
+    })
+
+    it('forgets everything after a write, even a failed one', async () => {
+      const { client, fetcher } = freshClient()
+      await client.get('/invoices')
+      await client.post('/invoices/1/payment', {})
+      await client.get('/invoices')
+      expect(fetcher).toHaveBeenCalledTimes(3)
+    })
+
+    it('forgets everything after a file upload', async () => {
+      const { client, fetcher } = freshClient()
+      await client.get('/school')
+      await client.putBlob('/school/logo', new Blob(['x'], { type: 'image/png' }))
+      await client.get('/school')
+      expect(fetcher).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not cache a failure', async () => {
+      const failing = vi.fn(async () => Response.json({}, { status: 500 }))
+      const client = new ApiClient('https://api.test', async () => 'jwt', failing as unknown as typeof fetch)
+      await client.get('/x').catch(() => undefined)
+      await client.get('/x').catch(() => undefined)
+      expect(failing).toHaveBeenCalledTimes(2)
+    })
+
+    it('drops an answer that was already in flight when the cache was cleared', async () => {
+      const { client, fetcher } = freshClient()
+      const reading = client.get('/invoices')
+      client.clearCache()
+      await reading
+      await client.get('/invoices')
+      expect(fetcher).toHaveBeenCalledTimes(2)
+    })
   })
 })

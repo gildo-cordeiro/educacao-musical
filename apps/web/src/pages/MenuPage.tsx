@@ -11,7 +11,7 @@ export function MenuPage() {
   return (
     <main className="flex flex-col gap-3.5 px-5 md:px-0">
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Menu</h1>
-      <section className="rounded-2xl border-[1.5px] border-ink bg-surface p-3.5 md:hidden">
+      <section className="rounded-2xl border border-line shadow-card bg-surface p-3.5 md:hidden">
         <AccountPanel variant="card" />
       </section>
       {profileError && (
@@ -25,9 +25,9 @@ export function MenuPage() {
       {groups.map((group) => (
         <section key={group.title} className="flex flex-col gap-1.5">
           <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{group.title}</h2>
-          <ul className="m-0 list-none overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface p-0">
+          <ul className="m-0 list-none overflow-hidden rounded-2xl border border-line shadow-card bg-surface p-0">
             {group.items.map((item) => (
-              <li key={item.to} className="border-t border-ink/15 first:border-t-0">
+              <li key={item.to} className="border-t border-line first:border-t-0">
                 <Link to={item.to} className="flex min-h-12 items-center justify-between px-4 text-[15px] font-medium">
                   {item.label}
                   <Icon name="next" size={16} />

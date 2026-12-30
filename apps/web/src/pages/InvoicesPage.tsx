@@ -136,7 +136,7 @@ export function InvoicesPage() {
         <>
           <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {cards.map((card) => (
-              <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border-[1.5px] border-ink p-4 md:px-5 ${card.tone}`}>
+              <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border border-line shadow-card p-4 md:px-5 ${card.tone}`}>
                 <span className="text-sm font-medium text-muted-foreground">{card.label}</span>
                 <span className="font-display text-2xl font-semibold whitespace-nowrap md:text-3xl">{formatMoney(card.value)}</span>
               </div>

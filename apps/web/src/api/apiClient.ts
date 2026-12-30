@@ -14,8 +14,13 @@ const SERVER_MESSAGE = 'Algo deu errado no servidor. Tente de novo em instantes.
 const SESSION_MESSAGE = 'Sua sessão expirou. Entre de novo.'
 const FORBIDDEN_MESSAGE = 'Você não tem permissão para isso.'
 
+const CACHE_TTL_MS = 30_000
+
 export class ApiClient {
   role: string | null = null
+  private readonly cache = new Map<string, { at: number; value: unknown }>()
+  private readonly inflight = new Map<string, Promise<unknown>>()
+  private generation = 0
 
   constructor(
     private readonly baseUrl: string,
@@ -24,19 +29,49 @@ export class ApiClient {
   ) {}
 
   get<T>(path: string): Promise<T> {
-    return this.request<T>('GET', path)
+    const key = `${this.role ?? ''} ${path}`
+    const hit = this.cache.get(key)
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return Promise.resolve(hit.value as T)
+    const pending = this.inflight.get(key)
+    if (pending) return pending as Promise<T>
+    const generation = this.generation
+    const fetched = this.request<T>('GET', path)
+      .then((value) => {
+        if (generation === this.generation) this.cache.set(key, { at: Date.now(), value })
+        return value
+      })
+      .finally(() => {
+        if (this.inflight.get(key) === fetched) this.inflight.delete(key)
+      })
+    this.inflight.set(key, fetched)
+    return fetched
   }
 
   post<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('POST', path, body)
+    return this.write<T>('POST', path, body)
   }
 
   put<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>('PUT', path, body)
+    return this.write<T>('PUT', path, body)
   }
 
   delete<T>(path: string): Promise<T> {
-    return this.request<T>('DELETE', path)
+    return this.write<T>('DELETE', path)
+  }
+
+  clearCache(): void {
+    this.generation += 1
+    this.cache.clear()
+    this.inflight.clear()
+  }
+
+  private async write<T>(method: string, path: string, body?: unknown): Promise<T> {
+    this.clearCache()
+    try {
+      return await this.request<T>(method, path, body)
+    } finally {
+      this.clearCache()
+    }
   }
 
   async getBlob(path: string): Promise<Blob | null> {
@@ -45,7 +80,12 @@ export class ApiClient {
   }
 
   async putBlob(path: string, blob: Blob): Promise<void> {
-    await this.send('PUT', path, blob, blob.type)
+    this.clearCache()
+    try {
+      await this.send('PUT', path, blob, blob.type)
+    } finally {
+      this.clearCache()
+    }
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {

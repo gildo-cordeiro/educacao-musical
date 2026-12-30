@@ -84,7 +84,7 @@ export function CatalogPage() {
       {!error && instruments === null && <ListSkeleton rows={3} />}
       {instruments && (
         <Tabs value={section} onValueChange={(value) => setSection(value as Section)}>
-          <TabsList variant="line" className="h-auto w-full justify-start gap-1 rounded-none border-b-[1.5px] border-ink p-0">
+          <TabsList variant="line" className="h-auto w-full justify-start gap-1 rounded-none border-b border-line p-0">
             <TabsTrigger value="instruments" className={TRIGGER}>
               Instrumentos
             </TabsTrigger>

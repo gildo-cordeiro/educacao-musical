@@ -103,7 +103,7 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onC
               Gerar código para nova senha
             </Button>
             {code && (
-              <p role="status" className="m-0 rounded-xl border-[1.5px] border-ink bg-surface p-3">
+              <p role="status" className="m-0 rounded-xl border border-line shadow-card bg-surface p-3">
                 Código de acesso: <b>{code}</b>
                 <span className="block text-[13px] text-muted-foreground">Envie pelo WhatsApp. Ele vale uma vez só.</span>
               </p>

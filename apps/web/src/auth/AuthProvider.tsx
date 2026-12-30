@@ -1,8 +1,10 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiClient, ApiError } from '../api/apiClient'
 import { pickActiveRole, readStoredRole, storeRole } from './activeRole'
+import { brand } from '../brand'
 import { env } from './env'
+import { readCachedProfile, storeProfile } from './profileStorage'
 
 export interface Profile {
   id: string
@@ -27,6 +29,8 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+const PROFILE_CACHE_KEY = `${brand.storageKeyPrefix}.profile`
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const supabase = useMemo<SupabaseClient>(() => createClient(env.supabaseUrl(), env.supabaseKey()), [])
   const api = useMemo(
@@ -38,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [activeRole, setActiveRoleState] = useState<string | null>(null)
+  const lastUser = useRef<string | null>(null)
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -54,9 +59,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileError(null)
       setActiveRoleState(null)
       api.role = null
+      api.clearCache()
+      storeProfile(PROFILE_CACHE_KEY, '', null)
+      lastUser.current = null
       return
     }
     let active = true
+    const userId = session.user.id
+    const cached = readCachedProfile(PROFILE_CACHE_KEY, userId)
+    if (lastUser.current !== userId) {
+      api.role = null
+      api.clearCache()
+      setProfile(null)
+      setActiveRoleState(null)
+      lastUser.current = userId
+    }
+    const cachedRole = cached ? pickActiveRole(cached.roles, readStoredRole()) : null
+    if (cached && cachedRole) {
+      api.role = cachedRole
+      setActiveRoleState(cachedRole)
+      setProfile((current) => current ?? cached)
+    }
     api
       .get<Profile>('/profile')
       .then((loaded) => {
@@ -64,12 +87,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const role = pickActiveRole(loaded.roles, readStoredRole())
         if (!role) {
           setProfileError('Seu login não tem um perfil ativo numa escola.')
+          setProfile(null)
+          storeProfile(PROFILE_CACHE_KEY, userId, null)
           return
         }
         api.role = role
         setActiveRoleState(role)
         setProfileError(null)
-        setProfile(loaded)
+        storeProfile(PROFILE_CACHE_KEY, userId, loaded)
+        setProfile((current) => (current && JSON.stringify(current) === JSON.stringify(loaded) && role === cachedRole ? current : loaded))
       })
       .catch((failure: unknown) => {
         if (!active) return
@@ -90,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeRole,
       setActiveRole: (role) => {
         if (!profile?.roles.includes(role)) return
+        api.clearCache()
         api.role = role
         storeRole(role)
         setActiveRoleState(role)

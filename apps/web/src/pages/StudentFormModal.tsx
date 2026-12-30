@@ -93,7 +93,7 @@ export function StudentFormModal({ student, initial, onSubmit, onClose }: Studen
           />
           <span className="text-[13px] text-muted-foreground">Visível só para o administrador e o professor do aluno</span>
         </Label>
-        <fieldset className="flex flex-col gap-3 rounded-xl border-[1.5px] border-ink p-3">
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-line shadow-card p-3">
           <legend className="px-1 text-sm font-semibold">Responsável (obrigatório para menor de idade)</legend>
           <Label className={stackedField}>
             Nome do responsável

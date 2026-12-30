@@ -9,7 +9,7 @@ interface MonthNavProps {
 
 export function MonthNav({ month, onChange }: MonthNavProps) {
   return (
-    <nav className="inline-flex items-center gap-1 rounded-[14px] border-[1.5px] border-ink bg-surface p-1" aria-label="Mês">
+    <nav className="inline-flex items-center gap-1 rounded-[14px] border border-line shadow-card bg-surface p-1" aria-label="Mês">
       <Button variant="ghost" size="icon" aria-label="Mês anterior" onClick={() => onChange(shiftMonth(month, -1))}>
         <Icon name="previous" />
       </Button>

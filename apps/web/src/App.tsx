@@ -24,7 +24,8 @@ function RequireLogin() {
 }
 
 function Home() {
-  const { activeRole } = useAuth()
+  const { activeRole, profileError } = useAuth()
+  if (!activeRole && !profileError) return null
   return <Navigate to={firstRoute(activeRole)} replace />
 }
 
