@@ -40,7 +40,7 @@ jobs:
       # The URL is not secret (same project ref as deploy.yml); the key stays out of the repo (ADR 0006).
       - name: Write config.json
         env:
-          SUPABASE_URL: https://kmizehceqtuzggcfmyfv.supabase.co
+          SUPABASE_URL: https://ltdtyperrzwnnmjzcldg.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           API_URL: https://music-school-api-330427851494.southamerica-east1.run.app
         run: |
