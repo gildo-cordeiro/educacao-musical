@@ -22,7 +22,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
           width="7"
           height={bar.height}
           rx="3.5"
-          fill={bar.accent ? 'var(--color-accent)' : '#17130e'}
+          fill={bar.accent ? 'var(--color-primary)' : '#17130e'}
         />
       ))}
     </svg>

@@ -17,6 +17,7 @@ import {
   type InstrumentOption,
   type PlanOption,
 } from '../lib/enrollmentForm'
+import { stackedField } from '../lib/utils'
 import { slotLabel } from '../lib/schedule'
 import { todayIso } from '../lib/months'
 import { CatalogGateway, type TeacherOption } from './catalogGateway'
@@ -114,7 +115,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
       <DialogContent aria-describedby={undefined}>
         <DialogTitle>Nova matrícula</DialogTitle>
         <div className="mt-4">
-      {!catalog && !error && <p className="text-muted">Carregando...</p>}
+      {!catalog && !error && <p className="text-muted-foreground">Carregando...</p>}
       {!catalog && error && (
         <p role="alert" className="text-danger">
           {error}
@@ -122,7 +123,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
       )}
       {catalog && (
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <Label>
+          <Label className={stackedField}>
             Aluno *
             <NativeSelect value={studentId} onChange={(event) => setStudentId(event.target.value)}>
               <option value="">Escolha o aluno</option>
@@ -133,7 +134,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               ))}
             </NativeSelect>
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Instrumento *
             <NativeSelect value={instrumentId}
               onChange={(event) => {
@@ -150,7 +151,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               ))}
             </NativeSelect>
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Professor *
             <NativeSelect value={teacherId}
               onChange={(event) => {
@@ -166,7 +167,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               ))}
             </NativeSelect>
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Plano *
             <NativeSelect value={planId} onChange={(event) => setPlanId(event.target.value)}>
               <option value="">Escolha o plano</option>
@@ -177,7 +178,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               ))}
             </NativeSelect>
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Mensalidade *
             <Input
               inputMode="decimal"
@@ -187,9 +188,9 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
                 setFee(event.target.value)
               }}
             />
-            <span className="text-[13px] text-muted">Sugerida pelo plano e instrumento; pode ajustar</span>
+            <span className="text-[13px] text-muted-foreground">Sugerida pelo plano e instrumento; pode ajustar</span>
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Início
             <Input
               type="date"
@@ -200,7 +201,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
               }}
             />
           </Label>
-          <Label>
+          <Label className={stackedField}>
             Dia do vencimento
             <Input
               inputMode="numeric"
@@ -210,12 +211,12 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
                 setDueDay(event.target.value)
               }}
             />
-            <span className="text-[13px] text-muted">Por padrão, o dia em que o aluno começou</span>
+            <span className="text-[13px] text-muted-foreground">Por padrão, o dia em que o aluno começou</span>
           </Label>
           <fieldset className="flex flex-col gap-2 rounded-xl border-[1.5px] border-ink p-3">
             <legend className="px-1 text-sm font-semibold">Horários{plan ? ` · escolha ${plan.classesPerWeek}` : ''}</legend>
-            {!teacherId && <p className="m-0 text-sm text-muted">Escolha o professor para ver os horários livres.</p>}
-            {teacherId && slots.length === 0 && <p className="m-0 text-sm text-muted">Esse professor não tem horário livre.</p>}
+            {!teacherId && <p className="m-0 text-sm text-muted-foreground">Escolha o professor para ver os horários livres.</p>}
+            {teacherId && slots.length === 0 && <p className="m-0 text-sm text-muted-foreground">Esse professor não tem horário livre.</p>}
             {slots.map((slot) => (
               <Label key={slot.id} className="min-h-11 flex-row items-center gap-3 font-normal">
                 <Checkbox checked={slotIds.includes(slot.id)} onCheckedChange={() => toggleSlot(slot.id)} />
@@ -226,7 +227,7 @@ export function EnrollmentFormModal({ onSubmit, onClose }: EnrollmentFormModalPr
           <Label className="flex-row items-center justify-between gap-3 font-normal">
             <span>
               Matrícula ativa
-              <span className="block text-[13px] text-muted">Desligue quando o aluno parar este instrumento</span>
+              <span className="block text-[13px] text-muted-foreground">Desligue quando o aluno parar este instrumento</span>
             </span>
             <Switch checked={active} onCheckedChange={setActive} />
           </Label>

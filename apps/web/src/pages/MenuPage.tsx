@@ -17,11 +17,11 @@ export function MenuPage() {
         </p>
       )}
       {groups.length === 0 && !profileError && (
-        <p className="text-muted">As telas do seu perfil ainda estão sendo construídas.</p>
+        <p className="text-muted-foreground">As telas do seu perfil ainda estão sendo construídas.</p>
       )}
       {groups.map((group) => (
         <section key={group.title} className="flex flex-col gap-1.5">
-          <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted">{group.title}</h2>
+          <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{group.title}</h2>
           <ul className="m-0 list-none overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface p-0">
             {group.items.map((item) => (
               <li key={item.to} className="border-t border-ink/15 first:border-t-0">

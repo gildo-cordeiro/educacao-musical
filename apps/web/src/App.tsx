@@ -13,7 +13,7 @@ import { StudentsPage } from './pages/StudentsPage'
 
 function RequireLogin() {
   const { ready, session } = useAuth()
-  if (!ready) return <p className="p-4 text-muted">Carregando...</p>
+  if (!ready) return <p className="p-4 text-muted-foreground">Carregando...</p>
   return session ? <Outlet /> : <Navigate to="/entrar" replace />
 }
 

@@ -1,21 +1,28 @@
-import { Checkbox as CheckboxPrimitive } from 'radix-ui'
-import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+"use client"
 
-function Checkbox({ className, ...props }: ComponentProps<typeof CheckboxPrimitive.Root>) {
+import * as React from "react"
+import { cn } from "@/lib/utils"
+import { CheckIcon } from "lucide-react"
+import { Checkbox as CheckboxPrimitive } from "radix-ui"
+
+function Checkbox({
+  className,
+  ...props
+}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        'flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px] border-ink bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 data-[state=checked]:bg-ink data-[state=checked]:text-surface disabled:opacity-50',
-        className,
+        "peer size-5 shrink-0 rounded-[6px] border-[1.5px] border-input bg-card transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:bg-foreground data-[state=checked]:text-background",
+        className
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator>
-        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-          <path d="m3 8.5 3.2 3L13 4.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="grid place-content-center text-current transition-none"
+      >
+        <CheckIcon className="size-3.5" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

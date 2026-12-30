@@ -48,7 +48,7 @@ export function StudentsPage() {
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Alunos</h1>
         {isOwner && (
           <button
-            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-accent px-5 text-[15px] font-semibold"
+            className="min-h-11 rounded-xl border-[1.5px] border-ink bg-primary px-5 text-[15px] font-semibold"
             onClick={() => setCreating(true)}
           >
             Novo aluno
@@ -60,7 +60,7 @@ export function StudentsPage() {
           {error}
         </p>
       )}
-      {!error && students === null && <p className="text-muted">Carregando...</p>}
+      {!error && students === null && <p className="text-muted-foreground">Carregando...</p>}
       {students && (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -84,11 +84,11 @@ export function StudentsPage() {
               Mostrar inativos
             </label>
           </div>
-          {students.length === 0 && <p className="text-muted">Nenhum aluno cadastrado.</p>}
-          {students.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum aluno encontrado.</p>}
+          {students.length === 0 && <p className="text-muted-foreground">Nenhum aluno cadastrado.</p>}
+          {students.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum aluno encontrado.</p>}
           {visible.length > 0 && (
             <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
-              <div className="hidden grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
+              <div className="hidden grid-cols-[minmax(0,2fr)_150px_minmax(0,2fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno</span>
                 <span>Telefone</span>
                 <span>Responsável</span>
@@ -111,11 +111,11 @@ export function StudentsPage() {
                         <span className="text-base font-semibold">{student.name}</span>
                       </span>
                       <span>{student.phone ? formatPhone(student.phone) : '—'}</span>
-                      <span className="text-muted">{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
+                      <span className="text-muted-foreground">{student.guardian ? `Resp.: ${student.guardian.name}` : '—'}</span>
                       <span>
                         <span
                           className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
-                            student.active ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted'
+                            student.active ? 'bg-success-soft text-success' : 'bg-neutral-soft text-muted-foreground'
                           }`}
                         >
                           {student.active ? 'Ativo' : 'Inativo'}

@@ -59,14 +59,14 @@ export function EnrollmentsPage() {
           {error}
         </p>
       )}
-      {!error && enrollments === null && <p className="text-muted">Carregando...</p>}
+      {!error && enrollments === null && <p className="text-muted-foreground">Carregando...</p>}
       {enrollments && (
         <>
           <div className="flex flex-wrap items-center gap-4">
             {activeRole === 'owner' && (
-              <label className="flex flex-col">
-                <span className="sr-only">Professor</span>
+              <div className="min-w-56">
                 <NativeSelect
+                  aria-label="Professor"
                   value={teacherId ?? ''}
                   onChange={(event) => setTeacherId(event.target.value === '' ? null : Number(event.target.value))}
                 >
@@ -77,18 +77,18 @@ export function EnrollmentsPage() {
                     </option>
                   ))}
                 </NativeSelect>
-              </label>
+              </div>
             )}
             <Label className="min-h-11 flex-row items-center gap-2 text-[15px] font-normal">
               <Checkbox checked={showEnded} onCheckedChange={(checked) => setShowEnded(checked === true)} />
               Mostrar encerradas
             </Label>
           </div>
-          {enrollments.length === 0 && <p className="text-muted">Nenhuma matrícula cadastrada.</p>}
-          {enrollments.length > 0 && visible.length === 0 && <p className="text-muted">Nenhuma matrícula com esse filtro.</p>}
+          {enrollments.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula cadastrada.</p>}
+          {enrollments.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhuma matrícula com esse filtro.</p>}
           {visible.length > 0 && (
             <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
-              <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
+              <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.7fr)_100px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Aluno e instrumento</span>
                 <span>Plano</span>
                 <span>Professor</span>
@@ -104,11 +104,11 @@ export function EnrollmentsPage() {
                     >
                       <span>
                         <span className="block text-base font-semibold">{enrollment.studentName}</span>
-                        <span className="block text-sm text-muted">{enrollment.instrumentName}</span>
+                        <span className="block text-sm text-muted-foreground">{enrollment.instrumentName}</span>
                       </span>
                       <span>{enrollment.planName}</span>
                       <span>{enrollment.teacherName}</span>
-                      <span className="text-muted">{scheduleOf(enrollment)}</span>
+                      <span className="text-muted-foreground">{scheduleOf(enrollment)}</span>
                       <span>
                         <Badge variant={enrollment.status === 'active' ? 'success' : 'neutral'}>
                           {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}

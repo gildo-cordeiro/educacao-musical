@@ -49,14 +49,14 @@ export function SlotsPage() {
           {error}
         </p>
       )}
-      {!error && slots === null && <p className="text-muted">Carregando...</p>}
+      {!error && slots === null && <p className="text-muted-foreground">Carregando...</p>}
       {slots && (
         <>
           <div className="flex flex-wrap items-center gap-4">
             {activeRole === 'owner' && (
-              <label className="flex flex-col">
-                <span className="sr-only">Professor</span>
+              <div className="min-w-56">
                 <NativeSelect
+                  aria-label="Professor"
                   value={teacherId ?? ''}
                   onChange={(event) => setTeacherId(event.target.value === '' ? null : Number(event.target.value))}
                 >
@@ -67,18 +67,18 @@ export function SlotsPage() {
                     </option>
                   ))}
                 </NativeSelect>
-              </label>
+              </div>
             )}
             <Label className="min-h-11 flex-row items-center gap-2 text-[15px] font-normal">
               <Checkbox checked={showInactive} onCheckedChange={(checked) => setShowInactive(checked === true)} />
               Mostrar desativados
             </Label>
           </div>
-          {slots.length === 0 && <p className="text-muted">Nenhum horário cadastrado.</p>}
-          {slots.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum horário com esse filtro.</p>}
+          {slots.length === 0 && <p className="text-muted-foreground">Nenhum horário cadastrado.</p>}
+          {slots.length > 0 && visible.length === 0 && <p className="text-muted-foreground">Nenhum horário com esse filtro.</p>}
           {visible.length > 0 && (
             <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface">
-              <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted uppercase md:grid">
+              <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.8fr)_110px] gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid">
                 <span>Horário e sala</span>
                 <span>Professor</span>
                 <span>Tipo</span>
@@ -95,11 +95,11 @@ export function SlotsPage() {
                     >
                       <span>
                         <span className="block text-base font-semibold">{slotTitle(slot)}</span>
-                        <span className="block text-sm text-muted">{slot.roomName}</span>
+                        <span className="block text-sm text-muted-foreground">{slot.roomName}</span>
                       </span>
                       <span>{slot.teacherName}</span>
                       <span>{kindText(slot)}</span>
-                      <span className="text-muted">{studentsText(slot)}</span>
+                      <span className="text-muted-foreground">{studentsText(slot)}</span>
                       <span>
                         <Badge variant={situation.variant}>{situation.label}</Badge>
                       </span>

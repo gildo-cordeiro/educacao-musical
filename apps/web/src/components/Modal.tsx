@@ -26,7 +26,7 @@ export function Modal({ title, subtitle, onClose, children }: ModalProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className="m-0 font-display text-2xl font-medium">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
         <div className="mt-4">{children}</div>
       </div>
     </div>
