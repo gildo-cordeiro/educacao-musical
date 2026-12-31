@@ -33,7 +33,7 @@ EntryStyle entryStyle(ColorScheme scheme, CalendarEntry entry) =>
         dashed: true,
       ),
       FreeEntry() => EntryStyle(
-        background: Colors.transparent,
+        background: scheme.surface.withValues(alpha: 0),
         foreground: scheme.onSurfaceVariant,
         dashed: true,
       ),
@@ -177,7 +177,6 @@ class _Block extends StatelessWidget {
   }
 }
 
-/// One day as a timeline: an hour grid with the entries placed side by side when they overlap.
 class DayTimeline extends StatefulWidget {
   const DayTimeline({
     super.key,
@@ -193,7 +192,6 @@ class DayTimeline extends StatefulWidget {
   final DateTime today;
   final EntryTap onTap;
 
-  /// Tests pass a fixed clock here.
   final DateTime? now;
 
   static const hourHeight = 76.0;
@@ -344,7 +342,6 @@ class _DayTimelineState extends State<DayTimeline> {
   }
 }
 
-/// A row of the day's agenda: time, who and where, and what state it is in.
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,
@@ -358,7 +355,6 @@ class EntryRow extends StatelessWidget {
   final DateTime today;
   final EntryTap onTap;
 
-  /// The list view names every lesson's state; the other views only call out the unusual ones.
   final bool showSituation;
 
   @override
@@ -512,7 +508,6 @@ class EntryRows extends StatelessWidget {
   }
 }
 
-/// The week as seven stacked days, the way a phone reads best.
 class WeekList extends StatelessWidget {
   const WeekList({
     super.key,
@@ -599,7 +594,6 @@ class WeekList extends StatelessWidget {
   }
 }
 
-/// The month as a calendar with a dot on the days that have classes.
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
     super.key,

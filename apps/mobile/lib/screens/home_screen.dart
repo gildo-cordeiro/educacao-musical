@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pick(_Session session, String role) async {
     final userId = supabase.auth.currentUser?.id;
     if (userId != null) await activeRole.choose(userId, role);
-    if (mounted) setState(() => _session = Future.value(session.withRole(role)));
+    if (mounted) setState(() => _session = _load());
   }
 
   void _switchRole(_Session session) {
@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
               if (!isOwner) ...[
-                const TodayLessons(),
+                TodayLessons(canMakeup: access.can('makeup_schedule')),
                 const SizedBox(height: 24),
               ],
               MenuGrid(items: items),

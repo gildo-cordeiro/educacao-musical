@@ -31,6 +31,7 @@ void main() {
   Future<List<Object>> pumpScreen(WidgetTester tester, Map<String, dynamic> lesson,
       {bool holiday = false,
       bool showTeacher = false,
+      bool canMakeup = true,
       Object? error,
       List<Map<String, dynamic>> makeups = const [],
       List<Object>? calls}) async {
@@ -44,6 +45,7 @@ void main() {
         lesson: lesson,
         holiday: holiday,
         showTeacher: showTeacher,
+        canMakeup: canMakeup,
         today: today,
         save: (id, report, attendance) async {
           if (error != null) throw error;
@@ -160,6 +162,16 @@ void main() {
     await tester.tap(find.text('Desmarcar'));
     await tester.pumpAndSettle();
     expect(calls, ['load 7', 'form 2 Caio 9', 'load 7', 'unschedule 7 2', 'load 7']);
+  });
+
+  testWidgets('without the make-up permission the buttons and the hint are hidden', (tester) async {
+    await pumpScreen(tester, _lesson(caio: 'absent_makeup'), canMakeup: false);
+    expect(find.text('Agendar reposição'), findsNothing);
+
+    await pumpScreen(tester, _lesson(caio: 'absent_makeup'), makeups: [makeup()], canMakeup: false);
+    expect(find.text('Reposição agendada'), findsOneWidget);
+    expect(find.text('Remarcar'), findsNothing);
+    expect(find.text('Desmarcar'), findsNothing);
   });
 
   testWidgets('a make-up already recorded cannot be moved', (tester) async {

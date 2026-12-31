@@ -5,7 +5,6 @@ import '../domain/calendar.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
 
-/// Runs an action of the sheet and returns the error to show, or null when it worked.
 typedef SheetAction = Future<String?> Function();
 
 class EntrySheet extends StatefulWidget {
@@ -25,7 +24,6 @@ class EntrySheet extends StatefulWidget {
   final CalendarEntry entry;
   final DateTime today;
 
-  /// Null for a free slot.
   final LessonActions? actions;
   final bool canEditFreeSlot;
   final VoidCallback? onRecord;

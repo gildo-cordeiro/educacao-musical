@@ -22,9 +22,6 @@ const _viewLabels = {
   CalendarView.list: 'Lista',
 };
 
-/// Lessons and weekly slots in one calendar (day, week, month and list). The owner sees the whole school;
-/// a teacher sees what the owner allowed. Lessons are opened, moved and cancelled here; slots are created
-/// and edited here.
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({
     super.key,
@@ -39,7 +36,6 @@ class CalendarScreen extends StatefulWidget {
 
   final Access access;
 
-  /// Tests pass fakes here.
   final Future<CalendarData> Function(DateTime from, DateTime to) loadData;
   final Future<SlotFormOptions> Function()? loadSlotFormOptions;
   final Future<void> Function(int lessonId, bool cancelled) setCancelled;
@@ -109,11 +105,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _pickDate() async {
+    final firstDate = DateTime(_today.year - 2);
+    final lastDate = DateTime(_today.year + 2, 12, 31);
+    final initialDate = _date.isBefore(firstDate)
+        ? firstDate
+        : (_date.isAfter(lastDate) ? lastDate : _date);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: DateTime(_today.year - 2),
-      lastDate: DateTime(_today.year + 2, 12, 31),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked != null) _show(date: picked);
   }
@@ -138,6 +139,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       holidays: holidayDates(data.holidays),
       today: _today,
       filters: filters,
+      freeOnlyFor: _access.ownTeacherId,
     );
   }
 
@@ -154,6 +156,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       lesson,
       holiday: holiday,
       showTeacher: showTeacher,
+      canMakeup: _access.can('makeup_schedule'),
     );
     if (saved && mounted) _load();
   }

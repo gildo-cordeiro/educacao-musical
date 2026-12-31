@@ -28,16 +28,13 @@ DateTime addDays(DateTime day, int days) =>
 bool sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// Weekday of a date as slots store it: 0 is Sunday.
 int slotWeekday(DateTime day) => day.weekday % 7;
 
-/// Monday to Sunday of the week that holds [day].
 List<DateTime> weekDaysOf(DateTime day) {
   final monday = addDays(dateOnly(day), 1 - day.weekday);
   return [for (var i = 0; i < 7; i++) addDays(monday, i)];
 }
 
-/// Whole weeks, Monday first, that cover the month of [day].
 List<DateTime> monthGridDays(DateTime day) {
   final first = DateTime(day.year, day.month);
   final lead = first.weekday - 1;
@@ -59,7 +56,6 @@ List<DateTime> monthGridDays(DateTime day) {
   }
 }
 
-/// The API lists at most [maxPeriodDays] days per call.
 List<({DateTime from, DateTime to})> splitPeriod(
   DateTime from,
   DateTime to, {
@@ -109,7 +105,6 @@ String viewTitle(CalendarView view, DateTime day) {
   }
 }
 
-/// "Quarta-feira, 30 de dezembro".
 String dayHeading(DateTime day) {
   final weekday = weekdayName(slotWeekday(day));
   final name = slotWeekday(day) == 0 || slotWeekday(day) == 6
@@ -123,7 +118,6 @@ String endTimeOf(String startTime, int durationMin) {
   return formatHourMinute(end ~/ 60 % 24, end % 60);
 }
 
-/// "Toda quarta · 16:00 às 17:00".
 String slotRule(Map<String, dynamic> slot) {
   final weekday = slot['weekday'] as int;
   final start = formatDbTime(slot['start_time']);
@@ -142,7 +136,6 @@ sealed class CalendarEntry {
 
   final DateTime date;
 
-  /// "HH:mm".
   final String startTime;
   final int durationMin;
 
@@ -162,7 +155,6 @@ final class LessonEntry extends CalendarEntry {
 
   final Map<String, dynamic> lesson;
 
-  /// The weekly slot the lesson came from, when it still exists.
   final Map<String, dynamic>? slot;
 
   @override
@@ -225,7 +217,6 @@ Map<String, dynamic>? findSlot(
   return null;
 }
 
-/// Lessons of [day], plus the free (or switched off) slots that have no student, when the filters ask for them.
 List<CalendarEntry> buildEntries(
   DateTime day,
   List<Map<String, dynamic>> lessons,
@@ -233,6 +224,7 @@ List<CalendarEntry> buildEntries(
   required Set<String> holidays,
   required DateTime today,
   required CalendarFilters filters,
+  int? freeOnlyFor,
 }) {
   final date = toDbDate(day);
   bool visible(Object? teacherId) =>
@@ -254,6 +246,7 @@ List<CalendarEntry> buildEntries(
   for (final slot in slots) {
     if (slot['weekday'] != weekday ||
         !visible(slot['teacher_id']) ||
+        (freeOnlyFor != null && slot['teacher_id'] != freeOnlyFor) ||
         activeEnrollments(slot).isNotEmpty) {
       continue;
     }
@@ -291,7 +284,6 @@ class PlacedEntry {
   int columns;
 }
 
-/// Side-by-side columns for entries that overlap in time.
 List<PlacedEntry> placeEntries(List<CalendarEntry> entries) {
   final sorted = [...entries]
     ..sort((a, b) {
@@ -332,7 +324,6 @@ List<PlacedEntry> placeEntries(List<CalendarEntry> entries) {
   return placed;
 }
 
-/// First and last hour lines of a day: 8h to 21h, widened to fit every entry.
 (int, int) hourBounds(
   Iterable<CalendarEntry> entries, {
   int from = 8,
@@ -368,7 +359,6 @@ bool dayHasClasses(DateTime day, List<Map<String, dynamic>> slots) {
   );
 }
 
-/// The students of a lesson, or "Reposição · Name" for a make-up.
 String lessonTitle(Map<String, dynamic> lesson) {
   final names = lessonStudentNames(lesson);
   if (lesson['makeup_for'] != null) {
@@ -382,7 +372,6 @@ List<String> lessonStudentNames(Map<String, dynamic> lesson) => [
     (a['student']?['name'] as String?) ?? 'Aluno',
 ];
 
-/// "Cancelada", "Agendada", "A registrar", "Presente", "Faltou" or "Presença parcial".
 String lessonSituation(Map<String, dynamic> lesson, DateTime today) {
   if (lesson['moved_to_date'] != null) return 'Movida';
   if (lesson['status'] == 'cancelled') return 'Cancelada';
@@ -399,7 +388,6 @@ String lessonSituation(Map<String, dynamic> lesson, DateTime today) {
   return 'Presença parcial';
 }
 
-/// What the person who opened a lesson may do with it, from the profile's permissions and the lesson itself.
 class LessonActions {
   const LessonActions({
     required this.record,
@@ -442,24 +430,35 @@ LessonActions lessonActions(
   return LessonActions(
     record: can('attendance_record') && mine && !movedAway,
     move: movable,
-    cancel: can('lessons_cancel') && mine && !movedAway,
+    cancel:
+        can('lessons_cancel') &&
+        mine &&
+        !movedAway &&
+        (ownTeacherId == null || lesson['moved_from_date'] == null),
     editSlot:
         slot != null &&
         can('slots_manage') &&
         (ownTeacherId == null || slot['teacher_id'] == ownTeacherId),
-    undoMove: movedAway || lesson['moved_from_date'] != null,
+    undoMove:
+        (movedAway || lesson['moved_from_date'] != null) &&
+        (mine ? can('lessons_move_own') : can('lessons_move_others')),
   );
 }
 
 typedef TeacherChoice = ({int id, String name});
 
-/// Teachers who have a slot or a lesson in what is loaded, by name.
-List<TeacherChoice> teacherChoices(List<Map<String, dynamic>> slots, List<Map<String, dynamic>> lessons) {
+List<TeacherChoice> teacherChoices(
+  List<Map<String, dynamic>> slots,
+  List<Map<String, dynamic>> lessons,
+) {
   final byId = <int, String>{};
   for (final row in [...slots, ...lessons]) {
     byId[row['teacher_id'] as int] = row['teacher']['name'] as String;
   }
-  return [for (final e in byId.entries) (id: e.key, name: e.value)]..sort((a, b) => a.name.compareTo(b.name));
+  return [for (final e in byId.entries) (id: e.key, name: e.value)]
+    ..sort((a, b) => a.name.compareTo(b.name));
 }
 
-Set<String> holidayDates(List<Map<String, dynamic>> holidays) => {for (final h in holidays) h['date'] as String};
+Set<String> holidayDates(List<Map<String, dynamic>> holidays) => {
+  for (final h in holidays) h['date'] as String,
+};

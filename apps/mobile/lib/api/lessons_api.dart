@@ -20,7 +20,6 @@ Future<LessonDay> loadLessonDay(DateTime day) async {
 
 typedef LessonPeriod = ({List<Map<String, dynamic>> lessons, List<Map<String, dynamic>> holidays});
 
-/// Lessons and holidays between [from] and [to], in as many calls as the API's 31-day limit needs.
 Future<LessonPeriod> loadLessonPeriod(DateTime from, DateTime to) async {
   final bodies = await Future.wait([
     for (final part in splitPeriod(from, to)) api.getJson('/lessons?from=${toDbDate(part.from)}&to=${toDbDate(part.to)}'),

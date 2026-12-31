@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/calendar.dart';
 
-/// What the calendar shows. Every change applies at once through [onChanged].
 class CalendarFiltersSheet extends StatefulWidget {
   const CalendarFiltersSheet({
     super.key,
@@ -14,7 +13,6 @@ class CalendarFiltersSheet extends StatefulWidget {
 
   final CalendarFilters filters;
 
-  /// Only listed when there is more than one teacher to choose from.
   final List<TeacherChoice> teachers;
   final bool canShowInactive;
   final void Function(CalendarFilters filters) onChanged;

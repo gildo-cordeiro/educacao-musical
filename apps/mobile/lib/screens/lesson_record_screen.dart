@@ -19,6 +19,7 @@ class LessonRecordScreen extends StatefulWidget {
     this.loadMakeups = loadLessonMakeups,
     this.unscheduleMakeup = unscheduleLessonMakeup,
     this.openMakeupForm,
+    this.canMakeup = true,
     this.today,
   });
   final Map<String, dynamic> lesson;
@@ -32,6 +33,7 @@ class LessonRecordScreen extends StatefulWidget {
 
   /// Opens the make-up form for a student; true when it saved. Defaults to [MakeupFormScreen].
   final Future<bool> Function(int studentId, String studentName, Map<String, dynamic>? makeup)? openMakeupForm;
+  final bool canMakeup;
   final DateTime? today;
 
   @override
@@ -161,10 +163,11 @@ class _LessonRecordScreenState extends State<LessonRecordScreen> {
                     ? _MakeupLine(
                         makeups: _makeups,
                         studentId: row['student_id'],
+                        canEdit: widget.canMakeup,
                         onSchedule: (makeup) => _editMakeup(row, makeup),
                         onUnschedule: () => _unschedule(row),
                       )
-                    : row['status'] == 'absent_makeup' && _blocked == null
+                    : row['status'] == 'absent_makeup' && _blocked == null && widget.canMakeup
                     ? Text('Salve a presença para agendar a reposição.', style: theme.textTheme.bodySmall)
                     : null,
               ),
@@ -203,11 +206,13 @@ class _MakeupLine extends StatelessWidget {
   const _MakeupLine({
     required this.makeups,
     required this.studentId,
+    required this.canEdit,
     required this.onSchedule,
     required this.onUnschedule,
   });
   final Future<Map<int, Map<String, dynamic>>> makeups;
   final int studentId;
+  final bool canEdit;
   final ValueChanged<Map<String, dynamic>?> onSchedule;
   final VoidCallback onUnschedule;
 
@@ -221,6 +226,7 @@ class _MakeupLine extends StatelessWidget {
         if (snap.hasError) return const Text(loadErrorMessage);
         final makeup = snap.data![studentId];
         if (makeup == null) {
+          if (!canEdit) return const SizedBox.shrink();
           return Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -235,7 +241,7 @@ class _MakeupLine extends StatelessWidget {
           Text(editable ? 'Reposição agendada' : 'Reposição registrada',
               style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
           Text(makeupSummary(makeup), style: theme.textTheme.bodyMedium),
-          if (editable)
+          if (editable && canEdit)
             Wrap(spacing: 8, children: [
               TextButton(onPressed: () => onSchedule(makeup), child: const Text('Remarcar')),
               TextButton(onPressed: onUnschedule, child: const Text('Desmarcar')),

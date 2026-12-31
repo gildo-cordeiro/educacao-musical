@@ -121,6 +121,7 @@ void main() {
       DateTime? day,
       Set<String>? holidays,
       CalendarFilters filters = open,
+      int? freeOnlyFor,
     }) => buildEntries(
       day ?? wednesday,
       lessons,
@@ -128,6 +129,7 @@ void main() {
       holidays: holidays ?? noHolidays,
       today: wednesday,
       filters: filters,
+      freeOnlyFor: freeOnlyFor,
     );
 
     test('lessons of the day come with the slot they came from', () {
@@ -144,6 +146,15 @@ void main() {
     test('a make-up lesson has no slot', () {
       final entries = build([_lesson(1, '2026-12-30', '16:00', makeupFor: '2026-12-23')], [_slot(1, 3, '16:00:00', taken: true)]);
       expect((entries.single as LessonEntry).slot, isNull);
+    });
+
+    test('a teacher sees as free only their own slots without students', () {
+      final slots = [_slot(1, 3, '15:00:00'), _slot(2, 3, '16:00:00', teacher: 2)];
+      final entries = build([], slots, freeOnlyFor: 1);
+
+      expect(entries, hasLength(1));
+      expect((entries.single as FreeEntry).slot, slots.first);
+      expect(build([], slots), hasLength(2));
     });
 
     test('slots without students show as free, unless the day is a holiday or already past', () {
@@ -283,6 +294,23 @@ void main() {
     test('a lesson moved away or moved here can be put back', () {
       expect(actions(_lesson(1, '2026-12-30', '16:00', movedTo: '2026-12-31')).undoMove, isTrue);
       expect(actions(_lesson(1, '2026-12-30', '16:00', movedFrom: '2026-12-29')).undoMove, isTrue);
+    });
+
+    test('putting a lesson back needs the permission to move it', () {
+      final moved = _lesson(1, '2026-12-30', '16:00', movedTo: '2026-12-31');
+      final theirs = _lesson(2, '2026-12-30', '16:00', teacher: 2, movedTo: '2026-12-31');
+
+      expect(actions(moved, granted: {}, ownTeacherId: 1).undoMove, isFalse);
+      expect(actions(moved, granted: {'lessons_move_own'}, ownTeacherId: 1).undoMove, isTrue);
+      expect(actions(theirs, granted: {'lessons_move_own'}, ownTeacherId: 1).undoMove, isFalse);
+      expect(actions(theirs, granted: {'lessons_move_others'}, ownTeacherId: 1).undoMove, isTrue);
+    });
+
+    test('a teacher cannot cancel a lesson that was moved here, the owner can', () {
+      final moved = _lesson(1, '2026-12-30', '16:00', movedFrom: '2026-12-29');
+
+      expect(actions(moved, granted: {'lessons_cancel'}, ownTeacherId: 1).cancel, isFalse);
+      expect(actions(moved).cancel, isTrue);
     });
 
     test('a teacher does only what was allowed, and others\' lessons need their own permission', () {

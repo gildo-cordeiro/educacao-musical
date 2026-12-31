@@ -12,7 +12,6 @@ typedef MoveLesson = Future<void> Function(
   int roomId,
 );
 
-/// Moves one lesson to another day, time or room; the weekly slot stays as it is. Pops true when saved.
 class MoveLessonScreen extends StatefulWidget {
   const MoveLessonScreen({
     super.key,
@@ -25,7 +24,6 @@ class MoveLessonScreen extends StatefulWidget {
   final Map<String, dynamic> lesson;
   final List<Map<String, dynamic>> rooms;
 
-  /// Tests pass fakes here.
   final MoveLesson move;
   final DateTime? today;
 
@@ -53,11 +51,13 @@ class _MoveLessonScreenState extends State<MoveLessonScreen> {
   Future<void> _pickDate() async {
     final today = dateOnly(widget.today ?? DateTime.now());
     final first = _originalDate.isBefore(today) ? _originalDate : today;
+    final oneYear = DateTime(today.year + 1, today.month, today.day);
+    final last = _originalDate.isAfter(oneYear) ? _originalDate : oneYear;
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: first,
-      lastDate: DateTime(today.year + 1, today.month, today.day),
+      lastDate: last,
     );
     if (picked != null && mounted) setState(() => _date = picked);
   }

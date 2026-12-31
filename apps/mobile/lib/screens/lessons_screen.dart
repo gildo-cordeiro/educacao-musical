@@ -8,16 +8,17 @@ import 'lesson_record_screen.dart';
 
 /// Opens the lesson's attendance and report; true when something was saved.
 Future<bool> openLessonRecord(BuildContext context, Map<String, dynamic> lesson,
-    {required bool holiday, bool showTeacher = false}) async {
+    {required bool holiday, bool showTeacher = false, bool canMakeup = true}) async {
   final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-    builder: (_) => LessonRecordScreen(lesson: lesson, holiday: holiday, showTeacher: showTeacher),
+    builder: (_) => LessonRecordScreen(lesson: lesson, holiday: holiday, showTeacher: showTeacher, canMakeup: canMakeup),
   ));
   return saved == true;
 }
 
 /// Today's lessons on the teacher's home screen.
 class TodayLessons extends StatefulWidget {
-  const TodayLessons({super.key, this.loadDay = loadLessonDay});
+  const TodayLessons({super.key, this.loadDay = loadLessonDay, this.canMakeup = true});
+  final bool canMakeup;
 
   /// Tests pass fakes here.
   final Future<LessonDay> Function(DateTime day) loadDay;
@@ -64,7 +65,7 @@ class _TodayLessonsState extends State<TodayLessons> {
               holiday: day.holiday != null,
               emptyText: 'Nenhuma aula hoje.',
               onOpen: (lesson) async {
-                if (await openLessonRecord(context, lesson, holiday: day.holiday != null) && mounted) _reload();
+                if (await openLessonRecord(context, lesson, holiday: day.holiday != null, canMakeup: widget.canMakeup) && mounted) _reload();
               },
             ),
           ]);

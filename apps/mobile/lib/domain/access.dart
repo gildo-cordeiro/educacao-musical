@@ -1,6 +1,5 @@
 import 'roles.dart';
 
-/// What the signed-in person may do: the owner everything, a teacher what the owner allowed.
 class Access {
   const Access({
     required this.isOwner,
@@ -26,6 +25,5 @@ class Access {
 
   bool can(String permission) => isOwner || permissions.contains(permission);
 
-  /// Null for the owner, who owns every teacher's work. A teacher without a teacher record owns nothing.
   int? get ownTeacherId => isOwner ? null : (teacherId ?? -1);
 }
