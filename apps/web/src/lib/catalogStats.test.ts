@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Enrollment } from '../pages/enrollmentsGateway'
 import type { Slot } from '../pages/slotsGateway'
 import type { Teacher } from '../pages/teachersGateway'
-import { instrumentStats, planEnrollments, plural, priceLadder, roomStats } from './catalogStats'
+import { instructorsOf, instrumentNamesWithTier, instrumentStats, planEnrollments, plural, priceLadder, roomStats } from './catalogStats'
 import type { InstrumentOption, PlanOption } from './enrollmentForm'
 
 const drums: InstrumentOption = { id: 1, name: 'Bateria', priceTier: 'drums' }
@@ -105,5 +105,18 @@ describe('plural', () => {
   it('uses the singular only for one', () => {
     expect(plural(1, 'aluno', 'alunos')).toBe('1 aluno')
     expect(plural(0, 'aluno', 'alunos')).toBe('0 alunos')
+  })
+})
+
+describe('instructorsOf', () => {
+  it('lists only active teachers of the instrument', () => {
+    const teachers = [teacher(1, true, [1]), teacher(2, false, [1]), teacher(3, true, [2])]
+    expect(instructorsOf(drums, teachers).map((item) => item.id)).toEqual([1])
+  })
+})
+
+describe('instrumentNamesWithTier', () => {
+  it('lists the names that share a price tier', () => {
+    expect(instrumentNamesWithTier([drums, guitar, { id: 3, name: 'Violão', priceTier: 'standard' }], 'standard')).toEqual(['Guitarra', 'Violão'])
   })
 })

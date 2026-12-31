@@ -8,13 +8,13 @@ import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import type { InstrumentOption, PlanOption } from '../lib/enrollmentForm'
-import { instrumentStats, planEnrollments, plural, priceLadder, roomStats } from '../lib/catalogStats'
+import { instrumentNamesWithTier, instrumentStats, instructorsOf, planEnrollments, plural, priceLadder, roomStats } from '../lib/catalogStats'
 import { formatMoney } from '../lib/money'
 import { EnrollmentsGateway, type Enrollment } from './enrollmentsGateway'
 import { SlotsGateway, type Slot } from './slotsGateway'
 import { TeachersGateway, type Teacher } from './teachersGateway'
 import { CatalogGateway, type Room, type SaveInstrument, type SavePlan, type SaveRoom } from './catalogGateway'
-import { InstrumentFormModal, PlanFormModal, RoomFormModal } from './CatalogFormModals'
+import { InstrumentFormModal, PlanFormModal, RoomFormModal, type InstrumentContext } from './CatalogFormModals'
 import { cn, fabClearance } from '../lib/utils'
 
 type Section = 'instruments' | 'rooms' | 'plans'
@@ -116,6 +116,20 @@ export function CatalogPage() {
   }
 
   const idOf = (item: { id: number } | null) => item?.id ?? null
+
+  function instrumentContext(instrument: InstrumentOption | null): InstrumentContext | undefined {
+    if (!instrument || !instruments) return undefined
+    return {
+      plans,
+      sameTier: (tier) => instrumentNamesWithTier(instruments, tier),
+      teacherNames: instructorsOf(instrument, teachers).map((teacher) => teacher.name),
+      activeStudents: instrumentStats(instrument, enrollments, teachers).students,
+      onOpenPlans: () => {
+        setEditing(null)
+        setSection('plans')
+      },
+    }
+  }
 
   return (
     <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
@@ -257,6 +271,7 @@ export function CatalogPage() {
       {editing?.section === 'instruments' && (
         <InstrumentFormModal
           instrument={editing.item as InstrumentOption | null}
+          context={instrumentContext(editing.item as InstrumentOption | null)}
           onSubmit={(body: SaveInstrument) => save(() => gateway.saveInstrument(idOf(editing.item as InstrumentOption | null), body), 'Não foi possível salvar o instrumento.')}
           onDelete={() => save(() => gateway.removeInstrument((editing.item as InstrumentOption).id), 'Não foi possível excluir o instrumento.')}
           onClose={() => setEditing(null)}

@@ -14,10 +14,17 @@ export interface RoomStats {
   seats: number
 }
 
+export function instructorsOf(instrument: InstrumentOption, teachers: Teacher[]): Teacher[] {
+  return teachers.filter((teacher) => teacher.active && teacher.instruments.some((item) => item.id === instrument.id))
+}
+
+export function instrumentNamesWithTier(instruments: InstrumentOption[], tier: InstrumentOption['priceTier']): string[] {
+  return instruments.filter((item) => item.priceTier === tier).map((item) => item.name)
+}
+
 export function instrumentStats(instrument: InstrumentOption, enrollments: Enrollment[], teachers: Teacher[]): InstrumentStats {
   const students = new Set(enrollments.filter((item) => item.status === 'active' && item.instrumentId === instrument.id).map((item) => item.studentId))
-  const instructors = teachers.filter((teacher) => teacher.active && teacher.instruments.some((item) => item.id === instrument.id))
-  return { students: students.size, teachers: instructors.length }
+  return { students: students.size, teachers: instructorsOf(instrument, teachers).length }
 }
 
 export function roomStats(roomId: number, slots: Slot[]): RoomStats {
