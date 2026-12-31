@@ -1,27 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/students_api.dart';
 import '../domain/age.dart';
 import '../domain/invoices.dart';
 import '../domain/student_profile.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
 import 'delete_button.dart';
-
-// Teachers read the views without fees and the guardian's CPF (ADR 0024).
-const _ownerStudentSelect = '*, guardian:guardians(*)';
-const _teacherStudentSelect =
-    'id, name, birth_date, phone, instagram, special_needs, active, '
-    'guardian:teacher_guardians(name, phone)';
-const _ownerEnrollmentFields = '*';
-const _teacherEnrollmentFields = 'status, start_date';
-const _enrollmentEmbeds =
-    ', instrument:instruments(name), teacher:teachers(name), plan:plans(name), '
-    'enrollment_slots(slot:slots(weekday, start_time))';
-const _attendanceSelect = 'status, note, lesson:lessons!inner(date, report, makeup_for_id, teacher:teachers(name))';
-const _invoiceSelect = '*, enrollment:enrollments!inner(student_id, instrument:instruments(name))';
 
 /// Everything about one student. RLS and the teacher views decide which rows a teacher sees; [isOwner] picks the columns and sections.
 class StudentProfileScreen extends StatefulWidget {
@@ -47,26 +34,13 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
   }
 
   Future<StudentProfile> _load() async {
-    final id = widget.studentId;
-    final owner = widget.isOwner;
-    final Future<List<Map<String, dynamic>>?> invoices = owner
-        ? supabase
-              .from('invoices_with_status')
-              .select(_invoiceSelect)
-              .eq('enrollment.student_id', id)
-              .order('reference_month', ascending: false)
-        : Future.value(null);
-    final (student, enrollments, attendance, invoiceRows) = await (
-      supabase.from('students').select(owner ? _ownerStudentSelect : _teacherStudentSelect).eq('id', id).single(),
-      supabase
-          .from(owner ? 'enrollments' : 'teacher_enrollments')
-          .select((owner ? _ownerEnrollmentFields : _teacherEnrollmentFields) + _enrollmentEmbeds)
-          .eq('student_id', id),
-      // A null status is a lesson the teacher hasn't marked yet.
-      supabase.from('attendance').select(_attendanceSelect).eq('student_id', id).not('status', 'is', null),
-      invoices,
-    ).wait;
-    return StudentProfile(student: student, enrollments: enrollments, attendance: attendance, invoices: invoiceRows);
+    final records = await loadStudentRecords(widget.studentId, isOwner: widget.isOwner);
+    return StudentProfile(
+      student: records.student,
+      enrollments: records.enrollments,
+      attendance: records.attendance,
+      invoices: records.invoices,
+    );
   }
 
   Future<void> _edit(Map<String, dynamic> student) async {
@@ -94,7 +68,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               if (widget.isOwner && profile != null)
                 DeleteButton(
                   what: 'o aluno ${profile.student['name']}',
-                  delete: deleteRow('students', widget.studentId),
+                  delete: () => deleteStudent(widget.studentId),
                   inUseMessage: 'Este aluno está ligado a outros dados e não pode ser excluído. Marque como inativo.',
                 ),
             ],
@@ -125,12 +99,12 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
 class StudentProfile {
   const StudentProfile({required this.student, required this.enrollments, required this.attendance, this.invoices});
 
-  /// A `students` row with its guardian (`guardians` for the owner, `teacher_guardians` for teachers).
+  /// The student with their guardian; a teacher's guardian has no CPF.
   final Map<String, dynamic> student;
   final List<Map<String, dynamic>> enrollments;
   final List<Map<String, dynamic>> attendance;
 
-  /// Rows of `invoices_with_status`; null for teachers, who can't read them.
+  /// The student's invoices; null for teachers, who can't read them.
   final List<Map<String, dynamic>>? invoices;
 }
 
@@ -395,7 +369,7 @@ class _AttendanceList extends StatelessWidget {
   String? _lessonText(Map<String, dynamic> a) {
     final teacher = a['lesson']['teacher']?['name'] as String?;
     final parts = [
-      if (teacher != null) a['lesson']['makeup_for_id'] == null ? 'Com $teacher' : 'Reposição com $teacher',
+      if (teacher != null) a['lesson']['makeup'] == true ? 'Reposição com $teacher' : 'Com $teacher',
       for (final text in [a['lesson']['report'], a['note']])
         if (text is String && text.trim().isNotEmpty) text.trim(),
     ];

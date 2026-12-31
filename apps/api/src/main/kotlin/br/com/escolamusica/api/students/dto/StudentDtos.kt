@@ -85,8 +85,9 @@ data class StudentLessonResponse(
     val teacherName: String,
     val attendance: String?,
     val note: String?,
+    val makeup: Boolean,
 )
 
 data class StudentLessonListResponse(val lessons: List<StudentLessonResponse>)
 
-fun StudentLesson.toResponse() = StudentLessonResponse(lessonId, date, startTime, lessonStatus, report, teacherName, attendance, note)
+fun StudentLesson.toResponse() = StudentLessonResponse(lessonId, date, startTime, lessonStatus, report, teacherName, attendance, note, makeup)

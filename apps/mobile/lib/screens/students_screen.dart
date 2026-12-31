@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/students_api.dart';
 import '../domain/age.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'student_form_screen.dart';
 import 'student_profile_screen.dart';
@@ -28,10 +28,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   void _reload() {
     setState(() {
-      _students = supabase
-          .from('students')
-          .select(widget.canEdit ? '*, guardian:guardians(*)' : '*, guardian:teacher_guardians(name, phone)')
-          .order('name');
+      _students = loadStudents();
     });
   }
 
