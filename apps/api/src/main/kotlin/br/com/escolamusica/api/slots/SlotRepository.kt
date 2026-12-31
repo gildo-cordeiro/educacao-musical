@@ -59,19 +59,9 @@ class SlotRepository {
             .query(Int::class.java)
             .single()
 
-    fun bookedSpansOfStudent(sql: UserSql, schoolId: Long, studentId: Long, weekday: Int, exceptEnrollment: Long): List<BookedSpan> =
-        sql.sql(
-            """
-            select x.start_time, x.duration_min
-              from enrollment_slots es
-              join enrollments o on o.id = es.enrollment_id
-              join slots x on x.id = es.slot_id
-             where o.student_id = :student and o.school_id = :school and o.status = 'active' and o.id <> :except
-               and x.weekday = :weekday
-            """,
-        )
+    fun bookedSpansOfStudent(sql: UserSql, studentId: Long, weekday: Int, exceptEnrollment: Long): List<BookedSpan> =
+        sql.sql("select start_time, duration_min from student_booked_spans(:student, :weekday, :except)")
             .param("student", studentId)
-            .param("school", schoolId)
             .param("except", exceptEnrollment)
             .param("weekday", weekday)
             .query { rs, _ -> BookedSpan(rs.getObject("start_time", LocalTime::class.java), rs.getInt("duration_min")) }

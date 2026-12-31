@@ -44,12 +44,16 @@ interface EnrollmentFormModalProps {
 }
 
 export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit, onDelete, onClose }: EnrollmentFormModalProps) {
-  const { api } = useAuth()
+  const { api, profile, activeRole, can } = useAuth()
+  const isOwner = activeRole === 'owner'
+  const showFee = can('enrollment_fee_view')
+  const canEnd = can('enrollments_end_delete')
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [studentId, setStudentId] = useState(enrollment ? String(enrollment.studentId) : prefill ? String(prefill.studentId) : '')
   const [instrumentId, setInstrumentId] = useState(enrollment ? String(enrollment.instrumentId) : prefill?.instrumentId ? String(prefill.instrumentId) : '')
-  const [teacherId, setTeacherId] = useState(enrollment ? String(enrollment.teacherId) : (prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : '')
+  const ownTeacherId = !isOwner && profile?.teacherId ? String(profile.teacherId) : ''
+  const [teacherId, setTeacherId] = useState(ownTeacherId || (enrollment ? String(enrollment.teacherId) : (prefill?.teacherId ?? slotPrefill?.teacherId) ? String(prefill?.teacherId ?? slotPrefill?.teacherId) : ''))
   const [planId, setPlanId] = useState(enrollment ? String(enrollment.planId) : '')
   const [fee, setFee] = useState(enrollment?.monthlyFee != null ? formatMoneyInput(enrollment.monthlyFee) : '')
   const [feeTouched, setFeeTouched] = useState(enrollment !== undefined)
@@ -62,10 +66,19 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
 
   useEffect(() => {
     const catalogApi = new CatalogGateway(api)
-    Promise.all([new StudentsGateway(api).list(), catalogApi.instruments(), catalogApi.plans(), catalogApi.teachers(), new SlotsGateway(api).list()])
-      .then(([students, instruments, plans, teachers, slots]) => setCatalog({ students, instruments, plans, teachers, slots }))
+    const teacherList = isOwner ? catalogApi.teachers() : Promise.resolve<TeacherOption[]>([])
+    Promise.all([new StudentsGateway(api).list(), catalogApi.instruments(), catalogApi.plans(), teacherList, new SlotsGateway(api).list()])
+      .then(([students, instruments, plans, teachers, slots]) =>
+        setCatalog({
+          students,
+          instruments,
+          plans,
+          slots,
+          teachers: isOwner || !profile?.teacherId ? teachers : [{ id: profile.teacherId, name: profile.name, active: true, instruments }],
+        }),
+      )
       .catch((failure: unknown) => setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar os dados do formulário.'))
-  }, [api])
+  }, [api, isOwner, profile])
 
   const plan = catalog?.plans.find((item) => item.id === Number(planId))
   const instrument = catalog?.instruments.find((item) => item.id === Number(instrumentId))
@@ -92,7 +105,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
     if (!instrumentId) return setError('Escolha o instrumento.')
     if (!teacherId) return setError('Escolha o professor.')
     if (!plan) return setError('Escolha o plano.')
-    if (monthlyFee === null || monthlyFee <= 0) return setError('A mensalidade precisa ser maior que zero.')
+    if (showFee && (monthlyFee === null || monthlyFee <= 0)) return setError('A mensalidade precisa ser maior que zero.')
     const day = Number(dueDay)
     if (!Number.isInteger(day) || day < 1 || day > 31) return setError('O dia de vencimento vai de 1 a 31.')
     if (active && slotIds.length !== plan.classesPerWeek) {
@@ -105,7 +118,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
       instrumentId: Number(instrumentId),
       teacherId: Number(teacherId),
       planId: plan.id,
-      monthlyFee,
+      monthlyFee: showFee ? (monthlyFee ?? 0) : 0,
       startDate,
       dueDay: day,
       status: active ? 'active' : 'ended',
@@ -160,6 +173,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
               ))}
             </NativeSelect>
           </Label>
+          {isOwner && (
           <Label className={stackedField}>
             Professor *
             <NativeSelect value={teacherId}
@@ -176,6 +190,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
               ))}
             </NativeSelect>
           </Label>
+          )}
           <Label className={stackedField}>
             Plano *
             <NativeSelect value={planId} onChange={(event) => setPlanId(event.target.value)}>
@@ -187,6 +202,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
               ))}
             </NativeSelect>
           </Label>
+          {showFee && (
           <Label className={stackedField}>
             Mensalidade *
             <Input
@@ -199,6 +215,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
             />
             <span className="text-[13px] text-muted-foreground">Sugerida pelo plano e instrumento; pode ajustar</span>
           </Label>
+          )}
           <Label className={stackedField}>
             Início
             <Input
@@ -233,6 +250,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
               </Label>
             ))}
           </fieldset>
+          {(isOwner || canEnd) && (
           <Label className="flex-row items-center justify-between gap-3 font-normal">
             <span>
               Matrícula ativa
@@ -240,13 +258,14 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
             </span>
             <Switch checked={active} onCheckedChange={setActive} />
           </Label>
+          )}
           {error && (
             <p role="alert" className="text-danger">
               {error}
             </p>
           )}
           <DialogFooter>
-            {enrollment && onDelete && (
+            {enrollment && onDelete && canEnd && (
               <span className="mr-auto">
                 <DeleteButton title="Excluir matrícula" subtitle={`${enrollment.studentName} · ${enrollment.instrumentName}`} onDelete={() => onDelete(enrollment)} />
               </span>

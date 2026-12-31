@@ -15,7 +15,7 @@ import { EnrollmentFormModal } from './EnrollmentFormModal'
 import { EnrollmentsGateway, filterEnrollments, scheduleOf, teachersOf, type Enrollment, type SaveEnrollment } from './enrollmentsGateway'
 
 export function EnrollmentsPage() {
-  const { api, profile, activeRole } = useAuth()
+  const { api, profile, activeRole, can } = useAuth()
   const gateway = useMemo(() => new EnrollmentsGateway(api), [api])
   const [enrollments, setEnrollments] = useState<Enrollment[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +23,8 @@ export function EnrollmentsPage() {
   const [showEnded, setShowEnded] = useState(false)
   const [params, setParams] = useSearchParams()
   const isOwner = activeRole === 'owner'
-  const [creating, setCreating] = useState(isOwner && params.has('novo'))
+  const canCreate = can('enrollments_manage')
+  const [creating, setCreating] = useState(canCreate && params.has('novo'))
   const slotId = Number(params.get('novo'))
   const slotPrefill = slotId > 0 ? { slotId, teacherId: Number(params.get('professor')) || null } : undefined
 
@@ -63,7 +64,7 @@ export function EnrollmentsPage() {
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
-        {isOwner && (
+        {canCreate && (
           <Button
             className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
             onClick={() => setCreating(true)}
@@ -107,8 +108,8 @@ export function EnrollmentsPage() {
             <EmptyState
               icon={ClipboardList}
               title="Nenhuma matrícula cadastrada"
-              hint={isOwner ? 'Matricule o primeiro aluno para ele aparecer na agenda e nas mensalidades.' : 'As matrículas dos seus alunos aparecem aqui.'}
-              action={isOwner ? { label: 'Nova matrícula', onClick: () => setCreating(true) } : undefined}
+              hint={canCreate ? 'Matricule o primeiro aluno para ele aparecer na agenda e nas mensalidades.' : 'As matrículas dos seus alunos aparecem aqui.'}
+              action={canCreate ? { label: 'Nova matrícula', onClick: () => setCreating(true) } : undefined}
             />
           )}
           {enrollments.length > 0 && visible.length === 0 && (
@@ -160,7 +161,7 @@ export function EnrollmentsPage() {
           )}
         </>
       )}
-      {creating && isOwner && <EnrollmentFormModal slotPrefill={slotPrefill} onSubmit={create} onClose={closeForm} />}
+      {creating && canCreate && <EnrollmentFormModal slotPrefill={slotPrefill} onSubmit={create} onClose={closeForm} />}
     </main>
   )
 }

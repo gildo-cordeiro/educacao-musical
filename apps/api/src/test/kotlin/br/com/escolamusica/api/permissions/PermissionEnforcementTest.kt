@@ -106,6 +106,31 @@ class PermissionEnforcementTest : ApiTestBase() {
     }
 
     @Test
+    fun `a teacher enrolls on their own slot at the plan price, without seeing the fee`() {
+        val teacher = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val room = ScheduleTestData.room(jdbc, ScheduleTestData.unique("Sala"))
+        val slot = ScheduleTestData.slot(jdbc, teacher, room, 3, "11:00")
+        val student = ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"))
+        val instrument = ScheduleTestData.instrument(jdbc)
+        val plan = ScheduleTestData.plan(jdbc, ScheduleTestData.unique("Plano"), 1)
+        val body = """{"studentId":$student,"instrumentId":$instrument,"teacherId":$teacher,"planId":$plan,"monthlyFee":0,
+            "startDate":"2041-03-01","dueDay":10,"status":"active","slotIds":[$slot]}"""
+        refused(post(TEACHER, "/enrollments", body))
+        turnOn("students_manage")
+        turnOn("enrollments_manage")
+        val created = post(TEACHER, "/enrollments", body).andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val id = Regex("\"id\":(\\d+)").find(created)!!.groupValues[1].toLong()
+        val fee = jdbc.sql("select monthly_fee from enrollments where id = :i").param("i", id).query(java.math.BigDecimal::class.java).single()
+        check(fee.compareTo(java.math.BigDecimal(100)) == 0) { "the plan price was not used: $fee" }
+        get(TEACHER, "/enrollments").andExpect { jsonPath("$.enrollments[?(@.id == $id)].monthlyFee") { isEmpty() } }
+        turnOn("enrollment_fee_view")
+        get(TEACHER, "/enrollments").andExpect { jsonPath("$.enrollments[?(@.id == $id)].monthlyFee") { value(100.0) } }
+        val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Outro"))
+        refused(post(TEACHER, "/enrollments", body.replace("\"teacherId\":$teacher", "\"teacherId\":$other")))
+        refused(mockMvc.delete("/enrollments/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
+    }
+
+    @Test
     fun `the teacher's home still opens without the trial class permission`() {
         turnOff("trial_result")
         get(TEACHER, "/home").andExpect {
