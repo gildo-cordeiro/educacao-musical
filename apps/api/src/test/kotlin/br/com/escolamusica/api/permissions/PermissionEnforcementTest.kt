@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.permissions
 
 import br.com.escolamusica.api.ApiTestBase
+import br.com.escolamusica.api.ScheduleTestData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -16,6 +17,14 @@ class PermissionEnforcementTest : ApiTestBase() {
     @AfterEach
     fun clean() {
         jdbc.sql("delete from teacher_permissions").update()
+    }
+
+    private fun turnOn(key: String) {
+        mockMvc.put("/permissions/teachers/$key") {
+            header("Authorization", "Bearer ${token(sub = OWNER)}")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"enabled":true}"""
+        }.andExpect { status { isOk() } }
     }
 
     private fun turnOff(key: String) {
@@ -76,6 +85,24 @@ class PermissionEnforcementTest : ApiTestBase() {
         refused(get(TEACHER, "/leads"))
         refused(put(TEACHER, "/leads/1/status", """{"status":"attended"}"""))
         get(OWNER, "/leads").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a teacher manages students and sees the whole school only after the administrator allows it`() {
+        val other = ScheduleTestData.student(jdbc, "Aluno De Outra Professora")
+        get(TEACHER, "/students/$other").andExpect { status { isNotFound() } }
+        refused(post(TEACHER, "/students", """{"name":"Aluno Novo"}"""))
+        turnOn("students_manage")
+        val created = post(TEACHER, "/students", """{"name":"Aluno Da Professora","guardian":{"name":"Mãe","cpf":"12345678909"}}""")
+            .andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val student = Regex("\"id\":(\\d+)").find(created)!!.groupValues[1].toLong()
+        get(TEACHER, "/students/$other").andExpect { status { isOk() } }
+        val stored = jdbc.sql("select count(*) from guardians g join students s on s.guardian_id = g.id where s.id = :s and g.cpf is not null").param("s", student).query(Long::class.java).single()
+        check(stored == 0L) { "the CPF was stored although the teacher cannot see it" }
+        turnOn("guardian_cpf_view")
+        put(TEACHER, "/students/$student", """{"name":"Aluno Da Professora","guardian":{"name":"Mãe","cpf":"12345678909"}}""").andExpect { status { isOk() } }
+        get(TEACHER, "/students/$student").andExpect { jsonPath("$.guardian.cpf") { value("12345678909") } }
+        refused(mockMvc.delete("/students/$other") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
     }
 
     @Test

@@ -2,10 +2,10 @@ package br.com.escolamusica.api.shared.security
 
 enum class Permission(val key: String, val group: String, val defaultForTeacher: Boolean, val available: Boolean) {
     STUDENTS_VIEW_OWN("students_view_own", "students", true, true),
-    STUDENTS_VIEW_OTHERS("students_view_others", "students", false, false),
-    STUDENTS_MANAGE("students_manage", "students", false, false),
-    GUARDIAN_CPF_VIEW("guardian_cpf_view", "students", false, false),
-    STUDENTS_DELETE("students_delete", "students", false, false),
+    STUDENTS_VIEW_OTHERS("students_view_others", "students", false, true),
+    STUDENTS_MANAGE("students_manage", "students", false, true),
+    GUARDIAN_CPF_VIEW("guardian_cpf_view", "students", false, true),
+    STUDENTS_DELETE("students_delete", "students", false, true),
 
     ENROLLMENTS_VIEW_OWN("enrollments_view_own", "enrollments", true, true),
     ENROLLMENT_FEE_VIEW("enrollment_fee_view", "enrollments", false, false),

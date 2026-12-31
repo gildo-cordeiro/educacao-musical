@@ -45,4 +45,14 @@ describe('StudentFormModal', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Informe o nome do responsável.')
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('has no CPF field when the teacher may not see the CPF', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<StudentFormModal student={null} withCpf={false} onSubmit={onSubmit} onClose={() => {}} />)
+    expect(screen.queryByLabelText('CPF do responsável')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Nome completo *'), { target: { value: 'Davi' } })
+    fireEvent.change(screen.getByLabelText('Nome do responsável'), { target: { value: 'Marta' } })
+    fireEvent.click(screen.getByText('Salvar'))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ guardian: { name: 'Marta', phone: null, cpf: null } })))
+  })
 })

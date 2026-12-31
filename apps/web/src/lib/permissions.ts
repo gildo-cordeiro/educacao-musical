@@ -16,8 +16,8 @@ export const PERMISSION_GROUPS: Record<string, string> = {
 export const PERMISSIONS: Record<string, PermissionInfo> = {
   students_view_own: { label: 'Ver os próprios alunos', hint: 'Quem tem matrícula com ele.' },
   students_view_others: { label: 'Ver alunos de outros professores' },
-  students_manage: { label: 'Cadastrar e editar alunos', hint: 'Inclui os dados do responsável.' },
-  guardian_cpf_view: { label: 'Ver o CPF do responsável' },
+  students_manage: { label: 'Cadastrar e editar alunos', hint: 'Inclui os dados do responsável e mostra todos os alunos da escola.' },
+  guardian_cpf_view: { label: 'Ver o CPF do responsável', hint: 'Quem pode cadastrar alunos também lê o CPF no banco, mas só vê na tela com esta chave.' },
   students_delete: { label: 'Excluir aluno' },
   enrollments_view_own: { label: 'Ver as próprias matrículas', hint: 'Plano, horários e situação.' },
   enrollment_fee_view: { label: 'Ver o valor da mensalidade', hint: 'Na matrícula e na ficha do aluno.' },

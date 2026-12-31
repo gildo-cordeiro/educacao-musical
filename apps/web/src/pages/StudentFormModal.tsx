@@ -12,6 +12,7 @@ import { Textarea } from '../components/ui/textarea'
 interface StudentFormModalProps {
   student: Student | null
   initial?: { name: string; phone: string | null }
+  withCpf?: boolean
   onSubmit: (student: SaveStudent) => Promise<string | null>
   onClose: () => void
 }
@@ -21,7 +22,7 @@ function orNull(text: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function StudentFormModal({ student, initial, onSubmit, onClose }: StudentFormModalProps) {
+export function StudentFormModal({ student, initial, withCpf = true, onSubmit, onClose }: StudentFormModalProps) {
   const [name, setName] = useState(student?.name ?? initial?.name ?? '')
   const [birthDate, setBirthDate] = useState(student?.birthDate ?? '')
   const [phone, setPhone] = useState(formatPhone(student?.phone ?? initial?.phone ?? ''))
@@ -40,7 +41,7 @@ export function StudentFormModal({ student, initial, onSubmit, onClose }: Studen
       setError('Informe o nome do aluno.')
       return
     }
-    const hasGuardian = [guardianName, guardianPhone, guardianCpf].some((value) => value.trim() !== '')
+    const hasGuardian = [guardianName, guardianPhone, withCpf ? guardianCpf : ''].some((value) => value.trim() !== '')
     if (hasGuardian && guardianName.trim() === '') {
       setError('Informe o nome do responsável.')
       return
@@ -54,7 +55,7 @@ export function StudentFormModal({ student, initial, onSubmit, onClose }: Studen
       specialNeeds: orNull(specialNeeds),
       active,
       guardian: hasGuardian
-        ? { name: guardianName.trim(), phone: orNull(guardianPhone), cpf: orNull(guardianCpf) }
+        ? { name: guardianName.trim(), phone: orNull(guardianPhone), cpf: withCpf ? orNull(guardianCpf) : null }
         : null,
     })
     setSaving(false)
@@ -108,15 +109,17 @@ export function StudentFormModal({ student, initial, onSubmit, onClose }: Studen
               onChange={(event) => setGuardianPhone(formatPhone(event.target.value))}
             />
           </Label>
-          <Label className={stackedField}>
-            CPF do responsável
-            <Input
-              inputMode="numeric"
-              value={guardianCpf}
-              placeholder="000.000.000-00"
-              onChange={(event) => setGuardianCpf(formatCpf(event.target.value))}
-            />
-          </Label>
+          {withCpf && (
+            <Label className={stackedField}>
+              CPF do responsável
+              <Input
+                inputMode="numeric"
+                value={guardianCpf}
+                placeholder="000.000.000-00"
+                onChange={(event) => setGuardianCpf(formatCpf(event.target.value))}
+              />
+            </Label>
+          )}
         </fieldset>
         <Label className="flex-row items-center justify-between gap-3 font-normal leading-normal">
           <span>
