@@ -5,7 +5,10 @@ import { firstRoute } from './nav/navigation'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { EnrollmentsPage } from './pages/EnrollmentsPage'
 import { ChooseProfilePage } from './pages/ChooseProfilePage'
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { InvitePage } from './pages/InvitePage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 import { HomePage } from './pages/HomePage'
@@ -41,6 +44,8 @@ export function App() {
     <Routes>
       <Route path="/entrar" element={<LoginPage />} />
       <Route path="/esqueci-a-senha" element={<ForgotPasswordPage />} />
+      <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+      <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
       <Route path="/convite" element={<InvitePage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppShell />}>
@@ -59,6 +64,7 @@ export function App() {
           <Route path="/professores" element={<TeachersPage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
           <Route path="/menu" element={<MenuPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
           <Route path="*" element={<Home />} />
         </Route>
       </Route>

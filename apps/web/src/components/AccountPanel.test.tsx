@@ -1,18 +1,18 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountPanel } from './AccountPanel'
 
 const setActiveRole = vi.fn()
 const signOut = vi.fn()
-const renameSelf = vi.fn()
+const navigate = vi.fn()
 let roles: ('owner' | 'teacher')[] = ['owner', 'teacher']
 
+vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../auth/AuthProvider', () => ({
   useAuth: () => ({
     profile: { name: 'Gildo', roles, schoolName: 'Minha escola' },
     activeRole: 'owner',
     setActiveRole,
-    renameSelf,
     signOut,
   }),
 }))
@@ -43,26 +43,9 @@ describe('AccountPanel', () => {
     expect(signOut).toHaveBeenCalled()
   })
 
-  it('renames the user from the card and closes the window on success', async () => {
-    renameSelf.mockResolvedValue(null)
+  it('opens the profile page from the card', () => {
     render(<AccountPanel variant="card" />)
-    fireEvent.click(screen.getByText('Mudar meu nome'))
-    fireEvent.change(screen.getByLabelText(/Nome/), { target: { value: '  Gildo Cordeiro ' } })
-    fireEvent.click(screen.getByText('Salvar'))
-    await waitFor(() => expect(renameSelf).toHaveBeenCalledWith('Gildo Cordeiro'))
-    await waitFor(() => expect(screen.queryByText('Salvar')).toBeNull())
-  })
-
-  it('refuses a blank name without calling the API, and shows an API refusal', async () => {
-    render(<AccountPanel variant="card" />)
-    fireEvent.click(screen.getByText('Mudar meu nome'))
-    fireEvent.change(screen.getByLabelText(/Nome/), { target: { value: '   ' } })
-    fireEvent.click(screen.getByText('Salvar'))
-    expect(await screen.findByText('Informe seu nome.')).toBeTruthy()
-    expect(renameSelf).not.toHaveBeenCalled()
-    renameSelf.mockResolvedValue('Não foi possível salvar o nome. Verifique a internet.')
-    fireEvent.change(screen.getByLabelText(/Nome/), { target: { value: 'Gildo' } })
-    fireEvent.click(screen.getByText('Salvar'))
-    expect(await screen.findByText('Não foi possível salvar o nome. Verifique a internet.')).toBeTruthy()
+    fireEvent.click(screen.getByText('Meu perfil'))
+    expect(navigate).toHaveBeenCalledWith('/perfil')
   })
 })

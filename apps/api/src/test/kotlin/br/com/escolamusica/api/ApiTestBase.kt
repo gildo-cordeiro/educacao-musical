@@ -77,6 +77,10 @@ abstract class ApiTestBase {
             registry.add("supabase.url") { supabaseUrl }
             registry.add("supabase.secret-key") { "test-secret" }
             registry.add("jobs.token") { JOBS_TOKEN }
+            registry.add("brevo.api-key") { "test-brevo" }
+            registry.add("brevo.sender-email") { "escola@example.com" }
+            registry.add("brevo.base-url") { "$supabaseUrl/brevo" }
+            registry.add("recovery.site-url") { "https://site.example" }
             registry.add("spring.datasource.hikari.maximum-pool-size") { 1 }
         }
 
@@ -109,6 +113,8 @@ abstract class ApiTestBase {
                     exchange.responseBody.use { it.write(body) }
                 }
                 createContext("/auth/v1/admin", FakeGoTrue::handle)
+                createContext("/auth/v1/token", FakeGoTrue::token)
+                createContext("/brevo/v3/smtp/email", FakeBrevo::handle)
                 start()
             }
         }

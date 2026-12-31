@@ -75,7 +75,7 @@ export function firstRoute(role: string | null, permissions: string[] | null = n
 
 export function canOpen(role: string | null, pathname: string, permissions: string[] | null = null, groups: NavGroup[] = GROUPS): boolean {
   if (!role) return false
-  if (pathname === '/menu' || pathname.startsWith('/menu/')) return true
+  if (pathname === '/menu' || pathname.startsWith('/menu/') || pathname === '/perfil') return true
   return groups
     .flatMap((group) => group.items)
     .some((item) => (pathname === item.to || pathname.startsWith(`${item.to}/`)) && allowed(item, role, permissions))

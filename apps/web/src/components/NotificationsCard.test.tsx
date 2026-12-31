@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountPanel } from './AccountPanel'
 import { NotificationsCard } from './NotificationsCard'
@@ -49,7 +50,11 @@ describe('NotificationsCard', () => {
   })
 
   it('lets the account panel turn the notices off, and then it stops offering that', async () => {
-    render(<AccountPanel variant="card" />)
+    render(
+      <MemoryRouter>
+        <AccountPanel variant="card" />
+      </MemoryRouter>,
+    )
     fireEvent.click(await screen.findByText('Desativar avisos'))
     await waitFor(() => expect(remove).toHaveBeenCalledWith('/push/subscription?endpoint=https%3A%2F%2Fpush.test%2F1'))
     await waitFor(() => expect(screen.queryByText('Desativar avisos')).toBeNull())

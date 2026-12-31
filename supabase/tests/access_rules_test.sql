@@ -79,8 +79,9 @@ begin
    where n.nspname = 'public' and c.relkind = 'r'
      and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'owner_all')
      -- Not school data: each login's own browsers, and tables only the push Edge Function (secret key) uses.
-     -- Schools and user roles change only through functions.
-     and c.relname not in ('push_subscriptions', 'push_keys', 'daily_summary_runs', 'schools', 'user_roles');
+     -- Schools and user roles change only through functions. Recovery e-mails and their links are the API's alone.
+     and c.relname not in ('push_subscriptions', 'push_keys', 'daily_summary_runs', 'schools', 'user_roles',
+                           'profile_emails', 'password_reset_tokens');
   assert v_missing is null, 'tables without the owner policy: ' || v_missing;
 
   select string_agg(c.relname, ', ') into v_missing

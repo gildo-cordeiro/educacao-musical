@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ConfirmEmailPage } from './ConfirmEmailPage'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { InvitePage } from './InvitePage'
+import { ResetPasswordPage } from './ResetPasswordPage'
 import { SetPasswordPage } from './SetPasswordPage'
 
 const auth = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
@@ -17,31 +19,115 @@ function show(page: React.ReactElement, value: Record<string, unknown>) {
 }
 
 describe('ForgotPasswordPage', () => {
-  it('refuses a phone login and explains the invite path', async () => {
+  it('refuses a login that is neither an e-mail nor a phone with area code', async () => {
     const requestPasswordReset = vi.fn(async () => null)
     show(<ForgotPasswordPage />, { requestPasswordReset })
-    fireEvent.change(screen.getByLabelText('E-mail do seu login'), { target: { value: '85987654321' } })
+    fireEvent.change(screen.getByLabelText('E-mail ou celular'), { target: { value: '12345' } })
     fireEvent.click(screen.getByText('Enviar link'))
-    expect((await screen.findByRole('alert')).textContent).toBe('Informe o e-mail do seu login.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Informe um e-mail ou um celular com DDD.')
     expect(requestPasswordReset).not.toHaveBeenCalled()
     expect(screen.getByText(/Recebi um convite/)).toBeTruthy()
   })
 
-  it('sends the link and confirms the address', async () => {
+  it('sends the link for an e-mail and answers the same way', async () => {
     const requestPasswordReset = vi.fn(async () => null)
     show(<ForgotPasswordPage />, { requestPasswordReset })
-    fireEvent.change(screen.getByLabelText('E-mail do seu login'), { target: { value: 'Ana@Exemplo.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail ou celular'), { target: { value: 'Ana@Exemplo.com' } })
     fireEvent.click(screen.getByText('Enviar link'))
     await screen.findByText('Confira o seu e-mail')
-    expect(requestPasswordReset).toHaveBeenCalledWith('ana@exemplo.com')
-    expect(screen.getByText('ana@exemplo.com')).toBeTruthy()
+    expect(requestPasswordReset).toHaveBeenCalledWith('Ana@Exemplo.com')
+    expect(screen.getByText(/Se este login tiver um e-mail cadastrado/)).toBeTruthy()
+  })
+
+  it('accepts a phone login', async () => {
+    const requestPasswordReset = vi.fn(async () => null)
+    show(<ForgotPasswordPage />, { requestPasswordReset })
+    fireEvent.change(screen.getByLabelText('E-mail ou celular'), { target: { value: '(85) 98765-4321' } })
+    fireEvent.click(screen.getByText('Enviar link'))
+    await screen.findByText('Confira o seu e-mail')
+    expect(requestPasswordReset).toHaveBeenCalledWith('(85) 98765-4321')
   })
 
   it('shows the failure', async () => {
-    show(<ForgotPasswordPage />, { requestPasswordReset: async () => 'Muitos pedidos. Espere uma hora e tente de novo.' })
-    fireEvent.change(screen.getByLabelText('E-mail do seu login'), { target: { value: 'a@b.com' } })
+    show(<ForgotPasswordPage />, { requestPasswordReset: async () => 'Muitos pedidos. Espere um pouco e tente de novo.' })
+    fireEvent.change(screen.getByLabelText('E-mail ou celular'), { target: { value: 'a@b.com' } })
     fireEvent.click(screen.getByText('Enviar link'))
     expect((await screen.findByRole('alert')).textContent).toContain('Muitos pedidos')
+  })
+})
+
+describe('ResetPasswordPage', () => {
+  function showReset(search: string, confirmPasswordReset = vi.fn(async (_token: string, _password: string): Promise<string | null> => null)) {
+    auth.value = { session: null, confirmPasswordReset }
+    render(
+      <MemoryRouter initialEntries={[`/redefinir-senha${search}`]}>
+        <ResetPasswordPage />
+      </MemoryRouter>,
+    )
+    return confirmPasswordReset
+  }
+
+  it('asks for a new link when the address has no token', () => {
+    showReset('')
+    expect(screen.getByText('Link incompleto')).toBeTruthy()
+  })
+
+  it('checks the two passwords before saving', async () => {
+    const confirmPasswordReset = showReset('?token=abc')
+    fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: '123456' } })
+    fireEvent.change(screen.getByLabelText('Repetir a senha'), { target: { value: '654321' } })
+    fireEvent.click(screen.getByText('Salvar senha'))
+    expect((await screen.findByRole('alert')).textContent).toBe('As senhas não são iguais.')
+    expect(confirmPasswordReset).not.toHaveBeenCalled()
+  })
+
+  it('saves the password with the token and offers to sign in', async () => {
+    const confirmPasswordReset = showReset('?token=abc')
+    fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: '123456' } })
+    fireEvent.change(screen.getByLabelText('Repetir a senha'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByText('Salvar senha'))
+    await screen.findByText('Senha alterada')
+    expect(confirmPasswordReset).toHaveBeenCalledWith('abc', '123456')
+    expect(screen.getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar')
+  })
+
+  it('shows why it could not save', async () => {
+    showReset('?token=abc', vi.fn(async () => 'Este link venceu ou já foi usado. Peça um novo.'))
+    fireEvent.change(screen.getByLabelText('Nova senha'), { target: { value: '123456' } })
+    fireEvent.change(screen.getByLabelText('Repetir a senha'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByText('Salvar senha'))
+    expect((await screen.findByRole('alert')).textContent).toContain('venceu')
+  })
+})
+
+describe('ConfirmEmailPage', () => {
+  function showConfirm(search: string, confirmEmail = vi.fn(async (_token: string): Promise<string | null> => null)) {
+    auth.value = { session: null, confirmEmail }
+    render(
+      <MemoryRouter initialEntries={[`/confirmar-email${search}`]}>
+        <ConfirmEmailPage />
+      </MemoryRouter>,
+    )
+    return confirmEmail
+  }
+
+  it('only confirms when the person taps the button', async () => {
+    const confirmEmail = showConfirm('?token=abc')
+    expect(confirmEmail).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Confirmar e-mail', { selector: 'button' }))
+    await screen.findByText('Pronto! Este e-mail já vale na sua conta.')
+    expect(confirmEmail).toHaveBeenCalledWith('abc')
+  })
+
+  it('shows the refusal', async () => {
+    showConfirm('?token=abc', vi.fn(async () => 'Este link venceu ou já foi usado. Peça um novo.'))
+    fireEvent.click(screen.getByText('Confirmar e-mail', { selector: 'button' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('venceu')
+  })
+
+  it('explains a link without token', () => {
+    showConfirm('')
+    expect(screen.getByRole('alert').textContent).toContain('incompleto')
   })
 })
 

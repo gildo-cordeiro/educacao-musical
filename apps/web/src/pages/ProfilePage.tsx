@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '../auth/AuthProvider'
+import { ContactModal, type ContactKind } from '../components/ContactModal'
+import { PasswordModal } from '../components/PasswordModal'
+import { RenameModal } from '../components/RenameModal'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { formatPhone } from '../lib/formatters'
+import { isPhoneLoginEmail } from '../lib/passwordForm'
+import { roleLabel } from '../nav/navigation'
+
+interface ProfileEmail {
+  email: string | null
+  confirmed: boolean
+  viaPhone: boolean
+}
+
+type Dialog = 'name' | 'password' | ContactKind | null
+
+const CARD = 'flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card'
+
+function Row({ label, note, children, action }: { label: string; note?: string; children: ReactNode; action: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 first:border-t-0">
+      <div className="min-w-0">
+        <div className="text-[13px] font-semibold text-muted-foreground">{label}</div>
+        <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium break-words">{children}</div>
+        {note && <div className="text-[13px] text-muted-foreground">{note}</div>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+export function ProfilePage() {
+  const { api, profile, activeRole, session, renameSelf, changePassword, changePhone, saveEmail } = useAuth()
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [contact, setContact] = useState<ProfileEmail | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const login = session?.user.email ?? ''
+  const phoneLogin = isPhoneLoginEmail(login)
+
+  const load = useCallback(async () => {
+    try {
+      setContact(await api.get<ProfileEmail>('/profile/email'))
+      setError(null)
+    } catch {
+      setError('Não foi possível carregar o seu e-mail. Verifique a internet.')
+    }
+  }, [api])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  if (!profile) return null
+  const close = () => setDialog(null)
+  const email = phoneLogin ? (contact?.email ?? null) : login
+
+  return (
+    <main className="flex flex-col gap-4 px-5 md:max-w-xl md:px-0">
+      <div>
+        <h1 className="m-0 font-display text-4xl font-medium tracking-tight">Meu perfil</h1>
+        <p className="mt-1.5 mb-0 text-muted-foreground">
+          {roleLabel(activeRole)}
+          {profile.schoolName ? ` · ${profile.schoolName}` : ''}
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="m-0 text-danger">
+          {error}
+        </p>
+      )}
+      <section aria-label="Meus dados" className="flex flex-col gap-1.5">
+        <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Meus dados</h2>
+        <div className={CARD}>
+          <Row
+            label="Nome"
+            action={
+              <Button variant="outline" onClick={() => setDialog('name')}>
+                Mudar
+              </Button>
+            }
+          >
+            {profile.name}
+          </Row>
+          {phoneLogin && (
+            <Row
+              label="Celular"
+              note="É o seu login."
+              action={
+                <Button variant="outline" onClick={() => setDialog('phone')}>
+                  Mudar
+                </Button>
+              }
+            >
+              {formatPhone(login.split('@')[0] ?? '')}
+            </Row>
+          )}
+          <Row
+            label="E-mail"
+            note={phoneLogin ? 'Usamos para mandar o link de nova senha.' : 'É o seu login.'}
+            action={
+              <Button variant="outline" onClick={() => setDialog('email')}>
+                {email ? 'Mudar' : 'Cadastrar'}
+              </Button>
+            }
+          >
+            {email ?? (contact ? 'Nenhum e-mail cadastrado' : '...')}
+            {phoneLogin && email && <Badge variant={contact?.confirmed ? 'success' : 'warning'}>{contact?.confirmed ? 'Confirmado' : 'Falta confirmar'}</Badge>}
+          </Row>
+        </div>
+      </section>
+      <section aria-label="Senha" className="flex flex-col gap-1.5">
+        <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Senha</h2>
+        <div className={CARD}>
+          <Row
+            label="Senha"
+            action={
+              <Button variant="outline" onClick={() => setDialog('password')}>
+                Mudar
+              </Button>
+            }
+          >
+            ••••••••
+          </Row>
+        </div>
+      </section>
+      {dialog === 'name' && (
+        <RenameModal
+          current={profile.name}
+          onClose={close}
+          onSave={async (name) => {
+            const failure = await renameSelf(name)
+            if (!failure) close()
+            return failure
+          }}
+        />
+      )}
+      {dialog === 'password' && <PasswordModal onSave={changePassword} onClose={close} />}
+      {dialog === 'phone' && <ContactModal kind="phone" isLogin current={formatPhone(login.split('@')[0] ?? '')} onSave={changePhone} onClose={close} />}
+      {dialog === 'email' && (
+        <ContactModal
+          kind="email"
+          isLogin={!phoneLogin}
+          current={email}
+          onSave={async (value, currentPassword) => {
+            const failure = await saveEmail(value, currentPassword)
+            if (!failure) void load()
+            return failure
+          }}
+          onClose={close}
+        />
+      )}
+    </main>
+  )
+}
