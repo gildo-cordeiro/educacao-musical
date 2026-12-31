@@ -1,15 +1,11 @@
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api_client.dart';
 
-const roleHeader = 'X-Role';
-
 class ActiveRole {
-  ActiveRole({required this.api, required this.supabase});
+  ActiveRole({required this.api});
 
   final ApiClient api;
-  final SupabaseClient supabase;
   late final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
   String _key(String userId) => 'active_role_$userId';
@@ -18,12 +14,6 @@ class ActiveRole {
 
   void use(String? role) {
     api.role = role;
-    final headers = supabase.rest.headers;
-    if (role == null) {
-      headers.remove(roleHeader);
-    } else {
-      headers[roleHeader] = role;
-    }
   }
 
   Future<void> choose(String userId, String role) async {
