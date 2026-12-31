@@ -18,16 +18,16 @@ Future<int> saveSlot(
   required bool active,
   int? durationMin,
 }) async {
-  final body = {
-    'teacherId': teacherId,
-    'roomId': roomId,
-    'weekday': weekday,
-    'startTime': startTime,
-    'durationMin': ?durationMin,
-    'kind': kind,
-    'capacity': capacity,
-    'active': active,
-  };
+  final body = slotToApi(
+    teacherId: teacherId,
+    roomId: roomId,
+    weekday: weekday,
+    startTime: startTime,
+    kind: kind,
+    capacity: capacity,
+    active: active,
+    durationMin: durationMin,
+  );
   final saved = id == null ? await api.postJson('/slots', body) : await api.putJson('/slots/$id', body);
   return saved['id'] as int;
 }

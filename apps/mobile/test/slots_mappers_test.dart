@@ -46,4 +46,40 @@ void main() {
 
     expect(takenSpots(slot), 0);
   });
+
+  test('the request carries the duration, and leaves it out when there is none', () {
+    final body = slotToApi(
+      teacherId: 2,
+      roomId: 1,
+      weekday: 3,
+      startTime: '15:00',
+      durationMin: 90,
+      kind: 'individual',
+      capacity: 1,
+      active: true,
+    );
+
+    expect(body, {
+      'teacherId': 2,
+      'roomId': 1,
+      'weekday': 3,
+      'startTime': '15:00',
+      'durationMin': 90,
+      'kind': 'individual',
+      'capacity': 1,
+      'active': true,
+    });
+    expect(
+      slotToApi(
+        teacherId: 2,
+        roomId: 1,
+        weekday: 3,
+        startTime: '15:00',
+        kind: 'individual',
+        capacity: 1,
+        active: true,
+      ).containsKey('durationMin'),
+      isFalse,
+    );
+  });
 }

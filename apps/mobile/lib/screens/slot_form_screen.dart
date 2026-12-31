@@ -272,7 +272,9 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Horário ativo'),
-                    subtitle: const Text('Só desativa sem alunos'),
+                    subtitle: Text(
+                      _students.isNotEmpty ? 'Só desativa sem alunos' : 'Desligue quando o horário deixar de existir',
+                    ),
                     value: _active,
                     onChanged: _students.isNotEmpty ? null : (v) => setState(() => _active = v),
                   ),
