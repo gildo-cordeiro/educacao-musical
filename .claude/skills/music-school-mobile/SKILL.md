@@ -45,4 +45,4 @@ New logic gets unit tests; new forms get widget tests (`apps/mobile/test`, fakes
 1. Branch `type/issue-number-short-description-in-english` from an up-to-date `main`.
 2. In `apps/mobile`: `flutter analyze` clean and `flutter test`. Report real results.
 3. No emulator, no heavy work on the developer's laptop; test on Chrome or the APK from GitHub Actions.
-4. Review agents only for big changes. Push without opening a PR and tell Gildo.
+4. Review agents only for big changes. Push, open the PR and merge it when its checks are green, then tell Gildo (CLAUDE.md, Workflow).

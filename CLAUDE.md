@@ -82,8 +82,10 @@ cd apps/api && ./gradlew build                            # API build and tests 
   `./gradlew build` in `apps/api/` when the API or the migrations change.
 - At the end of every implementation, run both review agents in `.claude/agents/`: `code-reviewer`
   and `docs-reviewer`. Fix their blockers and should-fix findings (or explain why not).
-- Push the branch **without opening a PR**, then tell Gildo, with a summary of the reviewers' findings.
-  He reviews locally (`docs/workflow.md`); the PR is opened only after he approves.
+- Push the branch, open the PR and merge it yourself once its checks are green (Gildo allowed it on 2026-12-31), then tell him,
+  with a summary of the reviewers' findings. A screen that changes how it looks is still shown to Gildo as a design and approved
+  before it is built. Changes outside the PR itself (switching the site's address, moving the database, anything else in production)
+  still wait for his go-ahead. When another deploy is running, wait for it to finish before merging.
 - The APK is built in GitHub Actions, only when started by hand (`apps/mobile/docs/android-apk.md`, ADR 0014); Gildo installs it on his phone from there.
 - The web app (the owner's iPhone) is published to Cloudflare Pages by an Action on merge into `main` (`apps/mobile/docs/web-app.md`, ADR 0029).
 - The API is deployed to Google Cloud Run by an Action on merge into `main` (`apps/api/docs/deploy.md`, ADR 0036); if a deploy fails or its one-time setup isn't done, point Gildo to that doc.

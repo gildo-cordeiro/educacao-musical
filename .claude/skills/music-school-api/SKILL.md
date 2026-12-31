@@ -51,4 +51,4 @@ HTTP tests per endpoint with each role plus each refusal's `message`; unit tests
 2. `cd apps/api && ./gradlew build`. Report the real result; if it did not run, say so.
 3. Update the endpoint table and the code map in `apps/api/README.md`.
 4. Review agents `code-reviewer` and `docs-reviewer` only for big changes (architecture, migrations with business rules, many areas).
-5. Push without opening a PR and tell Gildo; the PR (template, pt-BR) is opened only after he approves.
+5. Push, open the PR (template, pt-BR) and merge it when its checks are green, then tell Gildo (CLAUDE.md, Workflow).
