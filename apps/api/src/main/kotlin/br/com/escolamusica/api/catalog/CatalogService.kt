@@ -1,10 +1,7 @@
 package br.com.escolamusica.api.catalog
 
 import br.com.escolamusica.api.shared.database.UserDatabase
-import br.com.escolamusica.api.shared.database.UserSql
-import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
-import br.com.escolamusica.api.shared.web.ConflictException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Service
 
@@ -18,13 +15,13 @@ class CatalogService(private val db: UserDatabase, private val repository: Catal
     fun plans(token: UserToken): List<Plan> = db.asUser(token) { sql -> repository.plans(sql, sql.caller.schoolId) }
 
     fun createInstrument(token: UserToken, instrument: SaveInstrument): Long = db.asUser(token) { sql ->
-        requireManage(sql)
+        sql.caller.requireOwner()
         repository.insertInstrument(sql, instrument)
     }
 
     fun updateInstrument(token: UserToken, id: Long, instrument: SaveInstrument): Long = db.asUser(token) { sql ->
         val caller = sql.caller
-        requireManage(sql)
+        caller.requireOwner()
         if (repository.updateInstrument(sql, caller.schoolId, id, instrument) == 0) throw NotFoundException(INSTRUMENT_NOT_FOUND)
         id
     }
@@ -32,22 +29,19 @@ class CatalogService(private val db: UserDatabase, private val repository: Catal
     fun deleteInstrument(token: UserToken, id: Long) {
         db.asUser(token) { sql ->
             val caller = sql.caller
-            requireManage(sql)
-            if (!caller.isOwner && repository.instrumentHasTeachers(sql, caller.schoolId, id)) {
-                throw ConflictException("Este instrumento está ligado a professores. Só o administrador pode excluí-lo.")
-            }
+            caller.requireOwner()
             if (repository.deleteInstrument(sql, caller.schoolId, id) == 0) throw NotFoundException(INSTRUMENT_NOT_FOUND)
         }
     }
 
     fun createRoom(token: UserToken, room: SaveRoom): Long = db.asUser(token) { sql ->
-        requireManage(sql)
+        sql.caller.requireOwner()
         repository.insertRoom(sql, room)
     }
 
     fun updateRoom(token: UserToken, id: Long, room: SaveRoom): Long = db.asUser(token) { sql ->
         val caller = sql.caller
-        requireManage(sql)
+        caller.requireOwner()
         if (repository.updateRoom(sql, caller.schoolId, id, room) == 0) throw NotFoundException(ROOM_NOT_FOUND)
         id
     }
@@ -55,19 +49,19 @@ class CatalogService(private val db: UserDatabase, private val repository: Catal
     fun deleteRoom(token: UserToken, id: Long) {
         db.asUser(token) { sql ->
             val caller = sql.caller
-            requireManage(sql)
+            caller.requireOwner()
             if (repository.deleteRoom(sql, caller.schoolId, id) == 0) throw NotFoundException(ROOM_NOT_FOUND)
         }
     }
 
     fun createPlan(token: UserToken, plan: SavePlan): Long = db.asUser(token) { sql ->
-        requireManage(sql)
+        sql.caller.requireOwner()
         repository.insertPlan(sql, plan)
     }
 
     fun updatePlan(token: UserToken, id: Long, plan: SavePlan): Long = db.asUser(token) { sql ->
         val caller = sql.caller
-        requireManage(sql)
+        caller.requireOwner()
         if (repository.updatePlan(sql, caller.schoolId, id, plan) == 0) throw NotFoundException(PLAN_NOT_FOUND)
         id
     }
@@ -75,13 +69,9 @@ class CatalogService(private val db: UserDatabase, private val repository: Catal
     fun deletePlan(token: UserToken, id: Long) {
         db.asUser(token) { sql ->
             val caller = sql.caller
-            requireManage(sql)
+            caller.requireOwner()
             if (repository.deletePlan(sql, caller.schoolId, id) == 0) throw NotFoundException(PLAN_NOT_FOUND)
         }
-    }
-
-    private fun requireManage(sql: UserSql) {
-        if (!sql.caller.isOwner) sql.permissions.require(Permission.CATALOG_MANAGE)
     }
 
     private companion object {
