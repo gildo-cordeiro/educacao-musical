@@ -10,6 +10,12 @@ describe('PlanFormModal', () => {
     return onSubmit
   }
 
+  it('tells that a new price lets the user choose which students to readjust', () => {
+    open()
+    expect(screen.getByText('Ao salvar um preço novo, você escolhe quais alunos reajustar e a partir de qual mês.')).toBeTruthy()
+    expect(screen.queryByText(/só para matrículas novas/)).toBeNull()
+  })
+
   it('asks for the name first', async () => {
     const onSubmit = open()
     fireEvent.click(screen.getByText('Salvar'))
