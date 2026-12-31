@@ -28,7 +28,7 @@ function fakeApi(posted: unknown[] = []) {
   ]
   const lesson = {
     id: 10, date: today, startTime: '16:00:00', durationMin: 60, status: 'scheduled', report: null, roomId: 1, roomName: 'Sala 1', teacherId: 4,
-    teacherName: 'Rodrigo', makeupForDate: null, attendance: [{ studentId: 2, studentName: 'Helena Martins', status: null, note: null, makeup: null }],
+    teacherName: 'Rodrigo', makeupForDate: null, movedFromDate: null, movedToDate: null, attendance: [{ studentId: 2, studentName: 'Helena Martins', status: null, note: null, makeup: null }],
   }
   return {
     get: async (path: string) => {

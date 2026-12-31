@@ -30,7 +30,7 @@ function lesson(attendance: AttendanceRow[], overrides: Partial<Lesson> = {}): L
     roomName: 'Sala 1',
     teacherId: 1,
     teacherName: 'Rodrigo',
-    makeupForDate: null,
+    makeupForDate: null, movedFromDate: null, movedToDate: null,
     attendance,
     ...overrides,
   }

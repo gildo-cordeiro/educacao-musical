@@ -8,7 +8,7 @@ export function entryTone(entry: CalendarEntry, today: string): string {
   }
   const { lesson } = entry
   if (lesson.status === 'cancelled') return 'border border-line-strong bg-neutral-soft text-muted-foreground line-through'
-  if (lesson.makeupForDate) return 'border border-ink/30 bg-primary/35'
+  if (lesson.makeupForDate || lesson.movedFromDate) return 'border border-ink/30 bg-primary/35'
   if (entry.date < today) return 'border border-ink/30 bg-primary/60'
   return 'border border-ink/40 bg-primary'
 }

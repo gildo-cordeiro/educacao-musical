@@ -19,6 +19,12 @@ export interface MakeupRequest {
   roomId: number
 }
 
+export interface MoveRequest {
+  date: string
+  startTime: string
+  roomId: number
+}
+
 export class LessonsGateway {
   constructor(private readonly api: ApiClient) {}
 
@@ -40,6 +46,14 @@ export class LessonsGateway {
 
   async unscheduleMakeup(id: number, studentId: number): Promise<void> {
     await this.api.delete(`/lessons/${id}/makeup/${studentId}`)
+  }
+
+  async move(id: number, request: MoveRequest): Promise<void> {
+    await this.api.post(`/lessons/${id}/move`, request)
+  }
+
+  async undoMove(id: number): Promise<void> {
+    await this.api.delete(`/lessons/${id}/move`)
   }
 
   async saveHoliday(date: string, name: string | null): Promise<void> {

@@ -84,7 +84,7 @@ and its policies filter by `school_id = (select current_school_id())` and check 
 
 `students` → `enrollments` (one per student and instrument: teacher, plan, monthly fee, due day)
 → `enrollment_slots` → `slots` (weekly slot: teacher, room, weekday, start time, individual or group with N spots, active)
-→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report)
+→ `lessons` (one class on a date: teacher, room and time copied from the slot, status, the teacher's report; `makeup_for_id` and `moved_from_id` link a make-up or a moved lesson to the lesson it replaces)
 → `attendance` (the lesson's students, with their attendance once marked). `holidays` lists the dates the owner marked as holidays.
 
 `enrollments` → `invoices` (monthly fees) → `payouts` (teacher's share).
@@ -113,7 +113,7 @@ In the Flutter app, *Agenda* shows the active slots in a week grid (Monday to Sa
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
 free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
 is the same grid with no filter and no editing: RLS already returns only their own slots.
-On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)).
+On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)); the lesson card offers *Mover só esta aula* for one day only ([ADR 0059](adr/0059-move-a-single-lesson.md)).
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
 `teacher_instruments`, `instruments`, `rooms`, `plans`.
@@ -182,13 +182,16 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`SlotService` through `LessonRepository`, ADR 0050),
     which the next opening recreates.
   - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
-    only the owner cancels lessons and marks `holidays`.
+    only the owner cancels lessons and marks `holidays`. Moving one lesson is the API's job (ADR 0059).
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
     `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled`
     stays as it is. A student who isn't in the lesson is refused.
   - `trg_check_attendance_change`: only the owner moves an attendance row to another student or lesson (teachers can't insert them
     either), and attendance is marked only from the lesson's day on, never on a cancelled lesson or a holiday.
+- **Moving one lesson** ([ADR 0059](adr/0059-move-a-single-lesson.md), migration 0032): `POST /lessons/{id}/move` cancels the lesson's day and creates a lesson with no
+  slot (`moved_from_id` = the original) with the same teacher, length and students on the new day, time and room; `DELETE /lessons/{id}/move` undoes it. The owner or the lesson's
+  teacher; nothing recorded, not in the past, not on a holiday, nothing busy (teacher, student, room).
 - **Make-up lessons** ([ADR 0023](adr/0023-make-up-lessons-linked-to-the-absence.md), migration 0018):
   - `schedule_makeup(lesson, student, date, start, room)` creates, or moves, the make-up of a saved `absent_makeup`: a lesson with no
     slot, `makeup_for_id` = the missed lesson, the same teacher and length, and that one student. Only the missed lesson's teacher
