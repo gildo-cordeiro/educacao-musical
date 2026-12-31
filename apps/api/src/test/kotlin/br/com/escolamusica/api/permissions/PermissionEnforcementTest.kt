@@ -179,7 +179,8 @@ class PermissionEnforcementTest : ApiTestBase() {
         put(TEACHER, "/leads/$id", """{"name":"$name Lima","status":"dropped",$trial}""").andExpect { status { isOk() } }
         val kept = jdbc.sql("select status::text from leads where id = :i").param("i", id).query(String::class.java).single()
         check(kept == "attended") { "the result changed without its switch: $kept" }
-        val notMine = jdbc.sql("insert into leads (name, teacher_id, trial_class_at) values (:n, :t, now()) returning id").param("n", ScheduleTestData.unique("Dele")).param("t", other).query(Long::class.java).single()
+        val notMineBody = post(OWNER, "/leads", """{"name":"${ScheduleTestData.unique("Dele")}","teacherId":$other,$trial}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val notMine = JsonPath.read<Number>(notMineBody, "$.id").toLong()
         put(TEACHER, "/leads/$notMine", """{"name":"Invasão",$trial}""").andExpect { status { isNotFound() } }
         mockMvc.delete("/leads/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isForbidden() } }
         val student = ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"))
