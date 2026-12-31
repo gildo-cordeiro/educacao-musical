@@ -67,6 +67,10 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
             Aula do horário fixo
           </li>
           <li className="flex items-center gap-2.5">
+            <span className={`${SAMPLE} border border-ink/40 border-l-[6px] border-l-accent-strong bg-surface`} />
+            Aula experimental
+          </li>
+          <li className="flex items-center gap-2.5">
             <span className={`${SAMPLE} border border-ink/30 bg-primary/35`} />
             Reposição (só neste dia)
           </li>

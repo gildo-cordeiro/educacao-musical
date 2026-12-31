@@ -28,4 +28,12 @@ describe('AgendaRows', () => {
     rows({ status: 'cancelled', movedToDate: '2099-01-06' })
     expect(screen.getByText('Movida para 06/01')).toBeTruthy()
   })
+
+  it('lists a trial class between the lessons with its own badge', () => {
+    const lead = { id: 7, name: 'Paulo Lima', phone: null, instrumentId: 1, instrumentName: 'Violão', teacherId: 4, teacherName: 'Rodrigo', trialClassAt: '2099-01-05T15:00:00-03:00', status: 'scheduled' as const, studentId: null }
+    const entry: CalendarEntry = { type: 'trial', key: 'trial-7', date: '2099-01-05', startTime: '15:00', durationMin: 60, lead }
+    render(<AgendaRows entries={[entry]} today="2026-12-30" selectedKey={null} onSelect={() => {}} renderCard={() => null} />)
+    expect(screen.getByText('Aula experimental · Paulo Lima')).toBeTruthy()
+    expect(screen.getByText('Experimental')).toBeTruthy()
+  })
 })

@@ -20,6 +20,7 @@ import {
 } from './calendar'
 import type { Holiday, Lesson } from './lessons'
 import type { Slot } from '../pages/slotsGateway'
+import type { Lead } from './leads'
 
 function slot(overrides: Partial<Slot> = {}): Slot {
   return {
@@ -199,5 +200,29 @@ describe('slot text', () => {
     expect(spotsText(slot())).toBe('Livre')
     expect(spotsText(slot({ students: [student] }))).toBe('Ocupado')
     expect(spotsText(slot({ kind: 'group', capacity: 2, students: [student, { ...student, studentId: 2 }] }))).toBe('2 de 2 vagas · cheio')
+  })
+})
+
+describe('buildEntries with trial classes', () => {
+  const lead = (overrides: Partial<Lead> = {}): Lead => ({
+    id: 7, name: 'Paulo Lima', phone: null, instrumentId: 1, instrumentName: 'Violão', teacherId: 4, teacherName: 'Rodrigo', trialClassAt: '2026-12-31T15:00:00-03:00', status: 'scheduled', studentId: null, ...overrides,
+  })
+  const noFree: Filters = { showFree: false, showInactive: false, hiddenTeachers: new Set() }
+  const build = (trials: Lead[], filters: Filters = noFree, date = '2026-12-31') => buildEntries(date, [], [], new Map(), '2026-12-30', filters, trials)
+
+  it('places a scheduled trial class on its day, in school time, for one hour', () => {
+    const entries = build([lead()])
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ type: 'trial', key: 'trial-7', date: '2026-12-31', startTime: '15:00', durationMin: 60 })
+  })
+
+  it('leaves out other days, leads with a result and the teachers the user hid', () => {
+    expect(build([lead()], noFree, '2027-01-01')).toEqual([])
+    expect(build([lead({ status: 'attended' }), lead({ id: 8, status: 'dropped' }), lead({ id: 9, trialClassAt: null })])).toEqual([])
+    expect(build([lead()], { ...noFree, hiddenTeachers: new Set([4]) })).toEqual([])
+  })
+
+  it('keeps a trial class that has no teacher yet', () => {
+    expect(build([lead({ teacherId: null, teacherName: null })], { ...noFree, hiddenTeachers: new Set([4]) })).toHaveLength(1)
   })
 })

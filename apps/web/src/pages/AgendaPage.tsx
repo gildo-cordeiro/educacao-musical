@@ -31,6 +31,9 @@ import { useIsDesktop } from '../lib/useIsDesktop'
 import { cn, fabClearance } from '../lib/utils'
 import { CatalogGateway, type Room, type TeacherOption } from './catalogGateway'
 import { HolidayModal } from './HolidayModal'
+import { LeadResultModal } from './LeadResultModal'
+import { LeadsGateway } from './leadsGateway'
+import type { Lead } from '../lib/leads'
 import { LessonRecordModal } from './LessonRecordModal'
 import { DayList } from './LessonsDayList'
 import { LessonsGateway, type LessonsOfPeriod, type MakeupRequest, type MoveRequest } from './lessonsGateway'
@@ -44,6 +47,7 @@ type Dialogs =
   | { kind: 'makeup'; lessonId: number; studentId: number }
   | { kind: 'move'; lessonId: number }
   | { kind: 'holiday' }
+  | { kind: 'trial'; lead: Lead }
   | { kind: 'slot'; slotId: number | null; prefill?: { weekday: number; startTime: string } }
 
 const VIEWS: { view: CalendarView; label: string; mobile: boolean }[] = [
@@ -68,12 +72,16 @@ export function AgendaPage() {
   const lessonsApi = useMemo(() => new LessonsGateway(api), [api])
   const slotsApi = useMemo(() => new SlotsGateway(api), [api])
   const catalog = useMemo(() => new CatalogGateway(api), [api])
+  const leadsApi = useMemo(() => new LeadsGateway(api), [api])
+  const canTrialResult = can('trial_result')
+  const canTrials = canTrialResult || can('leads_manage')
   const today = useMemo(() => todayIso(), [])
   const [view, setView] = useState<CalendarView>(() => (desktop ? 'week' : 'day'))
   const [date, setDate] = useState(today)
   const [data, setData] = useState<LessonsOfPeriod | null>(null)
   const [slots, setSlots] = useState<Slot[]>([])
   const [rooms, setRooms] = useState<Room[]>([])
+  const [trials, setTrials] = useState<Lead[]>([])
   const [teachers, setTeachers] = useState<TeacherOption[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -91,15 +99,17 @@ export function AgendaPage() {
     setError(null)
     setLoading(true)
     try {
-      const [periods, slotList, roomList, teacherList] = await Promise.all([
+      const [periods, slotList, roomList, teacherList, trialList] = await Promise.all([
         Promise.all(splitPeriod(from, to).map((part) => lessonsApi.list(part.from, part.to))),
         slotsApi.list(),
         catalog.rooms(),
         isOwner ? catalog.teachers() : Promise.resolve([]),
+        canTrials ? leadsApi.list().catch(() => [] as Lead[]) : Promise.resolve([] as Lead[]),
       ])
       if (request !== latest.current) return
       setData({ lessons: periods.flatMap((period) => period.lessons), holidays: periods.flatMap((period) => period.holidays) })
       setSlots(slotList)
+      setTrials(trialList)
       setRooms(roomList)
       setTeachers(teacherList)
     } catch (failure) {
@@ -107,7 +117,7 @@ export function AgendaPage() {
     } finally {
       if (request === latest.current) setLoading(false)
     }
-  }, [lessonsApi, slotsApi, catalog, from, to, isOwner])
+  }, [lessonsApi, slotsApi, catalog, leadsApi, canTrials, from, to, isOwner])
 
   useEffect(() => {
     if (profile) void load()
@@ -117,8 +127,8 @@ export function AgendaPage() {
   const holidays = useMemo(() => new Map<string, Holiday>((data?.holidays ?? []).map((holiday) => [holiday.date, holiday])), [data])
   const filters = useMemo<Filters>(() => ({ showFree, showInactive: isOwner && showInactive, hiddenTeachers }), [showFree, showInactive, isOwner, hiddenTeachers])
   const lessonFilters = useMemo<Filters>(() => ({ ...filters, showFree: false, showInactive: false }), [filters])
-  const entriesFor = useCallback((day: string) => buildEntries(day, lessons, slots, holidays, today, filters), [lessons, slots, holidays, today, filters])
-  const lessonEntriesFor = useCallback((day: string) => buildEntries(day, lessons, slots, holidays, today, lessonFilters), [lessons, slots, holidays, today, lessonFilters])
+  const entriesFor = useCallback((day: string) => buildEntries(day, lessons, slots, holidays, today, filters, trials), [lessons, slots, holidays, today, filters, trials])
+  const lessonEntriesFor = useCallback((day: string) => buildEntries(day, lessons, slots, holidays, today, lessonFilters, trials), [lessons, slots, holidays, today, lessonFilters, trials])
 
   const teacherChoices = useMemo<TeacherChoice[]>(() => {
     const byId = new Map<number, string>()
@@ -192,6 +202,16 @@ export function AgendaPage() {
     return failure
   }
 
+  function openTrialResult(lead: Lead) {
+    closeCard()
+    setDialog({ kind: 'trial', lead })
+  }
+
+  function openLeads() {
+    closeCard()
+    navigate('/interessados')
+  }
+
   function enroll(slot: Slot) {
     closeCard()
     navigate(`/matriculas?novo=${slot.id}&professor=${slot.teacherId}`)
@@ -234,6 +254,9 @@ export function AgendaPage() {
       onUndoMove={undoMove}
       onEditSlot={openSlot}
       onEnroll={enroll}
+      canTrialResult={canTrialResult}
+      onTrialResult={openTrialResult}
+      onOpenLeads={openLeads}
     />
   )
 
@@ -384,6 +407,17 @@ export function AgendaPage() {
         </Dialog>
       )}
 
+      {dialog?.kind === 'trial' && (
+        <LeadResultModal
+          lead={dialog.lead}
+          onSubmit={async (status) => {
+            const failure = await act(() => leadsApi.setStatus(dialog.lead.id, status), 'Não foi possível registrar o resultado.')
+            if (!failure) setDialog(null)
+            return failure
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'holiday' && (
         <HolidayModal
           date={date}

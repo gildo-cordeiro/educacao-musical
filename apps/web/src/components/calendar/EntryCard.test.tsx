@@ -167,4 +167,23 @@ describe('EntryCard', () => {
       expect(handlers.onUndoMove).toHaveBeenCalled()
     })
   })
+
+  it('shows a trial class with its result and Interessados actions', () => {
+    const handlers = { ...actions(), onTrialResult: vi.fn(), onOpenLeads: vi.fn() }
+    const lead = { id: 7, name: 'Paulo Lima', phone: null, instrumentId: 1, instrumentName: 'Violão', teacherId: 4, teacherName: 'Rodrigo', trialClassAt: '2026-12-31T15:00:00-03:00', status: 'scheduled' as const, studentId: null }
+    const entry: CalendarEntry = { type: 'trial', key: 'trial-7', date: '2026-12-31', startTime: '15:00', durationMin: 60, lead }
+    render(<EntryCard entry={entry} today="2026-12-30" isOwner canTrialResult {...handlers} />)
+    expect(screen.getByText('Aula experimental agendada')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar resultado' }))
+    expect(handlers.onTrialResult).toHaveBeenCalledWith(lead)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir em Interessados' }))
+    expect(handlers.onOpenLeads).toHaveBeenCalled()
+  })
+
+  it('does not offer the result to someone who cannot register it', () => {
+    const lead = { id: 7, name: 'Paulo Lima', phone: null, instrumentId: null, instrumentName: null, teacherId: null, teacherName: null, trialClassAt: '2026-12-31T15:00:00-03:00', status: 'scheduled' as const, studentId: null }
+    const entry: CalendarEntry = { type: 'trial', key: 'trial-7', date: '2026-12-31', startTime: '15:00', durationMin: 60, lead }
+    render(<EntryCard entry={entry} today="2026-12-30" isOwner={false} {...actions()} />)
+    expect(screen.queryByRole('button', { name: 'Registrar resultado' })).toBeNull()
+  })
 })
