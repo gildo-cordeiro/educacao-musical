@@ -104,4 +104,18 @@ class PayoutRepository {
                 )
             }
             .list()
+
+    fun schoolGrouped(sql: UserSql, month: LocalDate): List<SchoolPayoutGroup> =
+        sql.sql("select teacher_id, teacher_name, status, payouts, total from school_payout_groups(:month)")
+            .param("month", month)
+            .query { rs, _ ->
+                SchoolPayoutGroup(
+                    teacherId = rs.getLong("teacher_id"),
+                    teacherName = rs.getString("teacher_name"),
+                    paid = rs.getString("status") == "paid",
+                    payouts = rs.getLong("payouts"),
+                    total = rs.getBigDecimal("total"),
+                )
+            }
+            .list()
 }

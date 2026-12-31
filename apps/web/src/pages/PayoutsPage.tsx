@@ -21,7 +21,8 @@ function failureText(failure: unknown, fallback: string): string {
 }
 
 export function PayoutsPage() {
-  const { api, profile } = useAuth()
+  const { api, profile, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
   const gateway = useMemo(() => new PayoutsGateway(api), [api])
   const [month, setMonth] = useState(currentMonth)
   const [payouts, setPayouts] = useState<Payout[] | null>(null)
@@ -130,7 +131,7 @@ export function PayoutsPage() {
               <div className="min-w-0 flex-1 basis-64">
                 <h2 className="m-0 font-display text-2xl font-semibold">{group.teacherName}</h2>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  {group.teacherPixKey ? (
+                  {!isOwner ? null : group.teacherPixKey ? (
                     <>
                       Pix: {group.teacherPixKey}
                       <Button
@@ -151,7 +152,7 @@ export function PayoutsPage() {
                   A pagar <b>{formatMoney(sums.pending)}</b> · Pago <b>{formatMoney(sums.paid)}</b>
                 </div>
               </div>
-              {pendingIds.length > 0 && (
+              {isOwner && pendingIds.length > 0 && (
                 <Button onClick={() => startMarking(pendingIds)}>Pagar tudo · {formatMoney(sums.pending)}</Button>
               )}
             </div>
@@ -163,7 +164,7 @@ export function PayoutsPage() {
                 >
                   <div className="min-w-0">
                     <span className="text-base font-semibold">{payout.studentName}</span>
-                    <span className="text-sm text-muted-foreground"> · {payout.instrumentName}</span>
+                    {payout.instrumentName && <span className="text-sm text-muted-foreground"> · {payout.instrumentName}</span>}
                   </div>
                   <span className="col-start-2 row-start-1 text-right text-base font-semibold md:col-start-auto md:row-start-auto md:font-medium">{formatMoney(payout.amount)}</span>
                   <div className="col-start-1 row-start-2 md:col-start-auto md:row-start-auto">
@@ -173,7 +174,7 @@ export function PayoutsPage() {
                     {payout.paidOn && <span className="ml-1.5 text-[13px] text-muted-foreground">{formatDate(payout.paidOn).slice(0, 5)}</span>}
                   </div>
                   <div className="col-start-2 row-start-2 flex justify-end md:col-start-auto md:row-start-auto">
-                    {payout.status === 'pending' ? (
+                    {!isOwner ? null : payout.status === 'pending' ? (
                       <Button onClick={() => startMarking([payout.id])}>Marcar como pago</Button>
                     ) : (
                       <Button

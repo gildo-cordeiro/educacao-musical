@@ -46,7 +46,7 @@ data class GeneratedResponse(val created: Int)
 
 data class UndoPaymentResponse(val payoutKept: Boolean)
 
-fun Invoice.toResponse(today: LocalDate) = InvoiceResponse(
+fun Invoice.toResponse(today: LocalDate, withSchoolFigures: Boolean) = InvoiceResponse(
     id = id,
     referenceMonth = referenceMonth,
     dueDate = dueDate,
@@ -54,8 +54,8 @@ fun Invoice.toResponse(today: LocalDate) = InvoiceResponse(
     status = statusOn(today).value,
     paidOn = paidOn,
     paymentMethod = paymentMethod?.value,
-    cardFee = cardFee,
-    schoolNet = schoolNet,
+    cardFee = if (withSchoolFigures) cardFee else BigDecimal.ZERO,
+    schoolNet = if (withSchoolFigures) schoolNet else null,
     studentName = studentName,
     studentPhone = studentPhone,
     guardianName = guardianName,
@@ -63,4 +63,4 @@ fun Invoice.toResponse(today: LocalDate) = InvoiceResponse(
     instrumentName = instrumentName,
 )
 
-fun InvoiceMonth.toResponse() = InvoiceMonthResponse(invoices.map { it.toResponse(today) })
+fun InvoiceMonth.toResponse() = InvoiceMonthResponse(invoices.map { it.toResponse(today, withSchoolFigures) })

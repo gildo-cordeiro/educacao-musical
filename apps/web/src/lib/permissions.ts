@@ -39,8 +39,14 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
     hint: 'Mostra o valor de cada aluno. Com o percentual dele, dá para descobrir a mensalidade.',
     isNew: true,
   },
-  payouts_view_others: { label: 'Ver repasses de outros professores' },
-  invoices_view: { label: 'Ver as mensalidades dos alunos' },
+  payouts_view_others: {
+    label: 'Ver repasses de outros professores',
+    hint: 'Só o total de cada professor, a receber e pago. Não mostra alunos, valores por aluno nem a chave Pix.',
+  },
+  invoices_view: {
+    label: 'Ver as mensalidades dos próprios alunos',
+    hint: 'Mostra o valor de cada mensalidade e se está paga. Não permite dar baixa nem ver o que fica para a escola.',
+  },
   teachers_manage: { label: 'Gerenciar professores' },
   catalog_manage: { label: 'Gerenciar instrumentos, salas e planos' },
   school_edit: { label: 'Editar dados da escola' },
