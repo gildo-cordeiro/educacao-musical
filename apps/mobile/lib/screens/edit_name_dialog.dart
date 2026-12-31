@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
+import '../api/profile_api.dart';
 import '../utils.dart';
-
-Future<void> _saveMyName(String name) => supabase.rpc('set_my_name', params: {'p_name': name});
 
 /// Pops with the saved name.
 class EditNameDialog extends StatefulWidget {
-  const EditNameDialog({super.key, this.initialName, this.save = _saveMyName});
+  const EditNameDialog({super.key, this.initialName, this.save = saveMyName});
   final String? initialName;
   final Future<void> Function(String name) save;
 

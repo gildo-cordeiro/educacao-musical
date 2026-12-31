@@ -59,8 +59,8 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
    teacher's school (ADR 0039, ADR 0041).
    Its `name` comes from the login's metadata (teachers: the name on the invite) or, if there is none, the part of the
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
-   **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name with `set_my_name`
-   (`EditNameDialog`); this does not change the teacher's row in `teachers`.
+   **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name (`EditNameDialog`, `PUT /profile/name`
+   through `profile_api.dart`, [ADR 0055](adr/0055-lessons-in-the-api.md)); this does not change the teacher's row in `teachers`.
 4. The password fields can show what was typed (`PasswordField`). **Esqueci a senha** (`ForgotPasswordScreen`) e-mails a
    reset link to an e-mail login, from the web app only (the web app uses Supabase's implicit flow, so the link works in any
    browser; the Android app keeps PKCE); when the web app opens with that link, `main.dart` sets `recoveringPassword` and
@@ -222,7 +222,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
 - **Access**: the owner sees everything in their school; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
   Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
-  Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name through `set_my_name`.
+  Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name, through `PUT /profile/name` (the API writes only the caller's row).
   A login reads its own `user_roles` rows and its school; nobody writes either directly (roles come from the
   login trigger, `link_teacher_login`, `save_teacher` and changes to `profiles.role`). The roles and what each may do are in [ADR 0041](adr/0041-school-roles.md). Every policy and `security definer` function acts only on the caller's school, with the caller's active role only ([ADR 0042](adr/0042-active-role-and-school-isolation.md), migration 0024); `school_isolation_test.sql` checks it with two schools.
   Anonymous callers (publishable key only) read and change nothing. Views use `security_invoker`, so RLS applies through them, except those two teacher views.
