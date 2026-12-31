@@ -2,6 +2,7 @@ package br.com.escolamusica.api.permissions
 
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.ScheduleTestData
+import com.jayway.jsonpath.JsonPath
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -122,7 +123,9 @@ class PermissionEnforcementTest : ApiTestBase() {
         val id = Regex("\"id\":(\\d+)").find(created)!!.groupValues[1].toLong()
         val fee = jdbc.sql("select monthly_fee from enrollments where id = :i").param("i", id).query(java.math.BigDecimal::class.java).single()
         check(fee.compareTo(java.math.BigDecimal(100)) == 0) { "the plan price was not used: $fee" }
-        get(TEACHER, "/enrollments").andExpect { jsonPath("$.enrollments[?(@.id == $id)].monthlyFee") { isEmpty() } }
+        val listed = get(TEACHER, "/enrollments").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Any?>>(listed, "$.enrollments[?(@.id == $id)]").size == 1) { "the teacher does not see the enrollment" }
+        check(JsonPath.read<List<Any?>>(listed, "$.enrollments[?(@.id == $id)].monthlyFee").all { it == null }) { "the fee leaked" }
         turnOn("enrollment_fee_view")
         get(TEACHER, "/enrollments").andExpect { jsonPath("$.enrollments[?(@.id == $id)].monthlyFee") { value(100.0) } }
         val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Outro"))

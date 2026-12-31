@@ -33,7 +33,7 @@ class ProfileRepository {
             .orElse(null)
 
     fun teacherIdOf(sql: UserSql): Long? =
-        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.single()
+        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.list().firstOrNull()
 
     fun rename(sql: ServiceSql, userId: UUID, name: String) {
         sql.sql("update profiles set name = :name where id = :id").param("name", name).param("id", userId).update()
