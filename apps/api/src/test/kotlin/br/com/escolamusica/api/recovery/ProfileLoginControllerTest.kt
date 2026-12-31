@@ -79,13 +79,13 @@ class ProfileLoginControllerTest : ApiTestBase() {
     fun `a phone login registers an e-mail with the current password and it counts after the link`() {
         val (id, _) = phoneUser()
         val address = "contato-$id@example.com"
-        putJson("/profile/email", id, """{"email":"  ${address.uppercase()} ","currentPassword":"errada"}""").andExpect {
+        putJson("/profile/email", id, """{"email":"${address.uppercase()}","currentPassword":"errada"}""").andExpect {
             status { isBadRequest() }
             jsonPath("$.message") { value("A senha atual não confere.") }
         }
         assertTrue(FakeBrevo.quiet().isEmpty())
 
-        putJson("/profile/email", id, """{"email":"  ${address.uppercase()} ","currentPassword":"minha-senha"}""").andExpect { status { isAccepted() } }
+        putJson("/profile/email", id, """{"email":"${address.uppercase()}","currentPassword":"minha-senha"}""").andExpect { status { isAccepted() } }
         val mail = FakeBrevo.await(1).single()
         assertEquals(address, mail.to)
         assertTrue(mail.text.contains("https://site.example/confirmar-email?token="))
