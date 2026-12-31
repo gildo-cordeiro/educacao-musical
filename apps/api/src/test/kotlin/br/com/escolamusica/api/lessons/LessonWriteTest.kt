@@ -436,6 +436,7 @@ class LessonWriteTest : ApiTestBase() {
             check(JsonPath.read<List<Number>>(body, "$.lessons[?(@.id == $other)].id").size == 1) { "the lesson of the other teacher is not listed" }
             check(JsonPath.read<List<String>>(body, "$.lessons[?(@.id == $other)].teacherName").single().isNotBlank()) { "the other teacher has no name" }
             check(JsonPath.read<List<Any?>>(body, "$.lessons[?(@.id == $other)].report").all { it == null }) { "the report of the other teacher leaked" }
+            jdbc.sql("update lessons set report = null where id = :l").param("l", other).update()
             send("put", TEACHER, "/lessons/$other/status", """{"cancelled":true}""").andExpect { status { isForbidden() } }
             send("put", TEACHER, "/lessons/$other/record", record(other, theirs.student, "present")).andExpect { status { isForbidden() } }
             send("post", TEACHER, "/lessons/$other/makeup", """{"studentId":${theirs.student},"date":"$futureMonday","startTime":"09:00","roomId":${theirs.room}}""").andExpect { status { isForbidden() } }
