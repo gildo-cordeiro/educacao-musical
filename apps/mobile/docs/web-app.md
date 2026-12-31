@@ -42,9 +42,8 @@ Without these two secrets the `web` job fails at the publish step. The first pub
 5. If the secrets were added after the merge: **Actions > Deploy > Run workflow**, branch `main`, target `web`. When it is green,
    the address is in the run's summary.
 
-In Supabase, **Esqueci a senha** e-mails a link that opens the web app: set **Site URL** and **Redirect URLs** to this
-address ([production.md](../../../docs/production.md), ADR 0043). Supabase and the API accept calls
-from any site. Sign-up is on, with e-mail confirmation ([edge-functions.md](../../../docs/edge-functions.md#2-sign-up-adr-0045), ADR 0045); a login without a school sees no data.
+**Esqueci a senha** is e-mailed by our API and its link opens the site ([ADR 0072](../../../docs/adr/0072-password-recovery-by-e-mail-link.md)),
+so it needs no Supabase URL setting. Supabase and the API accept calls from any site. Sign-up is on, with e-mail confirmation ([edge-functions.md](../../../docs/edge-functions.md#2-sign-up-adr-0045), ADR 0045); a login without a school sees no data.
 
 Our API (`apps/api/`) accepts browser calls only from the sites in its CORS list, by default `https://educacao-musical.pages.dev`.
 If the real address is different (see above), add it to the default of `cors.allowed-origins` in

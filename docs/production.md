@@ -26,12 +26,9 @@ The app has one Supabase project, and it is production: the one in the workflows
    phone login, (84) 99104-4155, to his e-mail login, which is then administrator and teacher and picks the role after
    signing in (**Trocar perfil**, ADR 0042). The phone login's teacher role is ended, not deleted (ADR 0041), so that login
    gets nothing in the app.
-2. **Password reset e-mail.** **Esqueci a senha** for an e-mail login (Gildo's) works only in the web app: it e-mails a
-   link that opens the web app, which then asks for the new password (ADR 0043). In the dashboard,
-   **Authentication > URL Configuration**, set **Site URL** to the web app's address
-   ([web-app.md](../apps/mobile/docs/web-app.md)) and add it under **Redirect URLs**, or the link opens `localhost`. To try
-   it with `flutter run -d chrome`, also add `http://localhost:*`. Supabase's built-in e-mail sends only to members of the
-   Supabase project's team and at most 2 e-mails an hour, which is enough for Gildo's own login.
+2. **Password reset e-mail.** **Esqueci a senha** is sent by our API through Brevo, to any login that has an e-mail, and the link
+   opens the site ([ADR 0072](adr/0072-password-recovery-by-e-mail-link.md)). It needs the Brevo key and a verified sender:
+   [apps/api/docs/deploy.md](../apps/api/docs/deploy.md#9-e-mail-for-password-recovery-brevo). Supabase's own e-mail is no longer used for it.
 3. **Test data.** Records created while testing (students, plans, teachers) go to the same database the school will use.
    Delete them in the app before handing it over (the bin icon on each edit screen, students on their profile; ADR 0032).
    Records with a paid fee or marked attendance can't be deleted: ask in the chat and they will be cleared with a migration.

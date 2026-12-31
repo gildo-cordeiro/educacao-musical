@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { EmailNoticeCard } from '../components/EmailNoticeCard'
 import { NotificationsCard } from '../components/NotificationsCard'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
@@ -92,6 +93,7 @@ export function HomePage() {
         </h1>
         {summary && <p className="mt-1.5 mb-0 text-muted-foreground">{longDate(summary.date)}.</p>}
       </div>
+      <EmailNoticeCard />
       <NotificationsCard teacher={!isOwner} />
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">

@@ -15,3 +15,5 @@ class ConflictException(message: String) : ApiException(HttpStatus.CONFLICT, mes
 class BusinessRuleException(message: String) : ApiException(HttpStatus.UNPROCESSABLE_ENTITY, message)
 
 class ServiceUnavailableException(message: String) : ApiException(HttpStatus.SERVICE_UNAVAILABLE, message)
+
+class TooManyRequestsException(message: String) : ApiException(HttpStatus.TOO_MANY_REQUESTS, message)

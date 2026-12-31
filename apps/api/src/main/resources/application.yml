@@ -18,6 +18,15 @@ supabase:
 jobs:
   token: ${JOBS_TOKEN:}
 
+brevo:
+  api-key: ${BREVO_API_KEY:}
+  sender-email: ${BREVO_SENDER_EMAIL:}
+  sender-name: ${BREVO_SENDER_NAME:Educação Musical}
+
+recovery:
+  site-url: ${SITE_URL:https://educacao-musical.pages.dev}
+  minimum-response-millis: 1500
+
 push:
   contact: ${PUSH_CONTACT:https://educacao-musical.pages.dev}
 

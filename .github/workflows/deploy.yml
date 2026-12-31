@@ -181,9 +181,17 @@ jobs:
         run: echo "IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE:$GITHUB_SHA" >> "$GITHUB_ENV"
 
       - name: Deploy a new revision with no traffic
+        env:
+          BREVO_SENDER_EMAIL: ${{ vars.BREVO_SENDER_EMAIL }}
         run: |
+          env_vars="SUPABASE_URL=$SUPABASE_URL"
+          if [ -n "$BREVO_SENDER_EMAIL" ]; then
+            env_vars="$env_vars,BREVO_SENDER_EMAIL=$BREVO_SENDER_EMAIL"
+          else
+            echo "::warning::The variable BREVO_SENDER_EMAIL is not set: the API sends no e-mail. See apps/api/docs/deploy.md."
+          fi
           secrets="DATABASE_URL=api-database-url:latest,DATABASE_USER=api-database-user:latest,DATABASE_PASSWORD=api-database-password:latest"
-          for pair in SUPABASE_SECRET_KEY=api-supabase-secret-key JOBS_TOKEN=api-jobs-token; do
+          for pair in SUPABASE_SECRET_KEY=api-supabase-secret-key JOBS_TOKEN=api-jobs-token BREVO_API_KEY=api-brevo-api-key; do
             if gcloud secrets describe "${pair#*=}" > /dev/null 2>&1; then
               secrets="$secrets,${pair%%=*}=${pair#*=}:latest"
             else
@@ -204,7 +212,7 @@ jobs:
             --max-instances 2 \
             --memory 512Mi \
             --cpu 1 \
-            --set-env-vars "SUPABASE_URL=$SUPABASE_URL" \
+            --set-env-vars "$env_vars" \
             --set-secrets "$secrets" \
             --tag candidate \
             $traffic \

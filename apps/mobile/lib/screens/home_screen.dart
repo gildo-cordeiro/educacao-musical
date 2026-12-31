@@ -17,6 +17,7 @@ import 'calendar_screen.dart';
 import 'catalog_screen.dart';
 import 'create_school_screen.dart';
 import 'edit_name_dialog.dart';
+import 'email_notice_card.dart';
 import 'enrollments_screen.dart';
 import 'home_summary.dart';
 import 'invoices_screen.dart';
@@ -24,6 +25,7 @@ import 'leads_screen.dart';
 import 'lessons_screen.dart';
 import 'notifications_card.dart';
 import 'payouts_screen.dart';
+import 'profile_screen.dart';
 import 'role_picker_screen.dart';
 import 'school_logo.dart';
 import 'school_settings_screen.dart';
@@ -81,6 +83,21 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => EditNameDialog(initialName: current),
     );
     if (saved != null && mounted) setState(() => _savedName = saved);
+  }
+
+  Future<void> _openProfile(_Session session, String role) async {
+    final schoolName = session.profile['schoolName'] as String?;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ProfileScreen(
+        name: greetingName(_savedName ?? session.profile['name'], supabase.auth.currentUser?.email),
+        roleLine: [roleLabel(role), schoolName].whereType<String>().join(' · '),
+        login: supabase.auth.currentUser?.email ?? '',
+        onNameChanged: (saved) {
+          if (mounted) setState(() => _savedName = saved);
+        },
+      ),
+    ));
+    if (mounted) setState(() => _refresh++);
   }
 
   Future<void> _open(WidgetBuilder screen) async {
@@ -150,10 +167,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 schoolName: session.profile['schoolName'] as String?,
                 logo: session.logo,
                 onEditName: _editName,
+                onOpenProfile: () => _openProfile(session, role),
                 onSignOut: _signOut,
                 onSwitchRole: session.roles.length > 1 ? () => _switchRole(session) : null,
               ),
               const SizedBox(height: 24),
+              EmailNoticeCard(
+                key: ValueKey(_refresh),
+                onOpenProfile: () => _openProfile(session, role),
+              ),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
               HomeSummaryView(
                 key: ValueKey((role, _refresh)),
@@ -198,6 +220,7 @@ class HomeHeader extends StatelessWidget {
     this.schoolName,
     this.logo,
     required this.onEditName,
+    required this.onOpenProfile,
     required this.onSignOut,
     this.onSwitchRole,
     this.today,
@@ -208,6 +231,7 @@ class HomeHeader extends StatelessWidget {
   final String? schoolName;
   final Uint8List? logo;
   final void Function(String? current) onEditName;
+  final VoidCallback onOpenProfile;
   final VoidCallback onSignOut;
   final VoidCallback? onSwitchRole;
 
@@ -239,9 +263,9 @@ class HomeHeader extends StatelessWidget {
       ),
       if (name != null)
         IconButton(
-          tooltip: 'Mudar meu nome',
-          icon: const Icon(Icons.edit),
-          onPressed: () => onEditName(name),
+          tooltip: 'Meu perfil',
+          icon: const Icon(Icons.account_circle_outlined),
+          onPressed: onOpenProfile,
         ),
       if (onSwitchRole != null)
         IconButton(

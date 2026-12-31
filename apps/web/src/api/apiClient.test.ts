@@ -53,6 +53,32 @@ describe('ApiClient', () => {
     await expect(client.get('/profile')).rejects.toMatchObject({ status: 0 })
   })
 
+  describe('public calls', () => {
+    it('posts without a token and accepts an empty answer', async () => {
+      const { client, fetcher } = clientWith(new Response(null, { status: 202 }), null)
+      await expect(client.postPublic('/password-reset/request', { login: 'a@b.com' })).resolves.toBeUndefined()
+      const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+      expect(url).toBe('https://api.test/password-reset/request')
+      expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
+      expect(init.body).toBe(JSON.stringify({ login: 'a@b.com' }))
+    })
+
+    it('shows the Portuguese message of a refusal', async () => {
+      const { client } = clientWith(Response.json({ message: 'Este link venceu ou já foi usado.' }, { status: 400 }), null)
+      await expect(client.postPublic('/password-reset/confirm', {})).rejects.toMatchObject({ status: 400, message: 'Este link venceu ou já foi usado.' })
+    })
+
+    it('keeps the text of a 503 that explains what is missing', async () => {
+      const { client } = clientWith(Response.json({ message: 'O envio de e-mails ainda não está ligado.' }, { status: 503 }), null)
+      await expect(client.postPublic('/x', {})).rejects.toMatchObject({ status: 503, message: 'O envio de e-mails ainda não está ligado.' })
+    })
+
+    it('reports a network failure', async () => {
+      const { client } = clientWith(new TypeError('fail'), null)
+      await expect(client.postPublic('/password-reset/request', {})).rejects.toMatchObject({ status: 0 })
+    })
+  })
+
   describe('read cache', () => {
     it('answers a repeated read from memory and shares a read already in flight', async () => {
       const { client, fetcher } = freshClient()

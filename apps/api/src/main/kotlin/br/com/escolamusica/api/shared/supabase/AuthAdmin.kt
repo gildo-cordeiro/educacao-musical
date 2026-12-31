@@ -32,8 +32,10 @@ interface AuthAdmin {
     fun getUser(id: UUID): AuthUser?
     fun updateEmail(id: UUID, email: String)
     fun updateMetadata(id: UUID, metadata: Map<String, Any?>)
+    fun updatePassword(id: UUID, password: String, metadata: Map<String, Any?>)
     fun generateLink(type: String, email: String, data: Map<String, Any?> = emptyMap()): GeneratedLink
     fun deleteUser(id: UUID)
+    fun passwordMatches(email: String, password: String): Boolean
 }
 
 @Component
@@ -65,6 +67,11 @@ class SupabaseAuthAdmin(private val supabase: SupabaseProperties, private val ma
         ok(status, body)
     }
 
+    override fun updatePassword(id: UUID, password: String, metadata: Map<String, Any?>) {
+        val (status, body) = call { client.put().uri("/users/{id}", id).json(mapOf("password" to password, "user_metadata" to metadata)) }
+        ok(status, body)
+    }
+
     override fun generateLink(type: String, email: String, data: Map<String, Any?>): GeneratedLink {
         val payload = buildMap<String, Any?> {
             put("type", type)
@@ -81,8 +88,25 @@ class SupabaseAuthAdmin(private val supabase: SupabaseProperties, private val ma
         ok(status, body)
     }
 
+    override fun passwordMatches(email: String, password: String): Boolean {
+        val response = RestClient.builder()
+            .baseUrl("${supabase.url.trimEnd('/')}/auth/v1")
+            .requestFactory(JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()).apply { setReadTimeout(Duration.ofSeconds(10)) })
+            .build()
+            .post()
+            .uri("/token?grant_type=password")
+            .header("apikey", secretKey())
+            .json(mapOf("email" to email, "password" to password))
+            .exchange { _, answer -> answer.statusCode.value() to answer.body.readBytes().toString(Charsets.UTF_8) }
+        val (status, body) = response ?: error("no answer from the login service")
+        if (status == 200) return true
+        val code = runCatching { mapper.readTree(body).path("error_code").asText() }.getOrDefault("")
+        if (status == 400 && code == "invalid_credentials") return false
+        throw AuthAdminException(code.ifBlank { null }, "login service answered $status (${code.ifBlank { "no code" }})")
+    }
+
     private fun secretKey(): String =
-        supabase.secretKey.ifBlank { throw ServiceUnavailableException("O convite de professores não está configurado.") }
+        supabase.secretKey.ifBlank { throw ServiceUnavailableException("O acesso ao login da escola não está configurado.") }
 
     private fun RestClient.RequestBodySpec.json(body: Any) = contentType(MediaType.APPLICATION_JSON).body(body)
 

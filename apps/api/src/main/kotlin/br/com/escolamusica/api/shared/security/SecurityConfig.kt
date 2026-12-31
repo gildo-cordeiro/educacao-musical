@@ -29,6 +29,9 @@ class SecurityConfig {
             authorizeHttpRequests {
                 authorize("/actuator/health", permitAll)
                 authorize(HttpMethod.POST, "/jobs/daily-summary", permitAll)
+                authorize(HttpMethod.POST, "/password-reset/request", permitAll)
+                authorize(HttpMethod.POST, "/password-reset/confirm", permitAll)
+                authorize(HttpMethod.POST, "/profile/email/confirm", permitAll)
                 authorize(anyRequest, authenticated)
             }
             cors { }

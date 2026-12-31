@@ -59,6 +59,17 @@ export class ApiClient {
     return this.write<T>('DELETE', path)
   }
 
+  async postPublic<T>(path: string, body: unknown): Promise<T> {
+    let response: Response
+    try {
+      response = await this.fetcher(`${this.baseUrl}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    } catch {
+      throw new ApiError(0, NETWORK_MESSAGE)
+    }
+    if (!response.ok) throw new ApiError(response.status, await failureMessage(response))
+    return (response.status === 204 || response.status === 202 ? undefined : await response.json()) as T
+  }
+
   clearCache(): void {
     this.generation += 1
     this.cache.clear()
@@ -90,7 +101,7 @@ export class ApiClient {
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const response = await this.send(method, path, body === undefined ? undefined : JSON.stringify(body), body === undefined ? undefined : 'application/json')
-    if (response.status === 204) return undefined as T
+    if (response.status === 204 || response.status === 202) return undefined as T
     return (await response.json()) as T
   }
 
@@ -116,7 +127,7 @@ export class ApiClient {
 async function failureMessage(response: Response): Promise<string> {
   if (response.status === 401) return SESSION_MESSAGE
   if (response.status === 403) return FORBIDDEN_MESSAGE
-  if (response.status >= 500) return SERVER_MESSAGE
+  if (response.status >= 500 && response.status !== 503) return SERVER_MESSAGE
   try {
     const data = (await response.json()) as { message?: unknown }
     if (typeof data.message === 'string' && data.message) return data.message

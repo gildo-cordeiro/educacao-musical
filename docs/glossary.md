@@ -27,3 +27,5 @@ Terms used in the code and the docs, and their names in the app.
 | Teacher permission | Permissão do professor: one of the 25 switches in the administrator's *Permissões dos professores* screen; it decides which screens, buttons and API actions a teacher gets (ADR 0060). |
 | Moved lesson | Aula movida on the site: one lesson changed to another day, time or room without touching its weekly slot; the old day stays cancelled and the new lesson has `moved_from_id` (ADR 0059). |
 | Attendance / Report | Presença / relatório da aula in the app (`attendance`, `lessons.report`). An attendance `status` is `present` (Presente), `absent` (Falta) or `absent_makeup` (Falta com reposição), with an optional `note` (Observação). |
+| Brevo | E-mail service the API calls to send the password and e-mail confirmation links; free plan of 300 e-mails a day ([ADR 0072](adr/0072-password-recovery-by-e-mail-link.md)). |
+| Contact e-mail | The one e-mail of a phone login (`profile_emails`), confirmed by a link; the password link goes there. |

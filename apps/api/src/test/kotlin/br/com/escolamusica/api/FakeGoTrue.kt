@@ -9,7 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 object FakeGoTrue {
 
-    class User(val id: UUID, var email: String, var confirmed: Boolean, val metadata: MutableMap<String, Any?>)
+    class User(val id: UUID, var email: String, var confirmed: Boolean, val metadata: MutableMap<String, Any?>, var password: String? = null)
 
     private val mapper = ObjectMapper()
     private val users = ConcurrentHashMap<UUID, User>()
@@ -22,8 +22,8 @@ object FakeGoTrue {
         calls.clear()
     }
 
-    fun addUser(id: UUID, email: String, confirmed: Boolean = true, needsPassword: Boolean = false) {
-        users[id] = User(id, email, confirmed, if (needsPassword) mutableMapOf("needs_password" to true) else mutableMapOf())
+    fun addUser(id: UUID, email: String, confirmed: Boolean = true, needsPassword: Boolean = false, password: String? = null) {
+        users[id] = User(id, email, confirmed, if (needsPassword) mutableMapOf("needs_password" to true) else mutableMapOf(), password)
         jdbc.sql("insert into auth.users (id, email) values (:id, :email) on conflict (id) do update set email = excluded.email")
             .param("id", id).param("email", email).update()
         jdbc.sql("update auth.users set email_confirmed_at = case when :confirmed then now() else null end where id = :id")
@@ -48,6 +48,18 @@ object FakeGoTrue {
         exchange.responseBody.use { it.write(bytes) }
     }
 
+    fun token(exchange: HttpExchange) {
+        calls += "POST /token"
+        val input = mapper.readTree(exchange.requestBody.readAllBytes())
+        val user = byEmail(input.path("email").asText())
+        val ok = exchange.requestHeaders.getFirst("apikey") == "test-secret" && user?.password != null && user.password == input.path("password").asText()
+        val (status, body) = if (ok) 200 to mapOf("access_token" to "x") else 400 to mapOf("error_code" to "invalid_credentials")
+        val bytes = mapper.writeValueAsBytes(body)
+        exchange.responseHeaders.add("Content-Type", "application/json")
+        exchange.sendResponseHeaders(status, bytes.size.toLong())
+        exchange.responseBody.use { it.write(bytes) }
+    }
+
     private fun route(exchange: HttpExchange, path: String): Pair<Int, Any> {
         val input = exchange.requestBody.readAllBytes().takeIf { it.isNotEmpty() }?.let { mapper.readTree(it) }
         val id = Regex("^/users/([0-9a-f-]{36})$").find(path)?.groupValues?.get(1)?.let(UUID::fromString)
@@ -60,6 +72,10 @@ object FakeGoTrue {
                     if (users.values.any { it.email == email && it.id != id }) return 422 to mapOf("error_code" to "email_exists")
                     user.email = email
                     jdbc.sql("update auth.users set email = :email where id = :id").param("email", email).param("id", id).update()
+                }
+                input?.path("password")?.takeIf { it.isTextual }?.asText()?.let { password ->
+                    if (password == user.password) return 422 to mapOf("error_code" to "same_password")
+                    user.password = password
                 }
                 input?.path("user_metadata")?.takeIf { it.isObject }?.let {
                     user.metadata.clear()

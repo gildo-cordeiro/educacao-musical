@@ -31,7 +31,12 @@ interface AuthState {
   needsPassword: boolean
   needsRoleChoice: boolean
   signIn: (email: string, password: string) => Promise<string | null>
-  requestPasswordReset: (email: string) => Promise<string | null>
+  requestPasswordReset: (login: string) => Promise<string | null>
+  confirmPasswordReset: (token: string, password: string) => Promise<string | null>
+  confirmEmail: (token: string) => Promise<string | null>
+  changePassword: (current: string, next: string) => Promise<string | null>
+  changePhone: (phone: string, currentPassword: string) => Promise<string | null>
+  saveEmail: (email: string, currentPassword: string) => Promise<string | null>
   acceptInvite: (email: string, code: string) => Promise<string | null>
   savePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
@@ -189,11 +194,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return error ? 'E-mail, telefone ou senha incorretos.' : null
       },
       needsPassword: recovering || session?.user.user_metadata?.needs_password === true,
-      requestPasswordReset: async (email) => {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
-        if (!error) return null
-        if (error.status === 429) return 'Muitos pedidos. Espere uma hora e tente de novo.'
-        return isNetworkFailure(error) ? 'Não foi possível enviar. Verifique a internet.' : 'Não foi possível enviar o e-mail. Confira o endereço e tente de novo.'
+      requestPasswordReset: async (login) => {
+        try {
+          await api.postPublic('/password-reset/request', { login })
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível enviar. Verifique a internet.'
+        }
+      },
+      confirmPasswordReset: async (token, password) => {
+        try {
+          await api.postPublic('/password-reset/confirm', { token, password })
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível salvar a senha. Verifique a internet.'
+        }
+      },
+      confirmEmail: async (token) => {
+        try {
+          await api.postPublic('/profile/email/confirm', { token })
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível confirmar. Verifique a internet.'
+        }
+      },
+      changePassword: async (current, next) => {
+        const login = session?.user.email
+        if (!login) return 'Sua sessão expirou. Entre de novo.'
+        const check = await supabase.auth.signInWithPassword({ email: login, password: current })
+        if (check.error) return isNetworkFailure(check.error) ? 'Não foi possível conferir a senha. Verifique a internet.' : 'A senha atual não confere.'
+        const { error } = await supabase.auth.updateUser({ password: next })
+        return error ? passwordSaveMessage(error) : null
+      },
+      changePhone: async (phone, currentPassword) => {
+        try {
+          await api.put('/profile/phone', { phone, currentPassword })
+          await supabase.auth.refreshSession()
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível salvar. Verifique a internet.'
+        }
+      },
+      saveEmail: async (email, currentPassword) => {
+        try {
+          await api.put('/profile/email', { email, currentPassword })
+          return null
+        } catch (failure) {
+          return failure instanceof ApiError ? failure.message : 'Não foi possível salvar. Verifique a internet.'
+        }
       },
       acceptInvite: async (email, code) => {
         const invite = await supabase.auth.verifyOtp({ email, token: code, type: 'invite' })

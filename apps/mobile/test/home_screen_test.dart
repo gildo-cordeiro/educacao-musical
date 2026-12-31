@@ -38,29 +38,30 @@ void main() {
     });
   }
 
-  Future<void> pumpHeader(WidgetTester tester, String? name, void Function(String?) onEditName) async {
+  Future<void> pumpHeader(WidgetTester tester, String? name, void Function(String?) onEditName,
+      {VoidCallback? onOpenProfile}) async {
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,
       home: Scaffold(
-        body: HomeHeader(name: name, isOwner: true, onEditName: onEditName, onSignOut: () {}),
+        body: HomeHeader(name: name, isOwner: true, onEditName: onEditName, onOpenProfile: onOpenProfile ?? () {}, onSignOut: () {}),
       ),
     ));
   }
 
-  testWidgets('greets by name, which can be changed', (tester) async {
-    String? editing;
-    await pumpHeader(tester, 'Gildo', (current) => editing = current);
+  testWidgets('greets by name and opens the profile', (tester) async {
+    var opened = false;
+    await pumpHeader(tester, 'Gildo', (_) {}, onOpenProfile: () => opened = true);
     expect(find.text('Olá, Gildo'), findsOneWidget);
     expect(find.text('Informe seu nome'), findsNothing);
-    await tester.tap(find.byTooltip('Mudar meu nome'));
-    expect(editing, 'Gildo');
+    await tester.tap(find.byTooltip('Meu perfil'));
+    expect(opened, isTrue);
   });
 
   testWidgets("shows today's date under the greeting", (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,
       home: Scaffold(
-        body: HomeHeader(name: 'Gildo', isOwner: true, today: DateTime(2026, 12, 30), onEditName: (_) {}, onSignOut: () {}),
+        body: HomeHeader(name: 'Gildo', isOwner: true, today: DateTime(2026, 12, 30), onEditName: (_) {}, onOpenProfile: () {}, onSignOut: () {}),
       ),
     ));
     expect(find.text('Quarta-feira, 30 de dezembro.'), findsOneWidget);
@@ -80,7 +81,7 @@ void main() {
       theme: appTheme,
       home: Scaffold(
         body: HomeHeader(
-            name: 'Gildo', isOwner: true, onEditName: (_) {}, onSignOut: () {}, onSwitchRole: () => switched = true),
+            name: 'Gildo', isOwner: true, onEditName: (_) {}, onOpenProfile: () {}, onSignOut: () {}, onSwitchRole: () => switched = true),
       ),
     ));
     await tester.tap(find.byTooltip('Trocar perfil'));
@@ -100,6 +101,7 @@ void main() {
               schoolName: 'Escola Nova',
               logo: logo,
               onEditName: (_) {},
+              onOpenProfile: () {},
               onSignOut: () {},
             ),
           ),
