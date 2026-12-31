@@ -3,6 +3,7 @@ package br.com.escolamusica.api.profiles
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.security.Caller
+import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Service
@@ -17,7 +18,8 @@ class ProfileService(
         val row = repository.findCaller(sql) ?: throw NotFoundException("Seu login não tem um perfil no app.")
         val activeRole = Caller.activeRole(row.roles, token.requestedRole)
         val permissions = if (activeRole != null && row.school != null) sql.permissions.granted() else emptyList()
-        Profile(row.id, row.name, row.roles, activeRole, row.school, permissions)
+        val teacherId = if (activeRole == Role.TEACHER && row.school != null) repository.teacherIdOf(sql) else null
+        Profile(row.id, row.name, row.roles, activeRole, row.school, permissions, teacherId)
     }
 
     fun rename(token: UserToken, name: String): Profile {

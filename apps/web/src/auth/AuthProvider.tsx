@@ -14,6 +14,7 @@ export interface Profile {
   schoolId: string | null
   schoolName: string | null
   permissions: string[]
+  teacherId?: number | null
 }
 
 interface AuthState {

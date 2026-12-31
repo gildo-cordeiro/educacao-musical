@@ -4,7 +4,6 @@ import br.com.escolamusica.api.enrollments.EnrollmentDetails
 import br.com.escolamusica.api.enrollments.EnrollmentStatus
 import br.com.escolamusica.api.enrollments.SaveEnrollment
 import br.com.escolamusica.api.shared.web.BadRequestException
-import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Pattern
@@ -23,7 +22,6 @@ data class SaveEnrollmentRequest(
     val teacherId: Long = 0,
     @field:Positive(message = "Escolha o plano.")
     val planId: Long = 0,
-    @field:DecimalMin(value = "0.01", message = "A mensalidade precisa ser maior que zero.")
     val monthlyFee: BigDecimal = BigDecimal.ZERO,
     @field:Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "Informe a data de início.")
     val startDate: String = "",

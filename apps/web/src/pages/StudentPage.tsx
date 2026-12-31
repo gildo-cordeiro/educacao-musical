@@ -189,7 +189,7 @@ export function StudentPage() {
                   >
                     {enrollment.status === 'active' ? 'Ativa' : 'Encerrada'}
                   </span>
-                  {isOwner && (
+                  {can('enrollments_manage') && (
                     <Button variant="secondary" aria-label={`Editar matrícula de ${enrollment.instrumentName}`} onClick={() => setEditingEnrollment(enrollment)}>
                       Editar
                     </Button>

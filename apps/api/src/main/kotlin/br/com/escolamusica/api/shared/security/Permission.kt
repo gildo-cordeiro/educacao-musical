@@ -8,9 +8,9 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
     STUDENTS_DELETE("students_delete", "students", false, true),
 
     ENROLLMENTS_VIEW_OWN("enrollments_view_own", "enrollments", true, true),
-    ENROLLMENT_FEE_VIEW("enrollment_fee_view", "enrollments", false, false),
-    ENROLLMENTS_MANAGE("enrollments_manage", "enrollments", false, false),
-    ENROLLMENTS_END_DELETE("enrollments_end_delete", "enrollments", false, false),
+    ENROLLMENT_FEE_VIEW("enrollment_fee_view", "enrollments", false, true),
+    ENROLLMENTS_MANAGE("enrollments_manage", "enrollments", false, true),
+    ENROLLMENTS_END_DELETE("enrollments_end_delete", "enrollments", false, true),
 
     TRIAL_RESULT("trial_result", "leads", true, true),
     LEADS_MANAGE("leads_manage", "leads", false, false),

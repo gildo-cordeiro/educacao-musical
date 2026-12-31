@@ -111,7 +111,7 @@ begin
        'generate_invoices', 'test_save_enrollment', 'set_my_name', 'test_generate_lessons',
        'schedule_makeup', 'unschedule_makeup',
        'save_push_subscription', 'delete_push_subscription', 'vapid_public_key',
-       'teacher_allowed', 'my_payout_groups', 'my_payout_details');
+       'teacher_allowed', 'my_payout_groups', 'my_payout_details', 'student_booked_spans');
   assert v_missing is null, 'security definer functions without an access case: ' || v_missing;
 end $$;
 
@@ -143,7 +143,8 @@ begin
      and pg_temp.denied('select * from daily_notifications()'), 'anon cannot touch push notifications';
   assert pg_temp.denied('select * from teacher_permissions') and pg_temp.denied('select teacher_allowed(''own_payouts'', true)')
      and pg_temp.denied('select * from my_payout_groups(current_date)')
-     and pg_temp.denied('select * from my_payout_details(current_date)'), 'anon cannot read teacher permissions or payouts';
+     and pg_temp.denied('select * from my_payout_details(current_date)')
+     and pg_temp.denied('select * from student_booked_spans(1, 1, 0)'), 'anon cannot read teacher permissions, payouts or bookings';
 end $$;
 
 set role authenticated;

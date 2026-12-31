@@ -2,6 +2,7 @@ package br.com.escolamusica.api.enrollments
 
 import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.sql.ResultSet
 import java.time.LocalDate
 import java.time.LocalTime
@@ -16,6 +17,40 @@ class EnrollmentRepository {
             .query(Long::class.java)
             .optional()
             .isPresent
+
+    fun callerTeacherId(sql: UserSql): Long? =
+        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.list().firstOrNull()
+
+    fun planPrice(sql: UserSql, schoolId: Long, planId: Long, instrumentId: Long): BigDecimal? =
+        sql.sql(
+            """
+            select case i.price_tier when 'drums' then p.drums_price else p.standard_price end
+              from plans p, instruments i
+             where p.id = :plan and i.id = :instrument and p.school_id = :school and i.school_id = :school
+            """,
+        )
+            .param("plan", planId)
+            .param("instrument", instrumentId)
+            .param("school", schoolId)
+            .query(BigDecimal::class.java)
+            .optional()
+            .orElse(null)
+
+    fun feeOf(sql: UserSql, schoolId: Long, id: Long): BigDecimal? =
+        sql.sql("select monthly_fee from enrollments where id = :id and school_id = :school")
+            .param("id", id)
+            .param("school", schoolId)
+            .query(BigDecimal::class.java)
+            .optional()
+            .orElse(null)
+
+    fun statusOf(sql: UserSql, schoolId: Long, id: Long): String? =
+        sql.sql("select status::text from enrollments where id = :id and school_id = :school")
+            .param("id", id)
+            .param("school", schoolId)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
 
     fun studentExists(sql: UserSql, schoolId: Long, id: Long): Boolean =
         sql.sql("select exists (select 1 from students where id = :id and school_id = :school)")
@@ -103,7 +138,7 @@ class EnrollmentRepository {
         )
             .param("school", schoolId)
             .param("student", studentId)
-            .query { rs, _ -> rs.toRow() }
+            .query { rs, _ -> rs.toRow(true) }
             .list()
 
     fun listForTeacher(sql: UserSql, schoolId: Long, studentId: Long?): List<EnrollmentRow> =
@@ -116,7 +151,21 @@ class EnrollmentRepository {
         )
             .param("school", schoolId)
             .param("student", studentId)
-            .query { rs, _ -> rs.toRow() }
+            .query { rs, _ -> rs.toRow(true) }
+            .list()
+
+    fun listOfTeacher(sql: UserSql, schoolId: Long, teacherId: Long, studentId: Long?, withFee: Boolean): List<EnrollmentRow> =
+        sql.sql(
+            """
+            $OWNER_SELECT
+             where e.school_id = :school and e.teacher_id = :teacher and (cast(:student as bigint) is null or e.student_id = :student)
+             order by s.name, e.id
+            """,
+        )
+            .param("school", schoolId)
+            .param("teacher", teacherId)
+            .param("student", studentId)
+            .query { rs, _ -> rs.toRow(withFee) }
             .list()
 
     fun slotsOf(sql: UserSql, enrollmentIds: List<Long>): Map<Long, List<EnrollmentSlot>> {
@@ -145,7 +194,7 @@ class EnrollmentRepository {
         return rows.groupBy({ it.first }, { it.second })
     }
 
-    private fun ResultSet.toRow() = EnrollmentRow(
+    private fun ResultSet.toRow(withFee: Boolean = true) = EnrollmentRow(
         id = getLong("id"),
         studentId = getLong("student_id"),
         studentName = getString("student_name"),
@@ -156,7 +205,7 @@ class EnrollmentRepository {
         planId = getLong("plan_id"),
         planName = getString("plan_name"),
         classesPerWeek = getInt("classes_per_week"),
-        monthlyFee = getBigDecimal("monthly_fee"),
+        monthlyFee = if (withFee) getBigDecimal("monthly_fee") else null,
         startDate = getObject("start_date", LocalDate::class.java),
         dueDay = getInt("due_day"),
         status = EnrollmentStatus.entries.first { it.value == getString("status") },

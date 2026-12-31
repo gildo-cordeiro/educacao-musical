@@ -18,11 +18,22 @@ const responses: Record<string, unknown> = {
   },
 }
 
+const auth = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'teacher', granted: [] as string[] }))
+
 vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ api: { get: async (path: string) => responses[path] } }),
+  useAuth: () => ({
+    api: { get: async (path: string) => responses[path] },
+    activeRole: auth.role,
+    profile: { name: 'Rodrigo', teacherId: auth.role === 'teacher' ? 4 : null },
+    can: (permission: string) => auth.role === 'owner' || auth.granted.includes(permission),
+  }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  auth.role = 'owner'
+  auth.granted = []
+})
 
 describe('EnrollmentFormModal', () => {
   it('suggests the fee by instrument tier and sends the chosen slot', async () => {
@@ -108,5 +119,28 @@ describe('EnrollmentFormModal', () => {
     fireEvent.click(screen.getAllByText('Excluir')[1]!)
     expect(await screen.findByText('Esta matrícula tem mensalidade paga e não pode ser excluída. Encerre a matrícula.')).toBeTruthy()
     expect(onDelete).toHaveBeenCalledWith(existing)
+  })
+
+  it('lets a teacher enroll with their own slots without seeing or typing the fee', async () => {
+    auth.role = 'teacher'
+    auth.granted = ['enrollments_manage']
+    const onSubmit = vi.fn(async () => null)
+    render(<EnrollmentFormModal onSubmit={onSubmit} onClose={() => {}} />)
+    await screen.findByLabelText('Aluno *')
+    expect(screen.queryByLabelText('Professor *')).toBeNull()
+    expect(screen.queryByLabelText(/Mensalidade/)).toBeNull()
+    expect(screen.queryByText('Matrícula ativa')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Aluno *'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Instrumento *'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Plano *'), { target: { value: '3' } })
+    fireEvent.click(screen.getByLabelText('Ter 17:00 · Sala 1'))
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2027-03-07' } })
+    fireEvent.click(screen.getByText('Salvar'))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        studentId: 1, instrumentId: 2, teacherId: 4, planId: 3, monthlyFee: 0, startDate: '2027-03-07',
+        dueDay: 7, status: 'active', slotIds: [5],
+      }),
+    )
   })
 })
