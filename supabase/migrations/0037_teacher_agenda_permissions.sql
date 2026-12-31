@@ -45,8 +45,13 @@ begin
      (old.slot_id, old.date, old.teacher_id, old.room_id, old.start_time, old.duration_min, old.makeup_for_id, old.moved_from_id) then
     raise exception 'Só o dono pode mudar o dia, o horário ou a sala de uma aula.';
   end if;
-  if (new.status = 'cancelled') <> (old.status = 'cancelled') and not teacher_allowed('lessons_cancel', false) then
-    raise exception 'O administrador não liberou isso para o seu perfil.';
+  if (new.status = 'cancelled') <> (old.status = 'cancelled') then
+    if not teacher_allowed('lessons_cancel', false) then
+      raise exception 'O administrador não liberou isso para o seu perfil.';
+    end if;
+    if old.moved_from_id is not null or exists (select 1 from lessons m where m.moved_from_id = old.id) then
+      raise exception 'Só o dono pode cancelar ou reativar uma aula que foi movida.';
+    end if;
   end if;
   return new;
 end $$;

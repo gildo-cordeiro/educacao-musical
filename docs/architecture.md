@@ -112,7 +112,7 @@ shows the make-up with *Remarcar* and *Desmarcar* until something is recorded on
 In the Flutter app, *Agenda* shows the active slots in a week grid (Monday to Saturday, Sunday only when a slot falls on it; 8h to 21h,
 widened to fit any slot). The owner filters by teacher or by room; tapping a slot shows its students, and tapping a
 free hour opens the slot form with the weekday, hour and chosen teacher or room filled in. A teacher's *Minha agenda*
-is the same grid with no filter and no editing: RLS already returns only their own slots.
+is the same grid with no filter and no editing: RLS returns only their own slots, unless the administrator opens the whole agenda with `agenda_view_others` ([ADR 0064](adr/0064-teacher-agenda-permissions.md)).
 On the site, *Aulas e agenda* is a calendar (Dia, Semana, Mês and Lista) that also creates and edits slots ([ADR 0057](adr/0057-agenda-calendar-replaces-slots-screen.md)); the lesson card offers *Mover só esta aula* for one day only ([ADR 0059](adr/0059-move-a-single-lesson.md)).
 
 Also: `profiles` (app users), `guardians`, `leads` (prospects and trial classes), `teachers`,
@@ -182,8 +182,10 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
     removes unmarked ones who left and drops lessons left empty. Past days keep their students.
   - Moving a slot (day, time, length, room, teacher) or deactivating it deletes its upcoming untouched lessons (`SlotService` through `LessonRepository`, ADR 0050),
     which the next opening recreates.
-  - A teacher reads and updates only their own lessons and attendance, and can't move or cancel a lesson (`trg_check_lesson_change`);
-    only the owner cancels lessons and marks `holidays`. Moving one lesson is the API's job (ADR 0059).
+  - A teacher reads and updates only their own lessons and attendance, and can't change the day, time or room of a lesson (`trg_check_lesson_change`).
+    They cancel or restore their own lessons only with `lessons_cancel` (never one that was moved), and read other teachers' lessons, attendance and slots only
+    with `agenda_view_others`, without the report and notes ([ADR 0064](adr/0064-teacher-agenda-permissions.md)). Only the owner marks `holidays`.
+    Moving one lesson is the API's job ([ADR 0059](adr/0059-move-a-single-lesson.md)).
 - **Attendance and reports** ([ADR 0022](adr/0022-attendance-and-report-saved-together.md), migration 0015):
   - `save_lesson_record(lesson, report, attendance)` (security invoker, so RLS applies) saves the report and each student's
     `status` and `note` (a note only with a mark); the lesson becomes `held` once every student is marked, while `cancelled`
@@ -218,7 +220,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   whose trial class is theirs. By default they can change only the result (attended, gave up); with the `leads_manage` switch they also
   register, edit and convert their own leads, and the `protect_lead_for_teachers` trigger enforces it in the database
   ([ADR 0011](adr/0011-teachers-record-only-the-trial-result.md), [ADR 0063](adr/0063-teacher-lead-permissions.md)).
-- **Access**: the owner sees everything in their school; a teacher sees only their own students, slots, classes and attendance, only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
+- **Access**: the owner sees everything in their school; a teacher sees by default only their own students, slots, classes and attendance (the administrator can open the agenda of the others, ADR 0064; their names come from `teacher_name_of()`), only their own row in `teachers`, and nothing financial ([ADR 0009](adr/0009-teachers-read-only-their-own-row.md)).
   Teachers read enrollments and guardians only through the views `teacher_enrollments` and `teacher_guardians`,
   which leave out the monthly fee and the CPF ([ADR 0024](adr/0024-teacher-views-without-fee-and-cpf.md), migration 0017).
   Nobody updates `profiles` directly (a teacher could change their own role); users change only their own name, through `PUT /profile/name` (the API writes only the caller's row).

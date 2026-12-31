@@ -51,8 +51,12 @@ class LessonService(
             val schoolId = sql.caller.schoolId
             val lessons = repository.listInPeriod(sql, schoolId, from, to)
             val attendance = repository.attendanceOf(sql, schoolId, lessons.map { it.id }).groupBy { it.lessonId }
+            val own = if (sql.caller.isOwner) null else repository.callerTeacherId(sql)
             LessonsOfPeriod(
-                lessons.map { LessonDetails(it, attendance[it.id].orEmpty()) },
+                lessons.map { lesson ->
+                    val rows = attendance[lesson.id].orEmpty()
+                    if (own == null || lesson.teacherId == own) LessonDetails(lesson, rows) else LessonDetails(lesson.copy(report = null), rows.map { it.copy(note = null) })
+                },
                 repository.holidaysInPeriod(sql, schoolId, from, to),
             )
         }
