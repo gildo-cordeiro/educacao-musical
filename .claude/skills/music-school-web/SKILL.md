@@ -37,6 +37,6 @@ A `web.yml` workflow with path filters (lint, typecheck, test, build) publishes 
 
 ## Closing the task
 
-1. Branch `type/issue-number-short-description-in-english`, pt-BR PR only after Gildo approves.
+1. Branch `type/issue-number-short-description-in-english`, pt-BR PR.
 2. In `apps/web`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Report real results.
-3. Push without opening a PR and tell Gildo.
+3. Push, open the PR and merge it when its checks are green, then tell Gildo (CLAUDE.md, Workflow).
