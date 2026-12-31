@@ -59,7 +59,7 @@ class MusicSchoolApp extends StatelessWidget {
     return ValueListenableBuilder<Color?>(
       valueListenable: schoolAccent,
       builder: (context, accent, _) => MaterialApp(
-        title: 'Notare',
+        title: 'Educação Musical',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(accent),
         home: const AuthGate(),

@@ -1,6 +1,6 @@
 # 0046. A neutral product brand (Notare) and the school's own logo
 
-- Status: Accepted
+- Status: Superseded in part by [ADR 0059](0059-educacao-musical-android-brand.md) (name, login, icons and id)
 - Date: 2026-12-13
 
 ## Context
