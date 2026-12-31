@@ -1,6 +1,7 @@
 import type { CalendarEntry } from '../../lib/calendar'
 
 export function entryTone(entry: CalendarEntry, today: string): string {
+  if (entry.type === 'trial') return 'border border-ink/40 border-l-[6px] border-l-accent-strong bg-surface text-ink'
   if (entry.type === 'free') {
     return entry.slot.active
       ? 'border-[1.5px] border-dashed border-accent-strong bg-surface/60 text-warning-ink shadow-none'

@@ -13,7 +13,7 @@ function weekdayOf(iso: string): number {
   return new Date(`${iso}T12:00:00`).getDay()
 }
 
-function fakeApi(posted: unknown[] = []) {
+function fakeApi(posted: unknown[] = [], putted: unknown[] = []) {
   const today = todayIso()
   const weekday = weekdayOf(today)
   const slots = [
@@ -40,19 +40,27 @@ function fakeApi(posted: unknown[] = []) {
       if (path === '/slots') return { slots }
       if (path === '/rooms') return { rooms: [{ id: 1, name: 'Sala 1' }] }
       if (path === '/teachers') return { teachers: [{ id: 4, name: 'Rodrigo', active: true, instruments: [] }] }
+      if (path === '/leads') {
+        return {
+          leads: [{ id: 7, name: 'Paulo Lima', phone: null, instrumentId: 1, instrumentName: 'Violão', teacherId: 4, teacherName: 'Rodrigo', trialClassAt: `${today}T11:00:00-03:00`, status: 'scheduled', studentId: null }],
+        }
+      }
       throw new Error(`unexpected ${path}`)
     },
     post: async (path: string, body: unknown) => {
       posted.push([path, body])
       return { id: 3 }
     },
-    put: async () => ({}),
+    put: async (path: string, body: unknown) => {
+      putted.push([path, body])
+      return {}
+    },
     delete: async () => ({}),
   }
 }
 
-function show(role: 'owner' | 'teacher', posted: unknown[] = []) {
-  auth.value = { api: fakeApi(posted), profile: { name: 'Gildo' }, activeRole: role, can: (permission: string) => role === 'owner' || !['lessons_cancel', 'slots_manage'].includes(permission) }
+function show(role: 'owner' | 'teacher', posted: unknown[] = [], putted: unknown[] = [], denied: string[] = []) {
+  auth.value = { api: fakeApi(posted, putted), profile: { name: 'Gildo' }, activeRole: role, can: (permission: string) => !denied.includes(permission) && (role === 'owner' || !['lessons_cancel', 'slots_manage'].includes(permission)) }
   render(
     <MemoryRouter>
       <AgendaPage />
@@ -98,5 +106,20 @@ describe('AgendaPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Helena Martins.*16:00/ }))
     fireEvent.click(await screen.findByText('Faz parte do horário fixo'))
     expect(screen.queryByText('Um horário que se repete toda semana.')).toBeNull()
+  })
+
+  it('shows a scheduled trial class on the calendar and lets the owner register its result', async () => {
+    const putted: unknown[] = []
+    show('owner', [], putted)
+    fireEvent.click(await screen.findByRole('button', { name: /Paulo L\..*Experimental/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar resultado' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Compareceu' }))
+    await waitFor(() => expect(putted).toEqual([['/leads/7/status', { status: 'attended' }]]))
+  })
+
+  it('does not ask for the leads of someone who cannot see trial classes', async () => {
+    show('teacher', [], [], ['trial_result', 'leads_manage'])
+    await screen.findByRole('button', { name: /Helena Martins.*16:00/ })
+    expect(screen.queryByRole('button', { name: /Paulo L\./ })).toBeNull()
   })
 })

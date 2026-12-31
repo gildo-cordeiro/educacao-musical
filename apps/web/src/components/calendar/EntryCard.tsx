@@ -1,7 +1,8 @@
-import { CalendarClock, DoorOpen, Pencil, Repeat, Undo2, User, Users } from 'lucide-react'
+import { CalendarClock, DoorOpen, Music, Pencil, Repeat, Undo2, User, Users } from 'lucide-react'
 import { useState } from 'react'
-import { hasEnded, lessonTitle, slotRule, spotsText, type CalendarEntry } from '../../lib/calendar'
+import { entryEnd, hasEnded, lessonTitle, slotRule, spotsText, type CalendarEntry } from '../../lib/calendar'
 import { dayMonth, lessonSituation, longDate, pendingMakeups, timeRange, type AttendanceRow, type Lesson } from '../../lib/lessons'
+import type { Lead } from '../../lib/leads'
 import type { Slot } from '../../pages/slotsGateway'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
@@ -14,6 +15,8 @@ export interface EntryCardActions {
   onUndoMove: (lesson: Lesson) => Promise<string | null>
   onEditSlot: (slot: Slot) => void
   onEnroll: (slot: Slot) => void
+  onTrialResult?: (lead: Lead) => void
+  onOpenLeads?: () => void
 }
 
 interface EntryCardProps extends EntryCardActions {
@@ -27,6 +30,7 @@ interface EntryCardProps extends EntryCardActions {
   canCancel?: boolean
   ownTeacherId?: number | null
   canEditSlot?: (slot: Slot) => boolean
+  canTrialResult?: boolean
 }
 
 function Row({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -46,6 +50,7 @@ function kindText(slot: Slot | null, lesson: Lesson): string {
 }
 
 export function EntryCard(props: EntryCardProps) {
+  if (props.entry.type === 'trial') return <TrialCard entry={props.entry} canResult={props.canTrialResult ?? false} onResult={props.onTrialResult} onOpenLeads={props.onOpenLeads} />
   return props.entry.type === 'lesson' ? <LessonCard {...props} entry={props.entry} /> : <FreeCard {...props} entry={props.entry} />
 }
 
@@ -220,6 +225,40 @@ function FreeCard({ entry, isOwner, canEditSlot = () => isOwner, onEditSlot, onE
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+function TrialCard({ entry, canResult, onResult, onOpenLeads }: { entry: Extract<CalendarEntry, { type: 'trial' }>; canResult: boolean; onResult?: (lead: Lead) => void; onOpenLeads?: () => void }) {
+  const { lead } = entry
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h3 className="m-0 font-display text-xl font-medium">{lead.name}</h3>
+        <p className="m-0 mt-0.5 text-[13px] text-muted-foreground">
+          {longDate(entry.date)} · {entry.startTime} às {entryEnd(entry)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Row icon={<Music size={16} />}>{lead.instrumentName ?? 'Instrumento a definir'}</Row>
+        <Row icon={<User size={16} />}>{lead.teacherName ?? 'Professor a definir'}</Row>
+        <Row icon={<Users size={16} />}>
+          <Badge variant="warning">Aula experimental agendada</Badge>
+        </Row>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {canResult && onResult && (
+          <Button size="sm" onClick={() => onResult(lead)}>
+            Registrar resultado
+          </Button>
+        )}
+        {onOpenLeads && (
+          <Button size="sm" variant="secondary" onClick={onOpenLeads}>
+            Abrir em Interessados
+          </Button>
+        )}
+      </div>
+      <p className="m-0 text-[13px] text-muted-foreground">Não é aula do horário fixo: depois do resultado, matricule o aluno para ele entrar na agenda toda semana.</p>
     </div>
   )
 }

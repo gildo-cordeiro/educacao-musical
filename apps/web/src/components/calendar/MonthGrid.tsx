@@ -1,4 +1,4 @@
-import { dayNumber, sameMonth, shortStudents, type CalendarEntry } from '../../lib/calendar'
+import { dayNumber, sameMonth, shortStudents, trialLabel, type CalendarEntry } from '../../lib/calendar'
 import type { Holiday } from '../../lib/lessons'
 import { cn } from '../../lib/utils'
 import { EntryAnchor, type EntryAnchorProps } from './EntryAnchor'
@@ -74,7 +74,7 @@ export function MonthGrid({ days, month, entriesFor, holidays, today, selectedKe
                     )}
                   >
                     <b className="font-bold">{entry.startTime}</b>
-                    <span className="truncate">{entry.type === 'lesson' ? shortStudents(entry.lesson, entry.slot) : 'Livre'}</span>
+                    <span className="truncate">{entry.type === 'lesson' ? shortStudents(entry.lesson, entry.slot) : entry.type === 'trial' ? `Exp. ${trialLabel(entry.lead)}` : 'Livre'}</span>
                   </button>
                 </EntryAnchor>
               ))}

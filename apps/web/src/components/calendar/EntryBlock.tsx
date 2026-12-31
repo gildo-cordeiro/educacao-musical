@@ -1,5 +1,5 @@
-import { Check, Circle, MoveRight, Repeat } from 'lucide-react'
-import { entryEnd, hasEnded, lessonTitle, shortStudents, type CalendarEntry } from '../../lib/calendar'
+import { Check, Circle, MoveRight, Repeat, Sparkles } from 'lucide-react'
+import { entryEnd, hasEnded, lessonTitle, shortStudents, trialLabel, type CalendarEntry } from '../../lib/calendar'
 import { dayMonth, lessonSituation } from '../../lib/lessons'
 import { cn } from '../../lib/utils'
 import { entryTone } from './entryStyle'
@@ -20,7 +20,12 @@ export function EntryBlock({ entry, today, narrow, detailed = false, className, 
   let sub: string
   let marker: React.ReactNode = null
   let repeats = false
-  if (entry.type === 'free') {
+  if (entry.type === 'trial') {
+    title = detailed ? entry.lead.name : trialLabel(entry.lead)
+    sub = narrow ? 'Exp.' : ['Experimental', entry.lead.instrumentName].filter(Boolean).join(' · ')
+    if (detailed) sub = `${entry.startTime} · Experimental · ${[entry.lead.instrumentName, entry.lead.teacherName].filter(Boolean).join(' · ')}`
+    marker = <Sparkles size={13} strokeWidth={2.2} className="text-accent-strong" aria-hidden="true" />
+  } else if (entry.type === 'free') {
     title = entry.slot.active ? 'Livre' : 'Desativado'
     sub = narrow ? entry.slot.roomName.replace('Sala ', 'S') : `${entry.slot.roomName} · ${first(entry.slot.teacherName)}`
     if (detailed) title = `${title} · ${entry.startTime}`

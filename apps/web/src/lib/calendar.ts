@@ -1,5 +1,6 @@
 import { addDays, endTime, studentsLabel, timeText, weekDays, type Holiday, type Lesson } from './lessons'
 import type { Slot } from '../pages/slotsGateway'
+import { trialDate, trialTime, type Lead } from './leads'
 
 export type CalendarView = 'day' | 'week' | 'month' | 'list'
 
@@ -26,7 +27,12 @@ export interface FreeEntry extends BaseEntry {
   slot: Slot
 }
 
-export type CalendarEntry = LessonEntry | FreeEntry
+export interface TrialEntry extends BaseEntry {
+  type: 'trial'
+  lead: Lead
+}
+
+export type CalendarEntry = LessonEntry | FreeEntry | TrialEntry
 
 export interface PlacedEntry {
   entry: CalendarEntry
@@ -168,6 +174,10 @@ export function shortStudents(lesson: Lesson, slot: Slot | null): string {
   return firstAndInitial(names[0] ?? 'Sem alunos')
 }
 
+export function trialLabel(lead: Pick<Lead, 'name'>): string {
+  return firstAndInitial(lead.name)
+}
+
 function firstAndInitial(name: string): string {
   const parts = name.trim().split(/\s+/)
   const first = parts[0] ?? ''
@@ -182,6 +192,7 @@ export function buildEntries(
   holidays: ReadonlyMap<string, Holiday>,
   today: string,
   filters: Filters,
+  trials: Lead[] = [],
 ): CalendarEntry[] {
   const visible = (teacherId: number) => !filters.hiddenTeachers.has(teacherId)
   const entries: CalendarEntry[] = lessons
@@ -195,6 +206,10 @@ export function buildEntries(
       lesson,
       slot: findSlot(lesson, slots),
     }))
+  for (const lead of trials) {
+    if (lead.status !== 'scheduled' || !lead.trialClassAt || trialDate(lead.trialClassAt) !== date || !visible(lead.teacherId ?? -1)) continue
+    entries.push({ type: 'trial', key: `trial-${lead.id}`, date, startTime: trialTime(lead.trialClassAt), durationMin: 60, lead })
+  }
   if (!filters.showFree && !filters.showInactive) return entries
   if (holidays.has(date) || date < today) return entries
   const weekday = weekdayOf(date)

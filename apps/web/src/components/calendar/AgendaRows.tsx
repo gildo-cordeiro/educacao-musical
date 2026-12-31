@@ -39,10 +39,10 @@ export function AgendaRows({ entries, today, selectedKey, onSelect, renderCard, 
                 </span>
                 <span className="min-w-0">
                   <span className={cn('block truncate font-semibold', free && 'text-warning-ink', lesson?.status === 'cancelled' && 'line-through')}>
-                    {entry.type === 'free' ? (entry.slot.active ? 'Horário livre' : 'Horário desativado') : lessonTitle(entry.lesson)}
+                    {entry.type === 'trial' ? `Aula experimental · ${entry.lead.name}` : entry.type === 'free' ? (entry.slot.active ? 'Horário livre' : 'Horário desativado') : lessonTitle(entry.lesson)}
                   </span>
                   <span className="block truncate text-[13px] text-muted-foreground">
-                    {entry.type === 'free' ? `${entry.slot.roomName} · ${entry.slot.teacherName}` : `${entry.lesson.roomName} · ${entry.lesson.teacherName}`}
+                    {entry.type === 'trial' ? [entry.lead.instrumentName, entry.lead.teacherName].filter(Boolean).join(' · ') : entry.type === 'free' ? `${entry.slot.roomName} · ${entry.slot.teacherName}` : `${entry.lesson.roomName} · ${entry.lesson.teacherName}`}
                   </span>
                 </span>
                 <RowBadge entry={entry} today={today} />
@@ -56,6 +56,7 @@ export function AgendaRows({ entries, today, selectedKey, onSelect, renderCard, 
 }
 
 function RowBadge({ entry, today }: { entry: CalendarEntry; today: string }) {
+  if (entry.type === 'trial') return <Badge variant="warning">Experimental</Badge>
   if (entry.type === 'free') return <Badge variant={entry.slot.active ? 'success' : 'neutral'}>{entry.slot.active ? 'Livre' : 'Desativado'}</Badge>
   if (entry.lesson.movedToDate) return <Badge variant="neutral">Movida para {dayMonth(entry.lesson.movedToDate)}</Badge>
   if (entry.lesson.movedFromDate) return <Badge variant="warning">Movida</Badge>
