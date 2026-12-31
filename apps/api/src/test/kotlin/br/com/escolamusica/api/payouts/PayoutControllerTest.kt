@@ -120,6 +120,13 @@ class PayoutControllerTest : ApiTestBase() {
         jdbc.sql("delete from teacher_permissions").update()
     }
 
+    private fun withoutPayoutsOfTeachers() {
+        jdbc.sql("delete from payouts where teacher_id in (:a, :b)")
+            .param("a", ScheduleTestData.teacherOf(jdbc, TEACHER))
+            .param("b", ScheduleTestData.teacherOf(jdbc, OTHER_TEACHER))
+            .update()
+    }
+
     private fun mine(user: UUID) = mockMvc.get("/payouts/mine?month=$month") {
         header("Authorization", "Bearer ${token(sub = user)}")
     }
@@ -149,6 +156,7 @@ class PayoutControllerTest : ApiTestBase() {
 
     @Test
     fun `a teacher sees only totals of their own payouts, never one student's amount`() {
+        withoutPayoutsOfTeachers()
         val first = payoutOf(TEACHER, "Meu Repasse Um", 200)
         payoutOf(TEACHER, "Meu Repasse Dois", 300)
         payoutOf(OTHER_TEACHER, "Repasse De Outra", 1000)
@@ -167,6 +175,7 @@ class PayoutControllerTest : ApiTestBase() {
 
     @Test
     fun `the per student view shows only the teacher's own students once released`() {
+        withoutPayoutsOfTeachers()
         payoutOf(TEACHER, "Aluno Detalhe", 200)
         payoutOf(OTHER_TEACHER, "Aluno De Outra", 400)
         setPermission("payouts_per_student", true).andExpect { status { isOk() } }
