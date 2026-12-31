@@ -84,10 +84,11 @@ class LessonWriteTest : ApiTestBase() {
 
     @Test
     fun `a teacher still sees the attendance of a student whose enrollment ended`() {
-        val s = setup(1, "11:30")
-        val lesson = lessonOf(s.slot, pastMonday)
+        val s = setup(4, "09:00")
+        val day = pastMonday.plusDays(3)
+        val lesson = lessonOf(s.slot, day)
         jdbc.sql("update enrollments set status = 'ended' where student_id = :s").param("s", s.student).update()
-        val body = get(TEACHER, pastMonday).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val body = get(TEACHER, day).andExpect { status { isOk() } }.andReturn().response.contentAsString
         val rows = JsonPath.read<List<Number>>(body, "$.lessons[?(@.id == $lesson)].attendance[*].studentId").map { it.toLong() }
         check(rows == listOf(s.student)) { "unexpected attendance: $rows" }
     }
