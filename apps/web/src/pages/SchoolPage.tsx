@@ -16,6 +16,7 @@ function failureText(failure: unknown, fallback: string): string {
 
 export function SchoolPage() {
   const { api, profile, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
   const gateway = useMemo(() => new SchoolGateway(api), [api])
   const [settings, setSettings] = useState<SchoolSettings | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -63,8 +64,8 @@ export function SchoolPage() {
   }, [gateway, showLogo])
 
   useEffect(() => {
-    if (profile && activeRole === 'owner') void load()
-  }, [profile, activeRole, load])
+    if (profile) void load()
+  }, [profile, load])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -126,14 +127,6 @@ export function SchoolPage() {
     }
   }
 
-  if (activeRole !== 'owner') {
-    return (
-      <main className="px-5 md:px-0">
-        <p className="text-muted-foreground">Só o administrador da escola vê os dados da escola.</p>
-      </main>
-    )
-  }
-
   return (
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Dados da escola</h1>
@@ -187,10 +180,12 @@ export function SchoolPage() {
             <Input value={name} onChange={(event) => setName(event.target.value)} />
           </Label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Label className={stackedField}>
-              CNPJ
-              <Input inputMode="numeric" value={cnpj} onChange={(event) => setCnpj(formatCnpj(event.target.value))} />
-            </Label>
+            {isOwner && (
+              <Label className={stackedField}>
+                CNPJ
+                <Input inputMode="numeric" value={cnpj} onChange={(event) => setCnpj(formatCnpj(event.target.value))} />
+              </Label>
+            )}
             <Label className={stackedField}>
               Cidade
               <Input value={city} onChange={(event) => setCity(event.target.value)} />
@@ -201,15 +196,19 @@ export function SchoolPage() {
               Telefone / WhatsApp
               <Input inputMode="tel" value={phone} onChange={(event) => setPhone(formatPhone(event.target.value))} />
             </Label>
-            <Label className={stackedField}>
-              Chave Pix
-              <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
-            </Label>
+            {isOwner && (
+              <Label className={stackedField}>
+                Chave Pix
+                <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
+              </Label>
+            )}
           </div>
-          <Label className={stackedField}>
-            Repasse padrão para novos professores (%)
-            <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
-          </Label>
+          {isOwner && (
+            <Label className={stackedField}>
+              Repasse padrão para novos professores (%)
+              <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
+            </Label>
+          )}
           <div className="flex justify-end">
             <Button type="submit" disabled={saving}>
               Salvar

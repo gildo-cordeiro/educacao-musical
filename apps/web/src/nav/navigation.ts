@@ -30,7 +30,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'], permission: 'enrollments_view_own' },
       { label: 'Aulas e agenda', short: 'Aulas', to: '/aulas', roles: ['owner', 'teacher'] },
-      { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner'] },
+      { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner', 'teacher'], permission: 'catalog_manage' },
     ],
   },
   {
@@ -44,7 +44,7 @@ const GROUPS: NavGroup[] = [
   {
     title: 'Escola',
     items: [
-      { label: 'Dados da escola', to: '/escola', roles: ['owner'] },
+      { label: 'Dados da escola', to: '/escola', roles: ['owner', 'teacher'], permission: 'school_edit' },
       { label: 'Permissões dos professores', to: '/permissoes', roles: ['owner'] },
     ],
   },

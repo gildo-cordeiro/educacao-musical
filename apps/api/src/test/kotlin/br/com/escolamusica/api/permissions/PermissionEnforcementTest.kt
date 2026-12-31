@@ -214,4 +214,47 @@ class PermissionEnforcementTest : ApiTestBase() {
         mockMvc.delete("/slots/$theirs") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNotFound() } }
         mockMvc.delete("/slots/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
     }
+
+    @Test
+    fun `a teacher manages the catalog only when the admin allows it`() {
+        val name = ScheduleTestData.unique("Sala")
+        refused(post(TEACHER, "/rooms", """{"name":"$name"}"""))
+        refused(post(TEACHER, "/instruments", """{"name":"${ScheduleTestData.unique("Instr")}","priceTier":"standard"}"""))
+        refused(post(TEACHER, "/plans", """{"name":"${ScheduleTestData.unique("Plano")}","classesPerWeek":3,"drumsPrice":300,"standardPrice":250}"""))
+        turnOn("catalog_manage")
+        val created = post(TEACHER, "/rooms", """{"name":"$name"}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val room = JsonPath.read<Number>(created, "$.id").toLong()
+        put(TEACHER, "/rooms/$room", """{"name":"$name 2"}""").andExpect { status { isOk() } }
+        check(jdbc.sql("select name from rooms where id = :i").param("i", room).query(String::class.java).single() == "$name 2")
+        val plan = JsonPath.read<Number>(
+            post(TEACHER, "/plans", """{"name":"${ScheduleTestData.unique("Plano")}","classesPerWeek":3,"drumsPrice":300,"standardPrice":250}""")
+                .andExpect { status { isCreated() } }.andReturn().response.contentAsString,
+            "$.id",
+        ).toLong()
+        mockMvc.delete("/plans/$plan") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
+        mockMvc.delete("/rooms/$room") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
+        turnOff("catalog_manage")
+        refused(post(TEACHER, "/rooms", """{"name":"${ScheduleTestData.unique("Sala")}"}"""))
+    }
+
+    @Test
+    fun `a teacher edits the school name and contact but never the CNPJ, the Pix key or the default payout`() {
+        val before = get(OWNER, "/school").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val cnpj = JsonPath.read<String>(before, "$.cnpj")
+        val percentage = JsonPath.read<Number>(before, "$.defaultPayoutPercentage").toDouble()
+        val body = """{"name":"Nome Novo","cnpj":"11444777000161","city":"Fortaleza","phone":"85999990000","pixKey":"pix-da-professora","defaultPayoutPercentage":1}"""
+        refused(get(TEACHER, "/school"))
+        refused(put(TEACHER, "/school", body))
+        turnOn("school_edit")
+        val own = get(TEACHER, "/school").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<Number>(own, "$.defaultPayoutPercentage").toDouble() == 0.0 && JsonPath.read<Any?>(own, "$.pixKey") == null) { own }
+        put(TEACHER, "/school", body).andExpect { status { isOk() } }
+        val after = get(OWNER, "/school").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<String>(after, "$.name") == "Nome Novo" && JsonPath.read<String>(after, "$.city") == "Fortaleza") { after }
+        check(JsonPath.read<String>(after, "$.cnpj") == cnpj) { "the teacher changed the CNPJ: $after" }
+        check(JsonPath.read<Number>(after, "$.defaultPayoutPercentage").toDouble() == percentage) { "the teacher changed the payout: $after" }
+        check(JsonPath.read<Any?>(after, "$.pixKey") != "pix-da-professora") { after }
+        put(OWNER, "/school", """{"name":"${JsonPath.read<String>(before, "$.name")}","cnpj":"$cnpj","defaultPayoutPercentage":$percentage}""").andExpect { status { isOk() } }
+    }
 }
+

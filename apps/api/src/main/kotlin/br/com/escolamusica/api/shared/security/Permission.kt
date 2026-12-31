@@ -30,8 +30,8 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
     INVOICES_VIEW("invoices_view", "finance", false, true),
 
     TEACHERS_MANAGE("teachers_manage", "school", false, false),
-    CATALOG_MANAGE("catalog_manage", "school", false, false),
-    SCHOOL_EDIT("school_edit", "school", false, false),
+    CATALOG_MANAGE("catalog_manage", "school", false, true),
+    SCHOOL_EDIT("school_edit", "school", false, true),
     ;
 
     companion object {

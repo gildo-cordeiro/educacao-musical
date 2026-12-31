@@ -48,6 +48,12 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
     hint: 'Mostra o valor de cada mensalidade e se está paga. Não permite dar baixa nem ver o que fica para a escola.',
   },
   teachers_manage: { label: 'Gerenciar professores' },
-  catalog_manage: { label: 'Gerenciar instrumentos, salas e planos' },
-  school_edit: { label: 'Editar dados da escola' },
+  catalog_manage: {
+    label: 'Gerenciar instrumentos, salas e planos',
+    hint: 'Cria, edita e exclui. Inclui os preços dos planos, que o professor passa a ver e a mudar.',
+  },
+  school_edit: {
+    label: 'Editar dados da escola',
+    hint: 'Nome, cidade, telefone e logo. CNPJ, chave Pix e repasse padrão continuam só com o administrador.',
+  },
 }
