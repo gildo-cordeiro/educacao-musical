@@ -50,6 +50,7 @@ describe('EntryCard', () => {
     render(<EntryCard entry={lessonEntry()} today="2026-12-30" isOwner={false} {...actions()} />)
     expect(screen.queryByRole('button', { name: 'Cancelar só esta aula' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Editar horário fixo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Matricular aluno aqui' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Registrar aula' })).toBeTruthy()
   })
 
