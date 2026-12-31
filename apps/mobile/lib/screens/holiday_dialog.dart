@@ -1,15 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/lessons_api.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
-
-Future<void> _saveHoliday(DateTime date, String? name) =>
-    supabase.from('holidays').insert({'date': toDbDate(date), 'name': name});
 
 /// Marks [date] as a holiday; pops with true once saved.
 class HolidayDialog extends StatefulWidget {
-  const HolidayDialog({super.key, required this.date, this.save = _saveHoliday});
+  const HolidayDialog({super.key, required this.date, this.save = saveHoliday});
   final DateTime date;
   final Future<void> Function(DateTime date, String? name) save;
 

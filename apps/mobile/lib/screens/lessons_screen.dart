@@ -1,40 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../api/schedule_api.dart';
+import '../api/lessons_api.dart';
 import '../domain/lessons.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'holiday_dialog.dart';
 import 'lesson_record_screen.dart';
-
-typedef LessonDay = ({List<Map<String, dynamic>> lessons, Map<String, dynamic>? holiday});
-
-const lessonSelect =
-    'id, date, start_time, duration_min, status, report, room_id, makeup_for_id, '
-    'teacher:teachers(name), room:rooms(name), '
-    'attendance(student_id, status, note, student:students(name))';
-
-// ADR 0021: opening a day is what creates its lessons. RLS shows a teacher only their own.
-Future<LessonDay> loadLessonDay(DateTime day) async {
-  final date = toDbDate(day);
-  await generateLessons(date);
-  final lessons = await supabase.from('lessons').select(lessonSelect).eq('date', date);
-  await addMakeupOrigins(lessons);
-  final holiday = await supabase.from('holidays').select().eq('date', date).maybeSingle();
-  return (lessons: lessons..sort(compareLessons), holiday: holiday);
-}
-
-/// Puts the missed lesson's date on each make-up (ADR 0023), as `makeup_for: {date}`.
-Future<void> addMakeupOrigins(List<Map<String, dynamic>> lessons) async {
-  final ids = {for (final l in lessons) ?l['makeup_for_id']};
-  if (ids.isEmpty) return;
-  final origins = await supabase.from('lessons').select('id, date').inFilter('id', ids.toList());
-  final dates = {for (final o in origins) o['id']: o['date']};
-  for (final l in lessons) {
-    if (dates[l['makeup_for_id']] case final date?) l['makeup_for'] = {'date': date};
-  }
-}
 
 class LessonsScreen extends StatefulWidget {
   const LessonsScreen({super.key, required this.isOwner, this.loadDay = loadLessonDay, this.today});
@@ -89,16 +60,14 @@ class _LessonsScreenState extends State<LessonsScreen> {
     }
   }
 
-  Future<void> _setCancelled(Map<String, dynamic> lesson, bool cancelled) => _run(() => supabase
-      .from('lessons')
-      .update({'status': cancelled ? 'cancelled' : 'scheduled'})
-      .eq('id', lesson['id']));
+  Future<void> _setCancelled(Map<String, dynamic> lesson, bool cancelled) =>
+      _run(() => setLessonCancelled(lesson['id'], cancelled));
 
   Future<void> _open(Map<String, dynamic> lesson, bool holiday) async {
     if (await openLessonRecord(context, lesson, holiday: holiday, showTeacher: widget.isOwner) && mounted) _reload();
   }
 
-  Future<void> _removeHoliday() => _run(() => supabase.from('holidays').delete().eq('date', toDbDate(_day)));
+  Future<void> _removeHoliday() => _run(() => deleteHoliday(_day));
 
   Future<void> _markHoliday() async {
     final saved = await showDialog<bool>(context: context, builder: (_) => HolidayDialog(date: _day));

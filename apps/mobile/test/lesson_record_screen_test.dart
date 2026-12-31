@@ -49,7 +49,7 @@ void main() {
           if (error != null) throw error;
           saved.addAll([id, report, attendance]);
         },
-        loadMakeups: (id) async {
+        loadMakeups: (id, date) async {
           calls?.add('load $id');
           return makeups;
         },

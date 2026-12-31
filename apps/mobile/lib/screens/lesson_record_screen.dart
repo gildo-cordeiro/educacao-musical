@@ -1,32 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/lessons_api.dart';
 import '../domain/lessons.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'makeup_form_screen.dart';
 
 typedef SaveLessonRecord = Future<void> Function(int lessonId, String report, List<Map<String, dynamic>> attendance);
-
-// ADR 0022: one call saves the report and every student's attendance.
-Future<void> saveLessonRecord(int lessonId, String report, List<Map<String, dynamic>> attendance) =>
-    supabase.rpc('save_lesson_record', params: {
-      'p_lesson': lessonId,
-      'p_report': report,
-      'p_attendance': [
-        for (final a in attendance) {'student_id': a['student_id'], 'status': a['status'], 'note': a['note']},
-      ],
-    });
-
-const makeupSelect =
-    'id, date, start_time, duration_min, status, report, room_id, room:rooms(name), attendance(student_id, status)';
-
-/// The make-ups scheduled for this lesson's absences (ADR 0023).
-Future<List<Map<String, dynamic>>> loadLessonMakeups(int lessonId) =>
-    supabase.from('lessons').select(makeupSelect).eq('makeup_for_id', lessonId).neq('status', 'cancelled');
-
-Future<void> unscheduleLessonMakeup(int lessonId, int studentId) =>
-    supabase.rpc('unschedule_makeup', params: {'p_lesson': lessonId, 'p_student': studentId});
 
 /// Attendance and report of one lesson. Teachers open their own lessons (RLS); the owner opens any.
 class LessonRecordScreen extends StatefulWidget {
@@ -47,7 +27,7 @@ class LessonRecordScreen extends StatefulWidget {
 
   /// Tests pass fakes here.
   final SaveLessonRecord save;
-  final Future<List<Map<String, dynamic>>> Function(int lessonId) loadMakeups;
+  final Future<List<Map<String, dynamic>>> Function(int lessonId, String lessonDate) loadMakeups;
   final Future<void> Function(int lessonId, int studentId) unscheduleMakeup;
 
   /// Opens the make-up form for a student; true when it saved. Defaults to [MakeupFormScreen].
@@ -83,7 +63,7 @@ class _LessonRecordScreenState extends State<LessonRecordScreen> {
   }
 
   Future<Map<int, Map<String, dynamic>>> _loadMakeups() async => _savedStatus.containsValue('absent_makeup')
-      ? makeupsByStudent(await widget.loadMakeups(widget.lesson['id']))
+      ? makeupsByStudent(await widget.loadMakeups(widget.lesson['id'], widget.lesson['date']))
       : {};
 
   void _reloadMakeups() {

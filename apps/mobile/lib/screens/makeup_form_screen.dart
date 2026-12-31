@@ -1,18 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/lessons_api.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 
 typedef ScheduleMakeup = Future<void> Function(int lessonId, int studentId, String date, String startTime, int roomId);
-
-// ADR 0023: the database checks the absence, the date and whether the teacher and room are free.
-Future<void> scheduleMakeup(int lessonId, int studentId, String date, String startTime, int roomId) => supabase.rpc(
-  'schedule_makeup',
-  params: {'p_lesson': lessonId, 'p_student': studentId, 'p_date': date, 'p_start': startTime, 'p_room': roomId},
-);
-
-Future<List<Map<String, dynamic>>> loadRoomOptions() => supabase.from('rooms').select('id, name').order('name');
 
 /// Schedules (or moves, when [makeup] is given) the make-up of [studentName]'s absence from [lesson].
 /// Pops true when saved.
