@@ -30,6 +30,7 @@ class TeacherService(private val db: UserDatabase, private val repository: Teach
         val caller = sql.caller
         if (!caller.isOwner) {
             sql.permissions.require(Permission.TEACHERS_MANAGE)
+            requireInstrumentsOfSchool(sql, caller.schoolId, teacher.instrumentIds)
             return@asUser repository.saveAsTeacher(sql, null, teacher)
         }
         requireInstrumentsOfSchool(sql, caller.schoolId, teacher.instrumentIds)
@@ -43,6 +44,7 @@ class TeacherService(private val db: UserDatabase, private val repository: Teach
         if (!caller.isOwner) {
             sql.permissions.require(Permission.TEACHERS_MANAGE)
             if (repository.directory(sql).none { it.id == id }) throw NotFoundException(NOT_FOUND)
+            requireInstrumentsOfSchool(sql, caller.schoolId, teacher.instrumentIds)
             return@asUser repository.saveAsTeacher(sql, id, teacher)
         }
         requireInstrumentsOfSchool(sql, caller.schoolId, teacher.instrumentIds)

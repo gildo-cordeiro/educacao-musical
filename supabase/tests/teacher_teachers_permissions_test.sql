@@ -55,6 +55,12 @@ begin
     assert sqlerrm like 'Escolha só instrumentos%', sqlerrm;
   end;
   begin
+    perform teacher_save(null, '  ', null, true, '{}');
+    raise exception 'expected an empty name to be refused';
+  exception when raise_exception then
+    assert sqlerrm like 'Confira o nome%', sqlerrm;
+  end;
+  begin
     perform teacher_save(-5, 'Ninguém', null, true, '{}');
     raise exception 'expected an unknown teacher to be refused';
   exception when raise_exception then
@@ -67,7 +73,7 @@ begin
     assert sqlerrm like 'Você não pode excluir o seu próprio%', sqlerrm;
   end;
   perform teacher_remove(teacher_save(null, 'Caio', null, true, '{}'));
-  assert (select count(*) from teacher_directory()) = 3, 'a teacher removes another teacher: ';
+  assert (select count(*) from teacher_directory()) = 3, 'a teacher removes another teacher';
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';

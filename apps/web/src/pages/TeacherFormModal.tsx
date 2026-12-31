@@ -98,7 +98,7 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onD
             placeholder="(85) 90000-0000"
             onChange={(event) => setPhone(formatPhone(event.target.value))}
           />
-          <span className="text-[13px] text-muted-foreground">Já entra no app com este celular</span>
+          {!limited && <span className="text-[13px] text-muted-foreground">Já entra no app com este celular</span>}
         </Label>
         {teacher && !limited && (
           <div className="flex flex-col gap-2">

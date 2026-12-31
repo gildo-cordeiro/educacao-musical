@@ -33,6 +33,9 @@ begin
   if my_teacher_id() is null or not teacher_allowed('teachers_manage', false) then
     raise exception 'O administrador não liberou isso para o seu perfil.';
   end if;
+  if btrim(coalesce(p_name, '')) = '' or length(p_name) > 200 or length(coalesce(p_phone, '')) > 40 then
+    raise exception 'Confira o nome e o telefone do professor.';
+  end if;
   if (select count(*) from instruments where school_id = current_school_id() and id = any(v_wanted)) <> cardinality(v_wanted) then
     raise exception 'Escolha só instrumentos cadastrados na escola.';
   end if;
