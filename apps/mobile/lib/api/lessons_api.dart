@@ -72,8 +72,3 @@ Future<void> saveHoliday(DateTime date, String? name) async {
 Future<void> deleteHoliday(DateTime date) async {
   await api.deleteJson('/holidays/${toDbDate(date)}');
 }
-
-Future<List<Map<String, dynamic>>> loadRoomOptions() async {
-  final body = await api.getJson('/rooms');
-  return [for (final r in body['rooms'] as List) {'id': r['id'], 'name': r['name']}];
-}
