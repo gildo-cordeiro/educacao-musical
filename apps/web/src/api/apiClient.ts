@@ -9,8 +9,8 @@ export class ApiError extends Error {
 
 export type TokenSource = () => Promise<string | null>
 
-const NETWORK_MESSAGE = 'Não foi possível falar com o servidor. Verifique a internet e tente de novo.'
-const SERVER_MESSAGE = 'Algo deu errado no servidor. Tente de novo em instantes.'
+const NETWORK_MESSAGE = 'Não foi possível conectar. Verifique a internet e tente de novo.'
+const SERVER_MESSAGE = 'Algo deu errado. Tente de novo em instantes.'
 const SESSION_MESSAGE = 'Sua sessão expirou. Entre de novo.'
 const FORBIDDEN_MESSAGE = 'Você não tem permissão para isso.'
 

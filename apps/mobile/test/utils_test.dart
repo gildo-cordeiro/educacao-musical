@@ -130,7 +130,7 @@ void main() {
     });
 
     test('a server failure says so', () {
-      expect(friendlyError(const ApiException(503)), 'O servidor está com problema. Tente de novo daqui a pouco.');
+      expect(friendlyError(const ApiException(503)), 'Algo deu errado. Tente de novo daqui a pouco.');
     });
   });
 }
