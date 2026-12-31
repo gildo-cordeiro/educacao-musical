@@ -164,10 +164,12 @@ void main() {
     expect(calls, ['load 7', 'form 2 Caio 9', 'load 7', 'unschedule 7 2', 'load 7']);
   });
 
-  testWidgets('without the make-up permission the buttons and the hint are hidden', (tester) async {
+  testWidgets('without the make-up permission there is no button to schedule one', (tester) async {
     await pumpScreen(tester, _lesson(caio: 'absent_makeup'), canMakeup: false);
     expect(find.text('Agendar reposição'), findsNothing);
+  });
 
+  testWidgets('without the make-up permission a scheduled one cannot be moved or undone', (tester) async {
     await pumpScreen(tester, _lesson(caio: 'absent_makeup'), makeups: [makeup()], canMakeup: false);
     expect(find.text('Reposição agendada'), findsOneWidget);
     expect(find.text('Remarcar'), findsNothing);
