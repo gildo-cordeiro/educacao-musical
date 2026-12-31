@@ -67,6 +67,8 @@ To turn the permission off again: **Settings > Apps > (the browser) > Install un
 
 ### Updating
 
+The first APK with the Educação Musical id (`br.com.educacaomusical`) installs next to the old Notare app, not over it. Uninstall the Notare app first ([ADR 0059](../../../docs/adr/0059-educacao-musical-android-brand.md)).
+
 Once the signing key below is set up, every APK is signed with the same key, so a new APK installs
 over the old one and keeps the login: open it and tap **Update** (Atualizar).
 
