@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LeadsPage } from './LeadsPage'
@@ -28,8 +28,9 @@ function fakeApi(requested: string[]) {
   }
 }
 
-function show(role: 'owner' | 'teacher', requested: string[]) {
-  auth.value = { api: fakeApi(requested), profile: { name: 'Rodrigo', roles: [role] }, activeRole: role }
+function show(role: 'owner' | 'teacher', requested: string[], granted: string[] = ['trial_result']) {
+  const can = (permission: string) => role === 'owner' || granted.includes(permission)
+  auth.value = { api: fakeApi(requested), profile: { name: 'Rodrigo', roles: [role] }, activeRole: role, can }
   render(
     <MemoryRouter>
       <LeadsPage />
@@ -44,5 +45,23 @@ describe('LeadsPage', () => {
     expect(await screen.findByText('Paulo Lima')).toBeTruthy()
     expect(screen.getByText('Minhas aulas experimentais')).toBeTruthy()
     expect(requested).not.toContain('/teachers')
+  })
+
+  it('gives the teacher no way to register a lead until the admin allows it', async () => {
+    show('teacher', [])
+    await screen.findByText('Paulo Lima')
+    expect(screen.queryByText('Novo interessado')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Editar Paulo Lima' })).toBeNull()
+  })
+
+  it('lets the teacher register and edit their own leads without choosing a teacher or deleting', async () => {
+    show('teacher', [], ['leads_manage'])
+    await screen.findByText('Paulo Lima')
+    expect(screen.queryByText('Registrar resultado')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Paulo Lima' }))
+    expect(await screen.findByText('Editar interessado')).toBeTruthy()
+    expect(screen.queryByText('Professor')).toBeNull()
+    expect(screen.queryByText('Resultado')).toBeNull()
+    expect(screen.queryByText('Excluir interessado')).toBeNull()
   })
 })

@@ -36,6 +36,9 @@ class LeadRepository {
             }
             .list()
 
+    fun callerTeacherId(sql: UserSql): Long? =
+        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.list().firstOrNull()
+
     fun statusOf(sql: UserSql, schoolId: Long, id: Long): String? =
         sql.sql("select status::text from leads where id = :id and school_id = :school for update")
             .param("id", id)

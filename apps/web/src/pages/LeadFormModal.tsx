@@ -13,7 +13,8 @@ import type { SaveLead } from './leadsGateway'
 interface LeadFormModalProps {
   lead: Lead | null
   instruments: { id: number; name: string }[]
-  teachers: { id: number; name: string }[]
+  teachers: { id: number; name: string }[] | null
+  canSetResult?: boolean
   onSubmit: (lead: SaveLead) => Promise<string | null>
   onDelete?: (lead: Lead) => Promise<string | null>
   onClose: () => void
@@ -21,7 +22,7 @@ interface LeadFormModalProps {
 
 const EDITABLE: Exclude<LeadStatus, 'enrolled'>[] = ['scheduled', 'attended', 'dropped']
 
-export function LeadFormModal({ lead, instruments, teachers, onSubmit, onDelete, onClose }: LeadFormModalProps) {
+export function LeadFormModal({ lead, instruments, teachers, canSetResult = true, onSubmit, onDelete, onClose }: LeadFormModalProps) {
   const [name, setName] = useState(lead?.name ?? '')
   const [phone, setPhone] = useState(formatPhone(lead?.phone ?? ''))
   const [instrumentId, setInstrumentId] = useState(lead?.instrumentId ? String(lead.instrumentId) : '')
@@ -50,7 +51,7 @@ export function LeadFormModal({ lead, instruments, teachers, onSubmit, onDelete,
       instrumentId: instrumentId === '' ? null : Number(instrumentId),
       teacherId: teacherId === '' ? null : Number(teacherId),
       trialClassAt: toTrialIso(date, time),
-      status: lead && lead.status !== 'enrolled' ? status : null,
+      status: lead && lead.status !== 'enrolled' && canSetResult ? status : null,
     })
     setSaving(false)
     if (failure) setError(failure)
@@ -79,17 +80,19 @@ export function LeadFormModal({ lead, instruments, teachers, onSubmit, onDelete,
               ))}
             </NativeSelect>
           </Label>
-          <Label className={stackedField}>
-            Professor
-            <NativeSelect value={teacherId} onChange={(event) => setTeacherId(event.target.value)}>
-              <option value="">Não definido</option>
-              {teachers.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </Label>
+          {teachers && (
+            <Label className={stackedField}>
+              Professor
+              <NativeSelect value={teacherId} onChange={(event) => setTeacherId(event.target.value)}>
+                <option value="">Não definido</option>
+                {teachers.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Label>
+          )}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Label className={stackedField}>
@@ -101,7 +104,7 @@ export function LeadFormModal({ lead, instruments, teachers, onSubmit, onDelete,
             <Input type="time" value={time} onChange={(event) => setTime(event.target.value)} />
           </Label>
         </div>
-        {lead && lead.status !== 'enrolled' && (
+        {lead && lead.status !== 'enrolled' && canSetResult && (
           <Label className={stackedField}>
             Resultado
             <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as Exclude<LeadStatus, 'enrolled'>)}>

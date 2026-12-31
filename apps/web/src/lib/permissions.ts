@@ -24,7 +24,7 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
   enrollments_manage: { label: 'Criar e editar matrículas', hint: 'Só com os horários e as matrículas dele; a mensalidade vem do plano.' },
   enrollments_end_delete: { label: 'Encerrar e excluir matrículas' },
   trial_result: { label: 'Registrar o resultado da aula experimental', hint: 'Só dos interessados dele.' },
-  leads_manage: { label: 'Cadastrar interessados e converter em aluno' },
+  leads_manage: { label: 'Cadastrar interessados e converter em aluno', hint: 'Só os interessados dele. Para converter em aluno, também precisa de "Cadastrar e editar alunos".' },
   attendance_record: { label: 'Registrar aula e presença', hint: 'Só nas aulas dele.' },
   makeup_schedule: { label: 'Agendar reposição', hint: 'Só nas aulas dele.' },
   lessons_move_own: { label: 'Mover as próprias aulas' },
