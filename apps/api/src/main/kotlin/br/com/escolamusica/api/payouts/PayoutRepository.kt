@@ -104,4 +104,43 @@ class PayoutRepository {
                 )
             }
             .list()
+
+    fun schoolGrouped(sql: UserSql, month: LocalDate): List<Payout> =
+        sql.sql("select teacher_id, teacher_name, status, paid_on, payouts, total from school_payout_groups(:month)")
+            .param("month", month)
+            .query { rs, _ ->
+                Payout(
+                    id = 0,
+                    amount = rs.getBigDecimal("total"),
+                    paid = rs.getString("status") == "paid",
+                    paidOn = rs.getObject("paid_on", LocalDate::class.java),
+                    teacherId = rs.getLong("teacher_id"),
+                    teacherName = rs.getString("teacher_name"),
+                    teacherPixKey = null,
+                    referenceMonth = month,
+                    studentName = rs.getLong("payouts").let { if (it == 1L) "1 repasse" else "$it repasses" },
+                    instrumentName = "",
+                )
+            }
+            .list()
+            .mapIndexed { index, payout -> payout.copy(id = -(index + 1L)) }
+
+    fun schoolDetailed(sql: UserSql, month: LocalDate): List<Payout> =
+        sql.sql("select id, amount, status, paid_on, teacher_id, teacher_name, student_name, instrument_name from school_payout_details(:month)")
+            .param("month", month)
+            .query { rs, _ ->
+                Payout(
+                    id = rs.getLong("id"),
+                    amount = rs.getBigDecimal("amount"),
+                    paid = rs.getString("status") == "paid",
+                    paidOn = rs.getObject("paid_on", LocalDate::class.java),
+                    teacherId = rs.getLong("teacher_id"),
+                    teacherName = rs.getString("teacher_name"),
+                    teacherPixKey = null,
+                    referenceMonth = month,
+                    studentName = rs.getString("student_name"),
+                    instrumentName = rs.getString("instrument_name"),
+                )
+            }
+            .list()
 }

@@ -23,8 +23,8 @@ describe('navigation', () => {
   it('lets the teacher open only the screens of the teacher', () => {
     expect(canOpen('teacher', '/alunos')).toBe(true)
     expect(canOpen('teacher', '/alunos/12')).toBe(true)
-    expect(canOpen('teacher', '/mensalidades')).toBe(false)
-    expect(canOpen('teacher', '/repasses')).toBe(false)
+    expect(canOpen('teacher', '/mensalidades', [])).toBe(false)
+    expect(canOpen('teacher', '/repasses', [])).toBe(false)
     expect(canOpen('teacher', '/escola')).toBe(false)
     expect(canOpen('teacher', '/professores')).toBe(false)
     expect(canOpen('teacher', '/menu')).toBe(true)
@@ -54,6 +54,16 @@ describe('teacher permissions', () => {
     expect(labels('owner', [])).toContain('Permissões dos professores')
     expect(labels('owner', [])).not.toContain('Meus repasses')
     expect(labels('teacher', ['own_payouts'])).not.toContain('Permissões dos professores')
+  })
+
+  it('shows the invoices and the payouts of the school to a teacher only when released', () => {
+    expect(labels('teacher', ['invoices_view'])).toEqual(['Início', 'Aulas e agenda', 'Mensalidades dos meus alunos'])
+    expect(labels('teacher', ['payouts_view_others'])).toContain('Repasses dos professores')
+    expect(labels('teacher', ['own_payouts'])).not.toContain('Repasses dos professores')
+    expect(labels('owner', [])).toContain('Mensalidades')
+    expect(canOpen('teacher', '/mensalidades', ['invoices_view'])).toBe(true)
+    expect(canOpen('teacher', '/mensalidades', ['own_payouts'])).toBe(false)
+    expect(canOpen('teacher', '/repasses', ['payouts_view_others'])).toBe(true)
   })
 
   it('refuses a released screen only for the teacher who lacks it', () => {

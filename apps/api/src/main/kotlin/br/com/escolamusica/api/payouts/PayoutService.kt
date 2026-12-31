@@ -28,8 +28,13 @@ class PayoutService(
 
     fun ofMonth(token: UserToken, month: YearMonth): List<Payout> = db.asUser(token) { sql ->
         val caller = sql.caller
-        caller.requireOwner()
-        repository.listOfMonth(sql, caller.schoolId, month.atDay(1))
+        val first = month.atDay(1)
+        if (caller.isOwner) {
+            repository.listOfMonth(sql, caller.schoolId, first)
+        } else {
+            sql.permissions.require(Permission.PAYOUTS_VIEW_OTHERS)
+            if (sql.permissions.has(Permission.PAYOUTS_PER_STUDENT)) repository.schoolDetailed(sql, first) else repository.schoolGrouped(sql, first)
+        }
     }
 
     fun markPaid(token: UserToken, ids: List<Long>, paidOn: LocalDate): Int = db.asUser(token) { sql ->

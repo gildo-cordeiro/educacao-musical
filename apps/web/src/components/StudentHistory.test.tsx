@@ -37,7 +37,7 @@ const invoices = {
 function show(isOwner: boolean) {
   const get = vi.fn(async (path: string) => (path.endsWith('/lessons') ? lessons : invoices))
   auth.value = { api: { get } }
-  render(<StudentHistory studentId={4} isOwner={isOwner} />)
+  render(<StudentHistory studentId={4} showInvoices={isOwner} canRemind={isOwner} />)
   return get
 }
 
@@ -62,9 +62,18 @@ describe('StudentHistory', () => {
     expect(get).not.toHaveBeenCalledWith('/students/4/invoices')
   })
 
+  it('shows the invoices to a teacher the administrator released, without the reminder', async () => {
+    auth.value = { api: { get: vi.fn(async (path: string) => (path.endsWith('/lessons') ? lessons : invoices)) } }
+    render(<StudentHistory studentId={4} showInvoices canRemind={false} />)
+    await screen.findByText('Treinou a escala de dó')
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Mensalidades' }), { button: 0 })
+    expect(await screen.findByText('12/2026 · Violão')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Lembrar Marina Costa pelo WhatsApp' })).toBeNull()
+  })
+
   it('says so when the student has no lessons yet', async () => {
     auth.value = { api: { get: async () => ({ lessons: [], invoices: [] }) } }
-    render(<StudentHistory studentId={4} isOwner={false} />)
+    render(<StudentHistory studentId={4} showInvoices={false} canRemind={false} />)
     expect(await screen.findByText('Nenhuma aula registrada')).toBeTruthy()
   })
 })

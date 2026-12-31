@@ -42,7 +42,7 @@ function LessonRow({ lesson }: { lesson: StudentLesson }) {
   )
 }
 
-function InvoiceRow({ invoice }: { invoice: Invoice }) {
+function InvoiceRow({ invoice, canRemind }: { invoice: Invoice; canRemind: boolean }) {
   return (
     <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3.5 md:px-6 ${listRow}`}>
       <div className="min-w-0">
@@ -56,13 +56,13 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <StatusPill status={invoice.status} />
-        <ReminderLink invoice={invoice} />
+        {canRemind && <ReminderLink invoice={invoice} />}
       </div>
     </li>
   )
 }
 
-export function StudentHistory({ studentId, isOwner }: { studentId: number; isOwner: boolean }) {
+export function StudentHistory({ studentId, showInvoices, canRemind }: { studentId: number; showInvoices: boolean; canRemind: boolean }) {
   const { api } = useAuth()
   const [lessons, setLessons] = useState<StudentLesson[] | null>(null)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
@@ -85,7 +85,7 @@ export function StudentHistory({ studentId, isOwner }: { studentId: number; isOw
   }, [students, studentId])
 
   useEffect(() => {
-    if (!isOwner) return
+    if (!showInvoices) return
     let current = true
     setInvoices(null)
     setInvoicesError(null)
@@ -96,7 +96,7 @@ export function StudentHistory({ studentId, isOwner }: { studentId: number; isOw
     return () => {
       current = false
     }
-  }, [billing, studentId, isOwner])
+  }, [billing, studentId, showInvoices])
 
   return (
     <Tabs defaultValue="lessons" className="gap-4">
@@ -104,7 +104,7 @@ export function StudentHistory({ studentId, isOwner }: { studentId: number; isOw
         <TabsTrigger value="lessons" className={TAB}>
           Presença e relatórios
         </TabsTrigger>
-        {isOwner && (
+        {showInvoices && (
           <TabsTrigger value="invoices" className={TAB}>
             Mensalidades
           </TabsTrigger>
@@ -130,7 +130,7 @@ export function StudentHistory({ studentId, isOwner }: { studentId: number; isOw
           </div>
         )}
       </TabsContent>
-      {isOwner && (
+      {showInvoices && (
         <TabsContent value="invoices">
           {invoicesError && (
             <p role="alert" className="text-danger">
@@ -145,7 +145,7 @@ export function StudentHistory({ studentId, isOwner }: { studentId: number; isOw
             <div className={listBox}>
               <ul className={listItems}>
                 {invoices.map((invoice) => (
-                  <InvoiceRow key={invoice.id} invoice={invoice} />
+                  <InvoiceRow key={invoice.id} invoice={invoice} canRemind={canRemind} />
                 ))}
               </ul>
             </div>

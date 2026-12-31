@@ -6,6 +6,7 @@ import br.com.escolamusica.api.BillingTestData
 import br.com.escolamusica.api.ScheduleTestData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import com.jayway.jsonpath.JsonPath
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -195,5 +196,40 @@ class PayoutControllerTest : ApiTestBase() {
             jsonPath("$.message") { value("O administrador não liberou isso para o seu perfil.") }
         }
         mine(OWNER).andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `a teacher reads the payouts of the others only as totals until per student is released, and never a pix key`() {
+        withoutPayoutsOfTeachers()
+        val own = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val other = ScheduleTestData.teacherOf(jdbc, OTHER_TEACHER)
+        jdbc.sql("update teachers set pix_key = 'pix-secreta-da-outra' where id = :id").param("id", other).update()
+        val firstOwn = payoutOf(TEACHER, "Total Um", 200)
+        val secondOwn = payoutOf(TEACHER, "Total Dois", 300)
+        payoutOf(OTHER_TEACHER, "Total Da Outra", 1000)
+
+        list(TEACHER).andExpect {
+            status { isForbidden() }
+            jsonPath("$.message") { value("O administrador não liberou isso para o seu perfil.") }
+        }
+
+        setPermission("payouts_view_others", true).andExpect { status { isOk() } }
+        val grouped = list(TEACHER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Any>>(grouped, "$.payouts[?(@.teacherId == $own)]").size == 1) { grouped }
+        check(JsonPath.read<List<Number>>(grouped, "$.payouts[?(@.teacherId == $own)].amount").single().toDouble() == 250.0) { grouped }
+        check(JsonPath.read<List<String>>(grouped, "$.payouts[?(@.teacherId == $own)].studentName").single() == "2 repasses") { grouped }
+        check(JsonPath.read<List<Number>>(grouped, "$.payouts[?(@.teacherId == $other)].amount").single().toDouble() == 500.0) { grouped }
+        check(JsonPath.read<List<Number>>(grouped, "$.payouts[*].id").all { it.toLong() < 0 }) { grouped }
+        check(!grouped.contains("Total Um") && !grouped.contains("Total Da Outra") && !grouped.contains("pix-secreta-da-outra")) { grouped }
+
+        setPermission("payouts_per_student", true).andExpect { status { isOk() } }
+        val detailed = list(TEACHER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<String>>(detailed, "$.payouts[?(@.teacherId == $other)].studentName") == listOf("Total Da Outra")) { detailed }
+        check(JsonPath.read<List<Number>>(detailed, "$.payouts[?(@.teacherId == $own)].id").map { it.toLong() }.toSet() == setOf(firstOwn, secondOwn)) { detailed }
+        check(!detailed.contains("pix-secreta-da-outra")) { detailed }
+
+        markPaid(TEACHER, """{"ids":[$firstOwn],"paidOn":"$today"}""").andExpect { status { isForbidden() } }
+        undo(TEACHER, firstOwn).andExpect { status { isForbidden() } }
+        check(jdbc.sql("select status from payouts where id = :i").param("i", firstOwn).query(String::class.java).single() == "pending")
     }
 }

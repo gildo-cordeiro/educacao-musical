@@ -198,7 +198,7 @@ export function StudentPage() {
               </div>
             ))}
           </section>
-          <StudentHistory studentId={studentId} isOwner={isOwner} />
+          <StudentHistory studentId={studentId} showInvoices={can('invoices_view')} canRemind={isOwner} />
           {can('students_delete') && (
             <Button variant="ghost" className="self-start px-0 text-danger hover:bg-transparent" onClick={() => setDeleting(true)}>
               Excluir aluno

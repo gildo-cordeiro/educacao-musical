@@ -3,14 +3,17 @@ package br.com.escolamusica.api.invoices
 import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.BillingTestData
+import br.com.escolamusica.api.ScheduleTestData
 import br.com.escolamusica.api.shared.security.UserToken
 import com.jayway.jsonpath.JsonPath
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -190,5 +193,78 @@ class InvoiceControllerTest : ApiTestBase() {
         val other = mockMvc.get(path) { header("Authorization", "Bearer ${token(sub = OWNER_B)}") }
             .andExpect { status { isOk() } }.andReturn().response.contentAsString
         check(JsonPath.read<List<Any>>(other, "$.invoices").isEmpty())
+    }
+
+    @AfterEach
+    fun cleanPermissions() {
+        jdbc.sql("delete from teacher_permissions").update()
+    }
+
+    private fun setPermission(key: String, enabled: Boolean) = mockMvc.put("/permissions/teachers/$key") {
+        header("Authorization", "Bearer ${token(sub = OWNER)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"enabled":$enabled}"""
+    }
+
+    private fun enrollmentOf(user: UUID, student: String, fee: Int): Long {
+        val school = jdbc.sql("select id from schools where name = 'Educação Musical'").query(Long::class.java).single()
+        val teacher = ScheduleTestData.teacherOf(jdbc, user)
+        val studentId = ScheduleTestData.student(jdbc, student)
+        return jdbc.sql(
+            """
+            insert into enrollments (student_id, instrument_id, teacher_id, plan_id, monthly_fee, start_date, due_day, school_id)
+            values (:student, (select id from instruments where school_id = :school limit 1), :teacher,
+                    (select id from plans where school_id = :school limit 1), :fee, current_date, 10, :school)
+            returning id
+            """,
+        ).param("student", studentId).param("teacher", teacher).param("fee", fee).param("school", school).query(Long::class.java).single()
+    }
+
+    @Test
+    fun `a teacher reads only the invoices of their own students once released, without card fee or school figures`() {
+        val month = today.toString().substring(0, 7)
+        val mine = enrollmentOf(TEACHER, "Mensalidade Da Professora", 200)
+        enrollmentOf(OTHER_TEACHER, "Mensalidade Da Outra Professora", 300)
+        val invoice = BillingTestData.invoiceOf(jdbc, mine)
+        pay(OWNER, invoice, """{"paidOn":"$today","method":"card","cardFee":5}""").andExpect { status { isNoContent() } }
+
+        list(TEACHER, month).andExpect {
+            status { isForbidden() }
+            jsonPath("$.message") { value("O administrador não liberou isso para o seu perfil.") }
+        }
+
+        setPermission("invoices_view", true).andExpect { status { isOk() } }
+        val body = list(TEACHER, month).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Number>>(body, "$.invoices[?(@.studentName == 'Mensalidade Da Professora')].amount").single().toDouble() == 200.0) { body }
+        check(JsonPath.read<List<String>>(body, "$.invoices[?(@.studentName == 'Mensalidade Da Professora')].status").single() == "paid") { body }
+        check(JsonPath.read<List<String>>(body, "$.invoices[?(@.studentName == 'Mensalidade Da Outra Professora')]").isEmpty()) { body }
+        check(JsonPath.read<List<Number>>(body, "$.invoices[?(@.studentName == 'Mensalidade Da Professora')].cardFee").single().toDouble() == 0.0) { body }
+        check(JsonPath.read<List<Any?>>(body, "$.invoices[?(@.studentName == 'Mensalidade Da Professora')].schoolNet").all { it == null }) { body }
+
+        val ownerBody = list(OWNER, month).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Number>>(ownerBody, "$.invoices[?(@.studentName == 'Mensalidade Da Professora')].cardFee").single().toDouble() == 5.0) { ownerBody }
+
+        generate(TEACHER, month).andExpect { status { isForbidden() } }
+        pay(TEACHER, BillingTestData.invoiceOf(jdbc, enrollmentOf(TEACHER, "Mensalidade Aberta", 100)), """{"paidOn":"$today","method":"pix"}""")
+            .andExpect { status { isForbidden() } }
+        undo(TEACHER, invoice).andExpect { status { isForbidden() } }
+        check(jdbc.sql("select status from invoices where id = :i").param("i", invoice).query(String::class.java).single() == "paid")
+    }
+
+    @Test
+    fun `a teacher reads the invoices of one of their students, and of no one else's`() {
+        val mine = enrollmentOf(TEACHER, "Historico Da Professora", 200)
+        val others = enrollmentOf(OTHER_TEACHER, "Historico Da Outra", 300)
+        val myStudent = jdbc.sql("select student_id from enrollments where id = :e").param("e", mine).query(Long::class.java).single()
+        val otherStudent = jdbc.sql("select student_id from enrollments where id = :e").param("e", others).query(Long::class.java).single()
+        mockMvc.get("/students/$myStudent/invoices") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }
+            .andExpect { status { isForbidden() } }
+        setPermission("invoices_view", true).andExpect { status { isOk() } }
+        val own = mockMvc.get("/students/$myStudent/invoices") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Number>>(own, "$.invoices[*].id").map { it.toLong() } == listOf(BillingTestData.invoiceOf(jdbc, mine))) { own }
+        val foreign = mockMvc.get("/students/$otherStudent/invoices") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Any>>(foreign, "$.invoices").isEmpty()) { foreign }
     }
 }

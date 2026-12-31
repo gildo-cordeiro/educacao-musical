@@ -6,6 +6,7 @@ import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.sql.ResultSet
+import java.sql.Types
 import java.time.LocalDate
 
 @Repository
@@ -46,6 +47,36 @@ class InvoiceRepository {
             .param("school", schoolId)
             .param("student", studentId)
             .query { rs, _ -> map(rs) }
+            .list()
+
+    fun listOfTeacher(sql: UserSql, month: LocalDate?, studentId: Long?): List<Invoice> =
+        sql.sql(
+            """
+            select id, reference_month, due_date, amount, status, paid_on, payment_method, student_name, student_phone,
+                   guardian_name, guardian_phone, instrument_name
+              from teacher_invoices(cast(:month as date), cast(:student as bigint))
+            """,
+        )
+            .param("month", month, Types.DATE)
+            .param("student", studentId, Types.BIGINT)
+            .query { rs, _ ->
+                Invoice(
+                    id = rs.getLong("id"),
+                    referenceMonth = rs.getObject("reference_month", LocalDate::class.java),
+                    dueDate = rs.getObject("due_date", LocalDate::class.java),
+                    amount = rs.getBigDecimal("amount"),
+                    paid = rs.getString("status") == "paid",
+                    paidOn = rs.getObject("paid_on", LocalDate::class.java),
+                    paymentMethod = rs.getString("payment_method")?.let { value -> PaymentMethod.entries.first { it.value == value } },
+                    cardFee = BigDecimal.ZERO,
+                    payoutAmount = null,
+                    studentName = rs.getString("student_name"),
+                    studentPhone = rs.getString("student_phone"),
+                    guardianName = rs.getString("guardian_name"),
+                    guardianPhone = rs.getString("guardian_phone"),
+                    instrumentName = rs.getString("instrument_name"),
+                )
+            }
             .list()
 
     fun find(sql: UserSql, schoolId: Long, id: Long): Invoice? =

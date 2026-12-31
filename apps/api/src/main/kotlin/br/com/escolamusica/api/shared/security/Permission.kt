@@ -26,8 +26,8 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
 
     OWN_PAYOUTS("own_payouts", "finance", true, true),
     PAYOUTS_PER_STUDENT("payouts_per_student", "finance", false, true),
-    PAYOUTS_VIEW_OTHERS("payouts_view_others", "finance", false, false),
-    INVOICES_VIEW("invoices_view", "finance", false, false),
+    PAYOUTS_VIEW_OTHERS("payouts_view_others", "finance", false, true),
+    INVOICES_VIEW("invoices_view", "finance", false, true),
 
     TEACHERS_MANAGE("teachers_manage", "school", false, false),
     CATALOG_MANAGE("catalog_manage", "school", false, false),

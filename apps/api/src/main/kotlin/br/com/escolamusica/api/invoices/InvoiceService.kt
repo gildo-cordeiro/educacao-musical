@@ -2,6 +2,7 @@ package br.com.escolamusica.api.invoices
 
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BusinessRuleException
 import br.com.escolamusica.api.shared.web.ConflictException
@@ -12,7 +13,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 
-data class InvoiceMonth(val invoices: List<Invoice>, val today: LocalDate)
+data class InvoiceMonth(val invoices: List<Invoice>, val today: LocalDate, val withSchoolFigures: Boolean = true)
 
 @Service
 class InvoiceService(
@@ -39,14 +40,23 @@ class InvoiceService(
 
     fun ofMonth(token: UserToken, month: YearMonth): InvoiceMonth = db.asUser(token) { sql ->
         val caller = sql.caller
-        caller.requireOwner()
-        InvoiceMonth(repository.listOfMonth(sql, caller.schoolId, month.atDay(1)), LocalDate.now(clock))
+        val first = month.atDay(1)
+        if (caller.isOwner) {
+            InvoiceMonth(repository.listOfMonth(sql, caller.schoolId, first), LocalDate.now(clock))
+        } else {
+            sql.permissions.require(Permission.INVOICES_VIEW)
+            InvoiceMonth(repository.listOfTeacher(sql, first, null), LocalDate.now(clock), withSchoolFigures = false)
+        }
     }
 
     fun ofStudent(token: UserToken, studentId: Long): InvoiceMonth = db.asUser(token) { sql ->
         val caller = sql.caller
-        caller.requireOwner()
-        InvoiceMonth(repository.listOfStudent(sql, caller.schoolId, studentId), LocalDate.now(clock))
+        if (caller.isOwner) {
+            InvoiceMonth(repository.listOfStudent(sql, caller.schoolId, studentId), LocalDate.now(clock))
+        } else {
+            sql.permissions.require(Permission.INVOICES_VIEW)
+            InvoiceMonth(repository.listOfTeacher(sql, null, studentId), LocalDate.now(clock), withSchoolFigures = false)
+        }
     }
 
     fun recordPayment(token: UserToken, id: Long, paidOn: LocalDate, method: PaymentMethod, cardFee: BigDecimal?) {

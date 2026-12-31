@@ -36,7 +36,8 @@ function failureText(failure: unknown, fallback: string): string {
 }
 
 export function InvoicesPage() {
-  const { api, profile, profileError } = useAuth()
+  const { api, profile, profileError, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
   const gateway = useMemo(() => new InvoicesGateway(api), [api])
   const [month, setMonth] = useState(currentMonth)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
@@ -95,6 +96,7 @@ export function InvoicesPage() {
   }
 
   function actions(invoice: Invoice) {
+    if (!isOwner) return null
     return invoice.status === 'paid' ? (
       <Button variant="secondary" onClick={() => setUndoing(invoice)}>
         Desfazer pagamento
@@ -111,7 +113,7 @@ export function InvoicesPage() {
     { label: 'Previsto', value: summary.expected, tone: 'bg-surface' },
     { label: 'Recebido', value: summary.received, tone: 'bg-primary' },
     { label: 'Pendente', value: summary.pending, tone: 'bg-surface text-danger' },
-    { label: 'Fica para a escola', value: summary.schoolKeeps, tone: 'bg-surface' },
+    ...(isOwner ? [{ label: 'Fica para a escola', value: summary.schoolKeeps, tone: 'bg-surface' }] : []),
   ]
 
   return (
@@ -138,7 +140,7 @@ export function InvoicesPage() {
       {!error && !profileError && invoices === null && <ListSkeleton summary />}
       {invoices && (
         <>
-          <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+          <section aria-label="Resumo do mês" className={`grid grid-cols-2 gap-3 md:gap-4 ${isOwner ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
             {cards.map((card) => (
               <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border border-line shadow-card p-4 md:px-5 ${card.tone}`}>
                 <span className="text-sm font-medium text-muted-foreground">{card.label}</span>
