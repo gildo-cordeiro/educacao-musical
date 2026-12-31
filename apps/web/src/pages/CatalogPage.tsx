@@ -1,5 +1,5 @@
-import { DoorOpen, ListChecks, Music, Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { DoorOpen, Drum, Guitar, ListChecks, Music, Piano, Plus, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { EmptyState } from '../components/EmptyState'
@@ -8,8 +8,11 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import type { InstrumentOption, PlanOption } from '../lib/enrollmentForm'
+import { instrumentStats, planEnrollments, plural, priceLadder, roomStats } from '../lib/catalogStats'
 import { formatMoney } from '../lib/money'
-import { listBox, listItems, listRow } from '../lib/utils'
+import { EnrollmentsGateway, type Enrollment } from './enrollmentsGateway'
+import { SlotsGateway, type Slot } from './slotsGateway'
+import { TeachersGateway, type Teacher } from './teachersGateway'
 import { CatalogGateway, type Room, type SaveInstrument, type SavePlan, type SaveRoom } from './catalogGateway'
 import { InstrumentFormModal, PlanFormModal, RoomFormModal } from './CatalogFormModals'
 
@@ -22,15 +25,54 @@ const ADD_LABEL: Record<Section, string> = {
   plans: 'Novo plano',
 }
 
+const cardGrid = 'list-enter m-0 grid list-none grid-cols-1 gap-3 p-0 pt-4 sm:grid-cols-2 xl:grid-cols-3'
+const cardButton =
+  'flex h-full w-full cursor-pointer flex-col gap-3 rounded-2xl border border-line bg-surface p-4 md:gap-4 md:p-5 text-left shadow-card transition-colors hover:border-line-strong hover:bg-ink/[.03] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+
+function instrumentIcon(name: string): LucideIcon {
+  const key = name.toLowerCase()
+  if (key.includes('bateria')) return Drum
+  if (key.includes('violão') || key.includes('guitarra') || key.includes('baixo') || key.includes('ukulele')) return Guitar
+  if (key.includes('teclado') || key.includes('piano')) return Piano
+  return Music
+}
+
+function CardIcon({ icon: IconComponent }: { icon: LucideIcon }) {
+  return (
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary">
+      <IconComponent size={22} strokeWidth={1.7} aria-hidden="true" />
+    </span>
+  )
+}
+
+function CardFooter({ children }: { children: ReactNode }) {
+  return <span className="mt-auto border-t border-line pt-3 text-sm text-muted-foreground">{children}</span>
+}
+
+function PriceBlock({ label, value }: { label: string; value: number }) {
+  return (
+    <span className="rounded-xl bg-neutral-soft px-3 py-2.5">
+      <span className="block text-xs text-muted-foreground">{label}</span>
+      <span className="block text-xl font-semibold tabular-nums">{formatMoney(value)}</span>
+    </span>
+  )
+}
+
 const TRIGGER =
-  'h-11 flex-none cursor-pointer rounded-t-xl rounded-b-none px-5 text-[15px] font-medium data-[state=active]:bg-ink data-[state=active]:text-background group-data-[variant=line]/tabs-list:data-[state=active]:bg-ink group-data-[variant=line]/tabs-list:data-[state=active]:text-background after:hidden'
+  'h-11 flex-1 sm:flex-none cursor-pointer rounded-t-xl rounded-b-none px-2 sm:px-5 text-[15px] font-medium data-[state=active]:bg-ink data-[state=active]:text-background group-data-[variant=line]/tabs-list:data-[state=active]:bg-ink group-data-[variant=line]/tabs-list:data-[state=active]:text-background after:hidden'
 
 export function CatalogPage() {
   const { api, profile } = useAuth()
   const gateway = useMemo(() => new CatalogGateway(api), [api])
+  const enrollmentsGateway = useMemo(() => new EnrollmentsGateway(api), [api])
+  const slotsGateway = useMemo(() => new SlotsGateway(api), [api])
+  const teachersGateway = useMemo(() => new TeachersGateway(api), [api])
   const [instruments, setInstruments] = useState<InstrumentOption[] | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [plans, setPlans] = useState<PlanOption[]>([])
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
+  const [slots, setSlots] = useState<Slot[]>([])
+  const [teachers, setTeachers] = useState<Teacher[]>([])
   const [error, setError] = useState<string | null>(null)
   const [section, setSection] = useState<Section>('instruments')
   const [editing, setEditing] = useState<Editing>(null)
@@ -38,14 +80,24 @@ export function CatalogPage() {
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [instrumentList, roomList, planList] = await Promise.all([gateway.instruments(), gateway.rooms(), gateway.plans()])
+      const [instrumentList, roomList, planList, enrollmentList, slotList, teacherList] = await Promise.all([
+        gateway.instruments(),
+        gateway.rooms(),
+        gateway.plans(),
+        enrollmentsGateway.list(),
+        slotsGateway.list(),
+        teachersGateway.list(),
+      ])
       setInstruments(instrumentList)
       setRooms(roomList)
       setPlans(planList)
+      setEnrollments(enrollmentList)
+      setSlots(slotList)
+      setTeachers(teacherList)
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o catálogo.')
     }
-  }, [gateway])
+  }, [gateway, enrollmentsGateway, slotsGateway, teachersGateway])
 
   useEffect(() => {
     if (profile) void load()
@@ -87,12 +139,15 @@ export function CatalogPage() {
           <TabsList variant="line" className="h-auto w-full justify-start gap-1 rounded-none border-b border-line p-0">
             <TabsTrigger value="instruments" className={TRIGGER}>
               Instrumentos
+              <span className="rounded-full bg-current/15 px-2 text-xs tabular-nums">{instruments.length}</span>
             </TabsTrigger>
             <TabsTrigger value="rooms" className={TRIGGER}>
               Salas
+              <span className="rounded-full bg-current/15 px-2 text-xs tabular-nums">{rooms.length}</span>
             </TabsTrigger>
             <TabsTrigger value="plans" className={TRIGGER}>
               Planos
+              <span className="rounded-full bg-current/15 px-2 text-xs tabular-nums">{plans.length}</span>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="instruments">
@@ -104,24 +159,33 @@ export function CatalogPage() {
                 action={{ label: 'Novo instrumento', onClick: () => setEditing({ section: 'instruments', item: null }) }}
               />
             )}
-            <div className={listBox}>
-              <ul className={listItems}>
-                {instruments.map((item) => (
-                  <li key={item.id} className={listRow}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ section: 'instruments', item })}
-                      className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 p-3.5 text-left md:px-6"
-                    >
-                      <span className="text-base font-semibold">{item.name}</span>
-                      <Badge variant={item.priceTier === 'drums' ? 'warning' : 'neutral'}>
-                        {item.priceTier === 'drums' ? 'Preço de bateria' : 'Preço padrão'}
-                      </Badge>
+            <ul className={cardGrid}>
+              {instruments.map((item) => {
+                const stats = instrumentStats(item, enrollments, teachers)
+                return (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => setEditing({ section: 'instruments', item })} className={cardButton}>
+                      <span className="flex items-center gap-3">
+                        <CardIcon icon={instrumentIcon(item.name)} />
+                        <span className="min-w-0 flex-1 truncate text-lg font-semibold">{item.name}</span>
+                        {item.priceTier === 'drums' && <Badge variant="warning">Preço de bateria</Badge>}
+                      </span>
+                      <span className="flex flex-col gap-1 text-sm text-muted-foreground">
+                        {priceLadder(item, plans).map((step) => (
+                          <span key={step.classesPerWeek} className="flex justify-between gap-3">
+                            <span>{step.classesPerWeek}x por semana</span>
+                            <span className="font-semibold text-foreground tabular-nums">{formatMoney(step.price)}</span>
+                          </span>
+                        ))}
+                      </span>
+                      <CardFooter>
+                        {plural(stats.students, 'aluno', 'alunos')} · {plural(stats.teachers, 'professor', 'professores')}
+                      </CardFooter>
                     </button>
                   </li>
-                ))}
-              </ul>
-            </div>
+                )
+              })}
+            </ul>
           </TabsContent>
           <TabsContent value="rooms">
             {rooms.length === 0 && (
@@ -132,21 +196,34 @@ export function CatalogPage() {
                 action={{ label: 'Nova sala', onClick: () => setEditing({ section: 'rooms', item: null }) }}
               />
             )}
-            <div className={listBox}>
-              <ul className={listItems}>
-                {rooms.map((item) => (
-                  <li key={item.id} className={listRow}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ section: 'rooms', item })}
-                      className="flex min-h-14 w-full cursor-pointer items-center p-3.5 text-left text-base font-semibold md:px-6"
-                    >
-                      {item.name}
+            <ul className={cardGrid}>
+              {rooms.map((item) => {
+                const stats = roomStats(item.id, slots)
+                const percent = stats.seats === 0 ? 0 : Math.round((stats.students / stats.seats) * 100)
+                return (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => setEditing({ section: 'rooms', item })} className={cardButton}>
+                      <span className="flex items-center gap-3">
+                        <CardIcon icon={DoorOpen} />
+                        <span className="min-w-0 flex-1 truncate text-lg font-semibold">{item.name}</span>
+                      </span>
+                      <span className="flex flex-col gap-2">
+                        <span className="flex justify-between text-sm text-muted-foreground">
+                          <span>Vagas ocupadas</span>
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {stats.students} de {stats.seats}
+                          </span>
+                        </span>
+                        <span className="h-2 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+                        </span>
+                      </span>
+                      <CardFooter>{plural(stats.slots, 'horário', 'horários')} na semana</CardFooter>
                     </button>
                   </li>
-                ))}
-              </ul>
-            </div>
+                )
+              })}
+            </ul>
           </TabsContent>
           <TabsContent value="plans">
             {plans.length === 0 && (
@@ -157,32 +234,28 @@ export function CatalogPage() {
                 action={{ label: 'Novo plano', onClick: () => setEditing({ section: 'plans', item: null }) }}
               />
             )}
-            <div className={listBox}>
-              <ul className={listItems}>
-                {plans.map((item) => (
-                  <li key={item.id} className={listRow}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ section: 'plans', item })}
-                      className="grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 p-3.5 text-left md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] md:px-6"
-                    >
-                      <span className="row-span-2 md:row-span-1">
-                        <span className="block text-base font-semibold">{item.name}</span>
-                        <span className="block text-sm text-muted-foreground">{item.classesPerWeek}x por semana</span>
+            <ul className={cardGrid}>
+              {[...plans]
+                .sort((a, b) => a.classesPerWeek - b.classesPerWeek)
+                .map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => setEditing({ section: 'plans', item })} className={cardButton}>
+                      <span className="flex items-center gap-3">
+                        <CardIcon icon={ListChecks} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-lg font-semibold">{item.name}</span>
+                          <span className="block text-sm text-muted-foreground">{item.classesPerWeek}x por semana</span>
+                        </span>
                       </span>
-                      <span className="col-start-2 row-start-1 text-right text-sm md:col-start-auto md:row-start-auto md:text-left md:text-base">
-                        <span className="text-muted-foreground">Bateria </span>
-                        {formatMoney(item.drumsPrice)}
+                      <span className="grid grid-cols-2 gap-3">
+                        <PriceBlock label="Bateria" value={item.drumsPrice} />
+                        <PriceBlock label="Demais" value={item.standardPrice} />
                       </span>
-                      <span className="col-start-2 row-start-2 text-right text-sm md:col-start-auto md:row-start-auto md:text-left md:text-base">
-                        <span className="text-muted-foreground">Demais </span>
-                        {formatMoney(item.standardPrice)}
-                      </span>
+                      <CardFooter>{plural(planEnrollments(item, enrollments), 'matrícula ativa', 'matrículas ativas')}</CardFooter>
                     </button>
                   </li>
                 ))}
-              </ul>
-            </div>
+            </ul>
           </TabsContent>
         </Tabs>
       )}
