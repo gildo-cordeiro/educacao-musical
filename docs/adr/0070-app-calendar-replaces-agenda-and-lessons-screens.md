@@ -1,6 +1,6 @@
 # 0070. The app's calendar replaces Aulas do dia, Horários and Agenda
 
-- Status: Accepted
+- Status: Accepted; its last point (the teacher's home list stays) is replaced by [ADR 0071](0071-app-home-shows-the-day-summary.md)
 - Date: 2026-12-31
 
 ## Context

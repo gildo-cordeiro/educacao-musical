@@ -56,6 +56,16 @@ void main() {
     expect(editing, 'Gildo');
   });
 
+  testWidgets("shows today's date under the greeting", (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: appTheme,
+      home: Scaffold(
+        body: HomeHeader(name: 'Gildo', isOwner: true, today: DateTime(2026, 12, 30), onEditName: (_) {}, onSignOut: () {}),
+      ),
+    ));
+    expect(find.text('Quarta-feira, 30 de dezembro.'), findsOneWidget);
+  });
+
   testWidgets('without a name, asks for one', (tester) async {
     var asked = false;
     await pumpHeader(tester, null, (_) => asked = true);
