@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
+import '../api/catalog_api.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
@@ -22,13 +22,7 @@ class _InstrumentFormScreenState extends State<InstrumentFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final row = {'name': _name.text.trim(), 'price_tier': _priceTier};
-      final id = widget.instrument?['id'];
-      if (id == null) {
-        await supabase.from('instruments').insert(row);
-      } else {
-        await supabase.from('instruments').update(row).eq('id', id);
-      }
+      await saveInstrument(widget.instrument?['id'], name: _name.text.trim(), priceTier: _priceTier);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -52,7 +46,7 @@ class _InstrumentFormScreenState extends State<InstrumentFormScreen> {
           if (widget.instrument != null)
             DeleteButton(
               what: 'o instrumento ${widget.instrument!['name']}',
-              delete: deleteRow('instruments', widget.instrument!['id']),
+              delete: () => deleteInstrument(widget.instrument!['id']),
               inUseMessage: 'Este instrumento está em uso em matrículas ou interessados e não pode ser excluído.',
             ),
         ],
