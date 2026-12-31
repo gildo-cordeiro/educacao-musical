@@ -29,7 +29,7 @@ export function StudentPage() {
   const { id } = useParams()
   const studentId = Number(id)
   const navigate = useNavigate()
-  const { api, profile, activeRole } = useAuth()
+  const { api, profile, activeRole, can } = useAuth()
   const gateway = useMemo(() => new StudentsGateway(api), [api])
   const [student, setStudent] = useState<Student | null>(null)
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
@@ -147,7 +147,7 @@ export function StudentPage() {
                   </a>
                 </Button>
               )}
-              {isOwner && <Button onClick={() => setEditing(true)}>Editar aluno</Button>}
+              {can('students_manage') && <Button onClick={() => setEditing(true)}>Editar aluno</Button>}
             </div>
           </div>
           <section className="flex flex-col gap-3 rounded-2xl border border-line shadow-card bg-surface p-5">
@@ -160,7 +160,7 @@ export function StudentPage() {
               <h2 className="m-0 font-display text-xl font-medium">Responsável</h2>
               <Field label="Nome" value={student.guardian.name} />
               <Field label="Telefone do responsável" value={student.guardian.phone ? formatPhone(student.guardian.phone) : null} />
-              {isOwner && <Field label="CPF" value={student.guardian.cpf ? formatCpf(student.guardian.cpf) : null} />}
+              {can('guardian_cpf_view') && <Field label="CPF" value={student.guardian.cpf ? formatCpf(student.guardian.cpf) : null} />}
             </section>
           )}
           <section className="flex flex-col gap-2 rounded-2xl border border-line shadow-card bg-surface p-5">
@@ -199,7 +199,7 @@ export function StudentPage() {
             ))}
           </section>
           <StudentHistory studentId={studentId} isOwner={isOwner} />
-          {isOwner && (
+          {can('students_delete') && (
             <Button variant="ghost" className="self-start px-0 text-danger hover:bg-transparent" onClick={() => setDeleting(true)}>
               Excluir aluno
             </Button>
@@ -214,7 +214,7 @@ export function StudentPage() {
           onClose={() => setEditingEnrollment(null)}
         />
       )}
-      {editing && student && <StudentFormModal student={student} onSubmit={save} onClose={() => setEditing(false)} />}
+      {editing && student && <StudentFormModal student={student} withCpf={can('guardian_cpf_view')} onSubmit={save} onClose={() => setEditing(false)} />}
       {deleting && student && (
         <Modal title="Excluir aluno" subtitle={student.name} onClose={() => setDeleting(false)}>
           <p className="m-0">Isso apaga o cadastro do aluno. Se ele tiver matrículas ou histórico, a exclusão é recusada.</p>

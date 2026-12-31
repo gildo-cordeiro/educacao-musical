@@ -9,31 +9,19 @@ import java.time.LocalTime
 @Repository
 class StudentRepository {
 
-    fun listForOwner(sql: UserSql, schoolId: Long): List<Student> =
-        sql.sql("$OWNER_SELECT where s.school_id = :school order by s.name")
+    fun list(sql: UserSql, schoolId: Long, everyone: Boolean, withCpf: Boolean): List<Student> =
+        sql.sql("${select(withCpf)} where s.school_id = :school and (:everyone or is_my_student(s.id)) order by s.name")
             .param("school", schoolId)
-            .query { rs, _ -> rs.toStudent(withCpf = true) }
+            .param("everyone", everyone)
+            .query { rs, _ -> rs.toStudent(withCpf) }
             .list()
 
-    fun listForTeacher(sql: UserSql, schoolId: Long): List<Student> =
-        sql.sql("$TEACHER_SELECT where s.school_id = :school order by s.name")
-            .param("school", schoolId)
-            .query { rs, _ -> rs.toStudent(withCpf = false) }
-            .list()
-
-    fun findForOwner(sql: UserSql, schoolId: Long, id: Long): Student? =
-        sql.sql("$OWNER_SELECT where s.id = :id and s.school_id = :school")
+    fun find(sql: UserSql, schoolId: Long, id: Long, everyone: Boolean, withCpf: Boolean): Student? =
+        sql.sql("${select(withCpf)} where s.id = :id and s.school_id = :school and (:everyone or is_my_student(s.id))")
             .param("id", id)
             .param("school", schoolId)
-            .query { rs, _ -> rs.toStudent(withCpf = true) }
-            .optional()
-            .orElse(null)
-
-    fun findForTeacher(sql: UserSql, schoolId: Long, id: Long): Student? =
-        sql.sql("$TEACHER_SELECT where s.id = :id and s.school_id = :school")
-            .param("id", id)
-            .param("school", schoolId)
-            .query { rs, _ -> rs.toStudent(withCpf = false) }
+            .param("everyone", everyone)
+            .query { rs, _ -> rs.toStudent(withCpf) }
             .optional()
             .orElse(null)
 
@@ -84,19 +72,20 @@ class StudentRepository {
             .query(Boolean::class.java)
             .single()
 
-    fun insertGuardian(sql: UserSql, guardian: SaveGuardian): Long =
+    fun insertGuardian(sql: UserSql, guardian: SaveGuardian, withCpf: Boolean): Long =
         sql.sql("insert into guardians (name, phone, cpf) values (:name, :phone, :cpf) returning id")
             .param("name", guardian.name)
             .param("phone", guardian.phone)
-            .param("cpf", guardian.cpf)
+            .param("cpf", if (withCpf) guardian.cpf else null)
             .query(Long::class.java)
             .single()
 
-    fun updateGuardian(sql: UserSql, schoolId: Long, id: Long, guardian: SaveGuardian) {
-        sql.sql("update guardians set name = :name, phone = :phone, cpf = :cpf where id = :id and school_id = :school")
+    fun updateGuardian(sql: UserSql, schoolId: Long, id: Long, guardian: SaveGuardian, withCpf: Boolean) {
+        sql.sql("update guardians set name = :name, phone = :phone, cpf = case when :withCpf then :cpf else cpf end where id = :id and school_id = :school")
             .param("name", guardian.name)
             .param("phone", guardian.phone)
             .param("cpf", guardian.cpf)
+            .param("withCpf", withCpf)
             .param("id", id)
             .param("school", schoolId)
             .update()
@@ -159,6 +148,9 @@ class StudentRepository {
             },
         )
     }
+
+    private fun select(withCpf: Boolean): String =
+        if (withCpf) OWNER_SELECT else TEACHER_SELECT
 
     private companion object {
         const val OWNER_SELECT = """

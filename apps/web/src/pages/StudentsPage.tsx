@@ -15,14 +15,14 @@ import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 
 export function StudentsPage() {
-  const { api, profile, activeRole } = useAuth()
+  const { api, profile, can } = useAuth()
   const gateway = useMemo(() => new StudentsGateway(api), [api])
   const [students, setStudents] = useState<Student[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [showInactive, setShowInactive] = useState(false)
   const [creating, setCreating] = useState(false)
-  const isOwner = activeRole === 'owner'
+  const canCreate = can('students_manage')
 
   const load = useCallback(async () => {
     setError(null)
@@ -54,7 +54,7 @@ export function StudentsPage() {
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Alunos</h1>
-        {isOwner && (
+        {canCreate && (
           <Button
             className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
             onClick={() => setCreating(true)}
@@ -90,8 +90,8 @@ export function StudentsPage() {
           <EmptyState
             icon={Users}
             title="Nenhum aluno cadastrado"
-            hint={isOwner ? 'Cadastre o primeiro aluno para matriculá-lo.' : 'Os alunos das suas matrículas aparecem aqui.'}
-            action={isOwner ? { label: 'Novo aluno', onClick: () => setCreating(true) } : undefined}
+            hint={canCreate ? 'Cadastre o primeiro aluno para matriculá-lo.' : 'Os alunos das suas matrículas aparecem aqui.'}
+            action={canCreate ? { label: 'Novo aluno', onClick: () => setCreating(true) } : undefined}
           />
         )}
           {students.length > 0 && visible.length === 0 && (
@@ -145,7 +145,7 @@ export function StudentsPage() {
           )}
         </>
       )}
-      {creating && isOwner && <StudentFormModal student={null} onSubmit={create} onClose={() => setCreating(false)} />}
+      {creating && canCreate && <StudentFormModal student={null} withCpf={can('guardian_cpf_view')} onSubmit={create} onClose={() => setCreating(false)} />}
     </main>
   )
 }

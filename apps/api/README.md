@@ -62,7 +62,7 @@ Every other path needs a token. A missing, expired, badly signed or foreign toke
 login has no active role or no school, or doesn't hold the role sent (or it ended), and **400** when there is no header
 and the login has more than one role. The school always comes from the login, never from the request.
 
-A teacher also needs the switch the administrator can turn off for the action (`students_view_own`, `enrollments_view_own`, `trial_result`, `attendance_record`, `makeup_schedule`, `lessons_move_own`, `own_payouts`, ADR 0060): student and enrollment lists, leads and their result, attendance records, make-ups, moving a lesson and `GET /payouts/mine`. Without it the API answers **403** "O administrador não liberou isso para o seu perfil." `UserSql.permissions` is the one place outside a repository that reads the overrides, like `caller`.
+A teacher also needs the switch the administrator can turn off for the action (`students_view_own`, `enrollments_view_own`, `trial_result`, `attendance_record`, `makeup_schedule`, `lessons_move_own`, `own_payouts`, ADR 0060; and, off by default, `students_view_others`, `students_manage`, `guardian_cpf_view`, `students_delete`, ADR 0061): student and enrollment lists, leads and their result, attendance records, make-ups, moving a lesson and `GET /payouts/mine`. Without it the API answers **403** "O administrador não liberou isso para o seu perfil." `UserSql.permissions` is the one place outside a repository that reads the overrides, like `caller`.
 
 ## Code
 

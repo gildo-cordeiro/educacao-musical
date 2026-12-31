@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.permissions
 
 import br.com.escolamusica.api.ApiTestBase
+import br.com.escolamusica.api.ScheduleTestData
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -16,6 +17,14 @@ class PermissionEnforcementTest : ApiTestBase() {
     @AfterEach
     fun clean() {
         jdbc.sql("delete from teacher_permissions").update()
+    }
+
+    private fun turnOn(key: String) {
+        mockMvc.put("/permissions/teachers/$key") {
+            header("Authorization", "Bearer ${token(sub = OWNER)}")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"enabled":true}"""
+        }.andExpect { status { isOk() } }
     }
 
     private fun turnOff(key: String) {
@@ -76,6 +85,23 @@ class PermissionEnforcementTest : ApiTestBase() {
         refused(get(TEACHER, "/leads"))
         refused(put(TEACHER, "/leads/1/status", """{"status":"attended"}"""))
         get(OWNER, "/leads").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a teacher manages students and sees the whole school only after the administrator allows it`() {
+        val other = ScheduleTestData.student(jdbc, "Aluno De Outra Professora")
+        get(TEACHER, "/students/$other").andExpect { status { isNotFound() } }
+        refused(post(TEACHER, "/students", """{"name":"Aluno Novo"}"""))
+        turnOn("students_manage")
+        post(TEACHER, "/students", """{"name":"Aluno Da Professora","guardian":{"name":"Mãe","cpf":"12345678909"}}""").andExpect { status { isCreated() } }
+        get(TEACHER, "/students/$other").andExpect { status { isOk() } }
+        val hidden = get(TEACHER, "/students").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check("12345678909" !in hidden) { "the teacher read the CPF without the switch" }
+        turnOn("guardian_cpf_view")
+        get(TEACHER, "/students").andExpect {
+            jsonPath("$.students[?(@.name == 'Aluno Da Professora')].guardian.cpf") { value("12345678909") }
+        }
+        refused(mockMvc.delete("/students/$other") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
     }
 
     @Test

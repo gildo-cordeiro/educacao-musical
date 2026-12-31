@@ -11,8 +11,8 @@ afterEach(cleanup)
 
 const emptyApi = { get: async (path: string) => (path === '/students' ? { students: [] } : { enrollments: [] }) }
 
-function show(page: React.ReactElement, role: 'owner' | 'teacher', url = '/') {
-  auth.value = { api: emptyApi, profile: { name: 'Rodrigo', roles: [role] }, activeRole: role }
+function show(page: React.ReactElement, role: 'owner' | 'teacher', url = '/', granted: string[] = []) {
+  auth.value = { api: emptyApi, profile: { name: 'Rodrigo', roles: [role] }, activeRole: role, can: (permission: string) => role === 'owner' || granted.includes(permission) }
   render(<MemoryRouter initialEntries={[url]}>{page}</MemoryRouter>)
 }
 
@@ -34,6 +34,12 @@ describe('registering as a teacher', () => {
     show(<StudentsPage />, 'teacher')
     await screen.findByText('Nenhum aluno cadastrado')
     expect(screen.queryByText('Novo aluno')).toBeNull()
+  })
+
+  it('offers a new student to a teacher who was allowed to manage students', async () => {
+    show(<StudentsPage />, 'teacher', '/', ['students_manage'])
+    await screen.findByText('Nenhum aluno cadastrado')
+    expect(screen.getAllByText('Novo aluno').length).toBeGreaterThan(0)
   })
 
   it('still offers both to the administrator', async () => {
