@@ -33,7 +33,7 @@ class PermissionControllerTest : ApiTestBase() {
     fun `the owner sees every permission with its default`() {
         list(OWNER).andExpect {
             status { isOk() }
-            jsonPath("$.permissions.length()") { value(26) }
+            jsonPath("$.permissions.length()") { value(25) }
             jsonPath("$.permissions[?(@.key == 'own_payouts')].enabled") { value(true) }
             jsonPath("$.permissions[?(@.key == 'payouts_per_student')].enabled") { value(false) }
             jsonPath("$.permissions[?(@.key == 'students_manage')].available") { value(true) }
@@ -94,6 +94,6 @@ class PermissionControllerTest : ApiTestBase() {
             jsonPath("$.permissions[?(@ == 'own_payouts')]") { isEmpty() }
             jsonPath("$.permissions[?(@ == 'payouts_per_student')]") { isNotEmpty() }
         }
-        profile(OWNER).andExpect { jsonPath("$.permissions.length()") { value(26) } }
+        profile(OWNER).andExpect { jsonPath("$.permissions.length()") { value(25) } }
     }
 }

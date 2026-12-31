@@ -1,6 +1,6 @@
 # 0067. Teachers editing the catalog and the school data
 
-- Status: Accepted
+- Status: Accepted, in part superseded by [ADR 0069](0069-catalog-owner-only.md) (the catalog goes back to the administrator)
 - Date: 2026-12-31
 
 ## Context

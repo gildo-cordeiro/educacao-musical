@@ -51,10 +51,6 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
     label: 'Gerenciar professores',
     hint: 'Cadastra, edita e exclui professores e os instrumentos deles. Não mostra repasse nem chave Pix e não dá acesso ao app.',
   },
-  catalog_manage: {
-    label: 'Gerenciar instrumentos, salas e planos',
-    hint: 'Cria, edita e exclui. Inclui os preços dos planos, que o professor passa a ver e a mudar.',
-  },
   school_edit: {
     label: 'Editar dados da escola',
     hint: 'Nome, cidade, telefone e logo. CNPJ, chave Pix e repasse padrão continuam só com o administrador.',
