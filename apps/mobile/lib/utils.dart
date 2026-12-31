@@ -53,6 +53,9 @@ bool isNetworkError(Object error) =>
 String friendlyError(Object error) {
   if (isNetworkError(error)) return noConnectionMessage;
   if (error is ApiException) return _apiMessage(error);
+  if (error is AuthException && error.code == 'same_password') {
+    return 'A senha nova precisa ser diferente da que você usa hoje.';
+  }
   if (error is AuthWeakPasswordException) return 'Senha fraca: use pelo menos 6 caracteres.';
   if (error is PostgrestException) {
     if (error.code == 'P0001') return error.message;

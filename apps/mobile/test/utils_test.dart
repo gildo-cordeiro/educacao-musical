@@ -17,6 +17,11 @@ void main() {
     expect(friendlyError(error), 'Esse cadastro já existe.');
   });
 
+  test('friendlyError explains a new password equal to the current one', () {
+    const error = AuthApiException('New password should be different from the old password.', statusCode: '422', code: 'same_password');
+    expect(friendlyError(error), 'A senha nova precisa ser diferente da que você usa hoje.');
+  });
+
   test('friendlyError explains a row-level security refusal', () {
     const error = PostgrestException(message: 'new row violates row-level security policy', code: '42501');
     expect(friendlyError(error), 'Você não tem permissão para fazer isso.');
