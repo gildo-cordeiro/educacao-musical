@@ -1,4 +1,4 @@
-# 0069. The app's calendar replaces Aulas do dia, Horários and Agenda
+# 0070. The app's calendar replaces Aulas do dia, Horários and Agenda
 
 - Status: Accepted
 - Date: 2026-12-31
