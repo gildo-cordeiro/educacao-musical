@@ -114,8 +114,7 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
             validator: _validatePrice,
           ),
           const SizedBox(height: 16),
-          const Text('Mudar o preço vale só para matrículas novas. '
-              'As matrículas e mensalidades que já existem continuam com o valor antigo.'),
+          const Text('Ao salvar um preço novo, você escolhe quais alunos reajustar e a partir de qual mês.'),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _saving ? null : _save,

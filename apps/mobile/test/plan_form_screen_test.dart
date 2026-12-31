@@ -16,6 +16,12 @@ void main() {
     expect(find.widgetWithText(TextFormField, '60,50'), findsOneWidget);
   });
 
+  testWidgets('tells that a new price lets the user choose which students to readjust', (tester) async {
+    await pumpForm(tester);
+    expect(find.text('Ao salvar um preço novo, você escolhe quais alunos reajustar e a partir de qual mês.'),
+        findsOneWidget);
+  });
+
   testWidgets('requires name and prices above zero', (tester) async {
     await pumpForm(tester);
     await tester.enterText(find.widgetWithText(TextFormField, 'Mensalidade para bateria *'), '0');

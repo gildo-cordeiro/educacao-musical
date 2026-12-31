@@ -229,7 +229,7 @@ export function PlanFormModal({ plan, onSubmit, onDelete, onClose }: PlanFormMod
         </Label>
       </div>
       <p className="m-0 text-sm text-muted-foreground">
-        Mudar o preço vale só para matrículas novas. As matrículas e mensalidades que já existem continuam com o valor antigo.
+        Ao salvar um preço novo, você escolhe quais alunos reajustar e a partir de qual mês.
       </p>
     </FormShell>
   )
