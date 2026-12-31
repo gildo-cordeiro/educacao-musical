@@ -129,7 +129,10 @@ class PermissionEnforcementTest : ApiTestBase() {
         turnOn("enrollment_fee_view")
         get(TEACHER, "/enrollments").andExpect { jsonPath("$.enrollments[?(@.id == $id)].monthlyFee") { value(100.0) } }
         val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Outro"))
-        refused(post(TEACHER, "/enrollments", body.replace("\"teacherId\":$teacher", "\"teacherId\":$other")))
+        post(TEACHER, "/enrollments", body.replace("\"teacherId\":$teacher", "\"teacherId\":$other")).andExpect {
+            status { isForbidden() }
+            jsonPath("$.message") { value("Você só pode matricular alunos nos seus próprios horários.") }
+        }
         refused(mockMvc.delete("/enrollments/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
     }
 
