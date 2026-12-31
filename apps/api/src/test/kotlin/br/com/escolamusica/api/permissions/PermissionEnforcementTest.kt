@@ -209,6 +209,7 @@ class PermissionEnforcementTest : ApiTestBase() {
         put(TEACHER, "/slots/$id", body(other, "08:30")).andExpect { status { isOk() } }
         val start = jdbc.sql("select start_time::text from slots where id = :i").param("i", id).query(String::class.java).single()
         check(start.startsWith("08:30")) { "the slot was not edited: $start" }
+        turnOn("agenda_view_others")
         put(TEACHER, "/slots/$theirs", body(mine, "10:00")).andExpect { status { isNotFound() } }
         mockMvc.delete("/slots/$theirs") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNotFound() } }
         mockMvc.delete("/slots/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }

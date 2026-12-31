@@ -10,18 +10,12 @@ import java.time.LocalTime
 @Repository
 class LessonRepository {
 
-    fun deleteUntouchedOfSlot(sql: SqlSession, schoolId: Long, slotId: Long, from: LocalDate?) {
-        sql.sql(
-            """
-            delete from lessons l
-             where l.slot_id = :slot and l.school_id = :school and (cast(:from as date) is null or l.date >= cast(:from as date))
-               and $UNTOUCHED
-            """,
-        )
+    fun deleteUntouchedOfSlot(sql: SqlSession, slotId: Long, from: LocalDate?) {
+        sql.sql("select clear_untouched_lessons_of_slot(:slot, cast(:from as date))")
             .param("slot", slotId)
-            .param("school", schoolId)
             .param("from", from)
-            .update()
+            .query()
+            .singleRow()
     }
 
     fun insertMissing(sql: SqlSession, schoolId: Long, date: LocalDate): Int =

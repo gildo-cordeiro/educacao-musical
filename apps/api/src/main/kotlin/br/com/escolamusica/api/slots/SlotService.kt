@@ -1,7 +1,6 @@
 package br.com.escolamusica.api.slots
 
 import br.com.escolamusica.api.lessons.LessonRepository
-import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
 import br.com.escolamusica.api.shared.security.Permission
@@ -20,7 +19,6 @@ import java.time.LocalDate
 @Service
 class SlotService(
     private val db: UserDatabase,
-    private val service: ServiceDatabase,
     private val repository: SlotRepository,
     private val lessons: LessonRepository,
     private val clock: Clock,
@@ -56,7 +54,7 @@ class SlotService(
         val durationMin = toSave.durationMin ?: current.durationMin
         translatingConflicts { repository.update(sql, caller.schoolId, id, toSave, durationMin) }
         if (moved(current, toSave, durationMin)) {
-            service.run { lessons.deleteUntouchedOfSlot(it, caller.schoolId, id, LocalDate.now(clock)) }
+            lessons.deleteUntouchedOfSlot(sql, id, LocalDate.now(clock))
         }
         id
     }
@@ -69,7 +67,7 @@ class SlotService(
             if (repository.takenSpots(sql, id, SlotRepository.NO_ENROLLMENT) > 0) {
                 throw BusinessRuleException("Este horário tem alunos matriculados: tire-os nas matrículas antes.")
             }
-            service.run { lessons.deleteUntouchedOfSlot(it, caller.schoolId, id, null) }
+            lessons.deleteUntouchedOfSlot(sql, id, null)
             repository.delete(sql, caller.schoolId, id)
         }
     }

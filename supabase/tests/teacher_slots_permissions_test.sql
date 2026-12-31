@@ -16,6 +16,9 @@ select s.id, 1, t.id, 1, 200, current_date, 10 from students s, teachers t where
 insert into enrollment_slots (enrollment_id, slot_id)
 select e.id, sl.id from enrollments e, slots sl where sl.teacher_id = e.teacher_id;
 
+insert into lessons (slot_id, date, teacher_id, room_id, start_time)
+select sl.id, current_date + 7, sl.teacher_id, sl.room_id, sl.start_time from slots sl;
+
 create temp table ids as
 select (select id from teachers where name = 'Ana') as ana, (select id from teachers where name = 'Rui') as rui,
        (select id from slots where teacher_id = (select id from teachers where name = 'Ana')) as ana_slot,
@@ -38,7 +41,7 @@ begin
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
-insert into teacher_permissions (permission, enabled) values ('slots_manage', true);
+insert into teacher_permissions (permission, enabled) values ('slots_manage', true), ('agenda_view_others', true);
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 
 do $$
@@ -67,9 +70,14 @@ begin
     raise exception 'expected a teacher not to hand a slot to another teacher';
   exception when insufficient_privilege then null;
   end;
+  assert (select count(*) from slots where id = (select rui_slot from ids)) = 1, 'the teacher sees the slot of another teacher with the agenda switch';
   update slots set start_time = '12:00' where id = (select rui_slot from ids);
   assert (select count(*) from slots where start_time = '12:00') = 0, 'a teacher edits no slot of another teacher';
   delete from slots where id = (select rui_slot from ids);
+  assert (select count(*) from slots where id = (select rui_slot from ids)) = 1, 'a teacher deletes no slot of another teacher';
+  assert slot_taken_spots((select rui_slot from ids), 0) = 0, 'a teacher counts nothing in the slot of another teacher';
+  assert clear_untouched_lessons_of_slot((select rui_slot from ids), null) = 0, 'a teacher clears no lesson of the slot of another teacher';
+  assert clear_untouched_lessons_of_slot((select ana_slot from ids), null) = 1, 'a teacher clears the untouched lessons of their own slot';
 end $$;
 
 \echo 'teacher_slots_permissions_test: OK'

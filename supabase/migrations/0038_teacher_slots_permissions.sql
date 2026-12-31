@@ -27,6 +27,7 @@ create or replace function protect_slot_delete() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if my_teacher_id() is not null
+     and (select true from slots s where s.id = old.id for update)
      and exists (select 1 from enrollment_slots es join enrollments e on e.id = es.enrollment_id
                   where es.slot_id = old.id and e.status = 'active') then
     raise exception 'Este horário tem alunos matriculados: tire-os nas matrículas antes.';
@@ -50,3 +51,18 @@ $$;
 
 revoke execute on function slot_taken_spots(bigint, bigint) from public, anon;
 grant execute on function slot_taken_spots(bigint, bigint) to authenticated;
+
+create or replace function clear_untouched_lessons_of_slot(p_slot bigint, p_from date) returns integer
+language sql security definer set search_path = public as $$
+  with gone as (
+    delete from lessons l using slots s
+     where s.id = p_slot and l.slot_id = s.id and s.school_id = current_school_id()
+       and (is_owner() or (s.teacher_id = my_teacher_id() and teacher_allowed('slots_manage', false)))
+       and (p_from is null or l.date >= p_from) and lesson_untouched(l)
+    returning 1
+  )
+  select count(*)::integer from gone;
+$$;
+
+revoke execute on function clear_untouched_lessons_of_slot(bigint, date) from public, anon;
+grant execute on function clear_untouched_lessons_of_slot(bigint, date) to authenticated;
