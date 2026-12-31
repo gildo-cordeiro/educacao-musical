@@ -3,6 +3,7 @@ package br.com.escolamusica.api.home
 import br.com.escolamusica.api.leads.LeadService
 import br.com.escolamusica.api.lessons.LessonService
 import br.com.escolamusica.api.shared.database.UserDatabase
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -35,13 +36,15 @@ class HomeService(
             .filter { it.lesson.status != "cancelled" }
             .map { TodayLesson(it.lesson.id, it.lesson.startTime.toString(), it.lesson.roomName, it.lesson.teacherName, it.lesson.status, it.attendance.size) }
 
-    private fun todayTrials(token: UserToken, today: LocalDate): List<TodayTrial> =
-        leads.list(token)
+    private fun todayTrials(token: UserToken, today: LocalDate): List<TodayTrial> {
+        if (!db.asUser(token) { it.permissions.has(Permission.TRIAL_RESULT) }) return emptyList()
+        return leads.list(token)
             .filter { it.status == "scheduled" }
             .mapNotNull { lead -> lead.trialClassAt?.let { lead to it.atZoneSameInstant(clock.zone) } }
             .filter { it.second.toLocalDate() == today }
             .sortedBy { it.second }
             .map { (lead, at) -> TodayTrial(lead.id, lead.name, at.format(TIME), lead.instrumentName, lead.teacherName) }
+    }
 
     private class Finance(val money: MoneySummary, val attention: List<AttentionItem>)
 

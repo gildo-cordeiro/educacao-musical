@@ -1,0 +1,47 @@
+export interface PermissionInfo {
+  label: string
+  hint?: string
+  isNew?: boolean
+}
+
+export const PERMISSION_GROUPS: Record<string, string> = {
+  students: 'Alunos',
+  enrollments: 'Matrículas',
+  leads: 'Interessados',
+  lessons: 'Agenda e aulas',
+  finance: 'Financeiro',
+  school: 'Escola',
+}
+
+export const PERMISSIONS: Record<string, PermissionInfo> = {
+  students_view_own: { label: 'Ver os próprios alunos', hint: 'Quem tem matrícula com ele.' },
+  students_view_others: { label: 'Ver alunos de outros professores' },
+  students_manage: { label: 'Cadastrar e editar alunos', hint: 'Inclui os dados do responsável.' },
+  guardian_cpf_view: { label: 'Ver o CPF do responsável' },
+  students_delete: { label: 'Excluir aluno' },
+  enrollments_view_own: { label: 'Ver as próprias matrículas', hint: 'Plano, horários e situação.' },
+  enrollment_fee_view: { label: 'Ver o valor da mensalidade', hint: 'Na matrícula e na ficha do aluno.' },
+  enrollments_manage: { label: 'Criar e editar matrículas' },
+  enrollments_end_delete: { label: 'Encerrar e excluir matrículas' },
+  trial_result: { label: 'Registrar o resultado da aula experimental', hint: 'Só dos interessados dele.' },
+  leads_manage: { label: 'Cadastrar interessados e converter em aluno' },
+  attendance_record: { label: 'Registrar aula e presença', hint: 'Só nas aulas dele.' },
+  makeup_schedule: { label: 'Agendar reposição', hint: 'Só nas aulas dele.' },
+  lessons_move_own: { label: 'Mover as próprias aulas' },
+  lessons_move_others: { label: 'Mover aulas de outros professores' },
+  lessons_cancel: { label: 'Cancelar aula' },
+  lessons_delete: { label: 'Apagar aulas' },
+  slots_manage: { label: 'Criar e editar horários fixos', hint: 'Clicar no calendário para abrir ou mudar um horário.' },
+  agenda_view_others: { label: 'Ver a agenda de outros professores' },
+  own_payouts: { label: 'Ver o próprio histórico de repasses', hint: 'Recebidos e a receber, só os dele.', isNew: true },
+  payouts_per_student: {
+    label: 'Ver o repasse por aluno',
+    hint: 'Mostra o valor de cada aluno. Com o percentual dele, dá para descobrir a mensalidade.',
+    isNew: true,
+  },
+  payouts_view_others: { label: 'Ver repasses de outros professores' },
+  invoices_view: { label: 'Ver as mensalidades dos alunos' },
+  teachers_manage: { label: 'Gerenciar professores' },
+  catalog_manage: { label: 'Gerenciar instrumentos, salas e planos' },
+  school_edit: { label: 'Editar dados da escola' },
+}

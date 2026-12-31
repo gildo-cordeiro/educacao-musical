@@ -1,0 +1,103 @@
+package br.com.escolamusica.api.permissions
+
+import br.com.escolamusica.api.ApiTestBase
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import java.util.UUID
+
+class PermissionEnforcementTest : ApiTestBase() {
+
+    @AfterEach
+    fun clean() {
+        jdbc.sql("delete from teacher_permissions").update()
+    }
+
+    private fun turnOff(key: String) {
+        mockMvc.put("/permissions/teachers/$key") {
+            header("Authorization", "Bearer ${token(sub = OWNER)}")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"enabled":false}"""
+        }.andExpect { status { isOk() } }
+    }
+
+    private fun get(user: UUID, path: String): ResultActionsDsl = mockMvc.get(path) {
+        header("Authorization", "Bearer ${token(sub = user)}")
+    }
+
+    private fun post(user: UUID, path: String, body: String): ResultActionsDsl = mockMvc.post(path) {
+        header("Authorization", "Bearer ${token(sub = user)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun put(user: UUID, path: String, body: String): ResultActionsDsl = mockMvc.put(path) {
+        header("Authorization", "Bearer ${token(sub = user)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun refused(result: ResultActionsDsl) = result.andExpect {
+        status { isForbidden() }
+        jsonPath("$.message") { value("O administrador não liberou isso para o seu perfil.") }
+    }
+
+    @Test
+    fun `the teacher reads students, enrollments and trial classes while those permissions are on`() {
+        get(TEACHER, "/students").andExpect { status { isOk() } }
+        get(TEACHER, "/enrollments").andExpect { status { isOk() } }
+        get(TEACHER, "/leads").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `turning students off closes the teacher's student list, and not the owner's`() {
+        turnOff("students_view_own")
+        refused(get(TEACHER, "/students"))
+        refused(get(TEACHER, "/students/1"))
+        refused(get(TEACHER, "/students/1/lessons"))
+        get(OWNER, "/students").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `turning enrollments off closes the teacher's enrollments, and not the owner's`() {
+        turnOff("enrollments_view_own")
+        refused(get(TEACHER, "/enrollments"))
+        get(OWNER, "/enrollments").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `turning the trial class result off closes the teacher's leads`() {
+        turnOff("trial_result")
+        refused(get(TEACHER, "/leads"))
+        refused(put(TEACHER, "/leads/1/status", """{"status":"attended"}"""))
+        get(OWNER, "/leads").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `the teacher's home still opens without the trial class permission`() {
+        turnOff("trial_result")
+        get(TEACHER, "/home").andExpect {
+            status { isOk() }
+            jsonPath("$.trials") { isEmpty() }
+        }
+    }
+
+    @Test
+    fun `turning the lesson permissions off refuses the teacher before any lesson is looked up`() {
+        turnOff("attendance_record")
+        turnOff("makeup_schedule")
+        turnOff("lessons_move_own")
+        refused(put(TEACHER, "/lessons/1/record", """{"report":null,"marks":[]}"""))
+        refused(post(TEACHER, "/lessons/1/makeup", """{"studentId":1,"date":"2030-01-07","startTime":"10:00","roomId":1}"""))
+        refused(
+            mockMvc.delete("/lessons/1/makeup/1") { header("Authorization", "Bearer ${token(sub = TEACHER)}") },
+        )
+        refused(post(TEACHER, "/lessons/1/move", """{"date":"2030-01-07","startTime":"10:00","roomId":1}"""))
+        refused(mockMvc.delete("/lessons/1/move") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
+    }
+}

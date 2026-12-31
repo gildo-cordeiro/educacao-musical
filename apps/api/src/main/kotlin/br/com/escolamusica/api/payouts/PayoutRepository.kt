@@ -76,4 +76,32 @@ class PayoutRepository {
             .param("school", schoolId)
             .update()
     }
+
+    fun mineGrouped(sql: UserSql, month: LocalDate): List<PayoutGroup> =
+        sql.sql("select status, paid_on, payouts, total from my_payout_groups(:month)")
+            .param("month", month)
+            .query { rs, _ ->
+                PayoutGroup(
+                    paid = rs.getString("status") == "paid",
+                    paidOn = rs.getObject("paid_on", LocalDate::class.java),
+                    payouts = rs.getLong("payouts"),
+                    total = rs.getBigDecimal("total"),
+                )
+            }
+            .list()
+
+    fun mineDetailed(sql: UserSql, month: LocalDate): List<PayoutDetail> =
+        sql.sql("select id, amount, status, paid_on, student_name, instrument_name from my_payout_details(:month)")
+            .param("month", month)
+            .query { rs, _ ->
+                PayoutDetail(
+                    id = rs.getLong("id"),
+                    amount = rs.getBigDecimal("amount"),
+                    paid = rs.getString("status") == "paid",
+                    paidOn = rs.getObject("paid_on", LocalDate::class.java),
+                    studentName = rs.getString("student_name"),
+                    instrumentName = rs.getString("instrument_name"),
+                )
+            }
+            .list()
 }

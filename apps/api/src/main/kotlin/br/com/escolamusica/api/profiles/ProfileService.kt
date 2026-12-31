@@ -15,7 +15,9 @@ class ProfileService(
 ) {
     fun ofCaller(token: UserToken): Profile = db.asUser(token) { sql ->
         val row = repository.findCaller(sql) ?: throw NotFoundException("Seu login não tem um perfil no app.")
-        Profile(row.id, row.name, row.roles, Caller.activeRole(row.roles, token.requestedRole), row.school)
+        val activeRole = Caller.activeRole(row.roles, token.requestedRole)
+        val permissions = if (activeRole != null && row.school != null) sql.permissions.granted() else emptyList()
+        Profile(row.id, row.name, row.roles, activeRole, row.school, permissions)
     }
 
     fun rename(token: UserToken, name: String): Profile {

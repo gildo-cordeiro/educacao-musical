@@ -13,6 +13,7 @@ export interface Profile {
   role: string | null
   schoolId: string | null
   schoolName: string | null
+  permissions: string[]
 }
 
 interface AuthState {
@@ -21,6 +22,7 @@ interface AuthState {
   profile: Profile | null
   profileError: string | null
   activeRole: string | null
+  can: (permission: string) => boolean
   setActiveRole: (role: string) => void
   api: ApiClient
   renameSelf: (name: string) => Promise<string | null>
@@ -115,16 +117,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     api
       .get<Profile>('/profile')
-      .then((loaded) => {
+      .then(async (first) => {
+        const role = pickActiveRole(first.roles, readStoredRole())
+        if (!role) return { loaded: first, role }
+        api.role = role
+        return { loaded: first.role === role ? first : await api.get<Profile>('/profile'), role }
+      })
+      .then(({ loaded, role }) => {
         if (!active) return
-        const role = pickActiveRole(loaded.roles, readStoredRole())
         if (!role) {
           setProfileError('Seu login não tem um perfil ativo numa escola.')
           setProfile(null)
           storeProfile(PROFILE_CACHE_KEY, userId, null)
           return
         }
-        api.role = role
         setActiveRoleState(role)
         setProfileError(null)
         storeProfile(PROFILE_CACHE_KEY, userId, loaded)
@@ -147,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       profileError,
       activeRole,
+      can: (permission) => activeRole === 'owner' || (profile?.permissions ?? []).includes(permission),
       setActiveRole: (role) => {
         if (!profile?.roles.includes(role)) return
         api.clearCache()
@@ -154,6 +161,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         storeRole(role)
         setActiveRoleState(role)
         if (session) setRoleChosenBy(session.user.id)
+        setProfile({ ...profile, permissions: [] })
+        void api.get<Profile>('/profile').then((loaded) => {
+          if (api.role !== role) return
+          if (session) storeProfile(PROFILE_CACHE_KEY, session.user.id, loaded)
+          setProfile(loaded)
+        }).catch((failure) => {
+          if (api.role === role) setProfileError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o seu perfil.')
+        })
       },
       needsRoleChoice: !!profile && !!session && profile.roles.length > 1 && roleChosenBy !== session.user.id,
       api,

@@ -2,6 +2,7 @@ package br.com.escolamusica.api.payouts
 
 import br.com.escolamusica.api.payouts.dto.MarkPaidRequest
 import br.com.escolamusica.api.payouts.dto.MarkedPaidResponse
+import br.com.escolamusica.api.payouts.dto.MyPayoutsResponse
 import br.com.escolamusica.api.payouts.dto.PayoutMonthResponse
 import br.com.escolamusica.api.payouts.dto.toResponse
 import br.com.escolamusica.api.shared.security.UserToken
@@ -26,6 +27,12 @@ class PayoutController(private val payouts: PayoutService) {
         token: UserToken,
         @RequestParam @DateTimeFormat(pattern = "yyyy-MM") month: YearMonth,
     ) = PayoutMonthResponse(payouts.ofMonth(token, month).map { it.toResponse() })
+
+    @GetMapping("/payouts/mine")
+    fun mine(
+        token: UserToken,
+        @RequestParam @DateTimeFormat(pattern = "yyyy-MM") month: YearMonth,
+    ): MyPayoutsResponse = payouts.mine(token, month).toResponse()
 
     @PostMapping("/payouts/paid")
     fun markPaid(token: UserToken, @Valid @RequestBody request: MarkPaidRequest) =

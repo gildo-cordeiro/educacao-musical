@@ -2,6 +2,7 @@ package br.com.escolamusica.api.enrollments
 
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BusinessRuleException
@@ -18,6 +19,7 @@ class EnrollmentService(
 ) {
     fun list(token: UserToken, studentId: Long?): List<EnrollmentDetails> = db.asUser(token) { sql ->
         val caller = sql.caller
+        sql.permissions.require(Permission.ENROLLMENTS_VIEW_OWN)
         val rows = if (caller.role == Role.OWNER) {
             repository.listForOwner(sql, caller.schoolId, studentId)
         } else {

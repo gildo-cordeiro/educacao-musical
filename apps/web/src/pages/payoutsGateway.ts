@@ -14,12 +14,41 @@ export interface Payout {
   instrumentName: string
 }
 
+export interface MyPayoutGroup {
+  status: 'pending' | 'paid'
+  paidOn: string | null
+  payouts: number
+  total: number
+}
+
+export interface MyPayoutDetail {
+  id: number
+  amount: number
+  status: 'pending' | 'paid'
+  paidOn: string | null
+  studentName: string
+  instrumentName: string
+}
+
+export interface MyPayouts {
+  received: number
+  receivedCount: number
+  toReceive: number
+  toReceiveCount: number
+  groups: MyPayoutGroup[]
+  details: MyPayoutDetail[] | null
+}
+
 export class PayoutsGateway {
   constructor(private readonly api: ApiClient) {}
 
   async list(month: string): Promise<Payout[]> {
     const response = await this.api.get<{ payouts: Payout[] }>(`/payouts?month=${apiMonth(month)}`)
     return response.payouts
+  }
+
+  mine(month: string): Promise<MyPayouts> {
+    return this.api.get(`/payouts/mine?month=${apiMonth(month)}`)
   }
 
   markPaid(ids: number[], paidOn: string): Promise<{ marked: number }> {

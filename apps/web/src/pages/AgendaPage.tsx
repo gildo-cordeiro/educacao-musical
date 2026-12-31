@@ -58,7 +58,7 @@ function failureText(failure: unknown, fallback: string): string {
 }
 
 export function AgendaPage() {
-  const { api, profile, activeRole } = useAuth()
+  const { api, profile, activeRole, can } = useAuth()
   const navigate = useNavigate()
   const desktop = useIsDesktop()
   const isOwner = activeRole === 'owner'
@@ -217,6 +217,9 @@ export function AgendaPage() {
       entry={entry}
       today={today}
       isOwner={isOwner}
+      canRecord={can('attendance_record')}
+      canMakeup={can('makeup_schedule')}
+      canMove={can('lessons_move_own')}
       onRegister={openRecord}
       onMakeup={openMakeup}
       onCancelLesson={cancelLesson}
@@ -347,6 +350,8 @@ export function AgendaPage() {
                   today={today}
                   onOpen={openRecord}
                   onMakeup={openMakeup}
+                  canRecord={can('attendance_record')}
+                  canMakeup={can('makeup_schedule')}
                 />
               </>
             )}
@@ -394,6 +399,7 @@ export function AgendaPage() {
           holiday={holidays.get(current.date)}
           today={today}
           isOwner={isOwner}
+          canMakeup={can('makeup_schedule')}
           onSave={async (report, attendance) => {
             const failure = await act(() => lessonsApi.saveRecord(current.id, report, attendance), 'Não foi possível salvar o registro.')
             if (!failure) setDialog(null)

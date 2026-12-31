@@ -12,7 +12,7 @@ function memoryStore(): ProfileStore & { data: Map<string, string> } {
   }
 }
 
-const profile: Profile = { id: 'p1', name: 'Gildo', roles: ['owner'], role: 'owner', schoolId: '1', schoolName: 'Escola' }
+const profile: Profile = { id: 'p1', name: 'Gildo', roles: ['owner'], role: 'owner', schoolId: '1', schoolName: 'Escola', permissions: [] }
 
 describe('profile storage', () => {
   it('gives back the profile of the same login', () => {

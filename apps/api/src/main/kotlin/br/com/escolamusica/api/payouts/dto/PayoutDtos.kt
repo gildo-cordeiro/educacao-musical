@@ -1,5 +1,6 @@
 package br.com.escolamusica.api.payouts.dto
 
+import br.com.escolamusica.api.payouts.MyPayouts
 import br.com.escolamusica.api.payouts.Payout
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
@@ -41,4 +42,33 @@ fun Payout.toResponse() = PayoutResponse(
     referenceMonth = referenceMonth,
     studentName = studentName,
     instrumentName = instrumentName,
+)
+
+data class MyPayoutGroupResponse(val status: String, val paidOn: LocalDate?, val payouts: Long, val total: BigDecimal)
+
+data class MyPayoutDetailResponse(
+    val id: Long,
+    val amount: BigDecimal,
+    val status: String,
+    val paidOn: LocalDate?,
+    val studentName: String,
+    val instrumentName: String,
+)
+
+data class MyPayoutsResponse(
+    val received: BigDecimal,
+    val receivedCount: Long,
+    val toReceive: BigDecimal,
+    val toReceiveCount: Long,
+    val groups: List<MyPayoutGroupResponse>,
+    val details: List<MyPayoutDetailResponse>?,
+)
+
+fun MyPayouts.toResponse() = MyPayoutsResponse(
+    received = received,
+    receivedCount = receivedCount,
+    toReceive = toReceive,
+    toReceiveCount = toReceiveCount,
+    groups = groups.map { MyPayoutGroupResponse(if (it.paid) "paid" else "pending", it.paidOn, it.payouts, it.total) },
+    details = details?.map { MyPayoutDetailResponse(it.id, it.amount, if (it.paid) "paid" else "pending", it.paidOn, it.studentName, it.instrumentName) },
 )

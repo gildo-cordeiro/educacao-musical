@@ -5,8 +5,8 @@ import { AccountPanel } from '../components/AccountPanel'
 import { visibleGroups } from '../nav/navigation'
 
 export function MenuPage() {
-  const { activeRole, profileError } = useAuth()
-  const groups = visibleGroups(activeRole)
+  const { activeRole, profile, profileError } = useAuth()
+  const groups = visibleGroups(activeRole, profile?.permissions ?? [])
 
   return (
     <main className="flex flex-col gap-3.5 px-5 md:px-0">

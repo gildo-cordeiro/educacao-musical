@@ -7,7 +7,7 @@ export function readCachedProfile(key: string, userId: string, store: ProfileSto
     const stored = store.getItem(key)
     if (!stored) return null
     const parsed = JSON.parse(stored) as { userId?: unknown; profile?: Profile }
-    return parsed.userId === userId && parsed.profile ? parsed.profile : null
+    return parsed.userId === userId && parsed.profile ? { ...parsed.profile, permissions: parsed.profile.permissions ?? [] } : null
   } catch {
     return null
   }
