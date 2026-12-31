@@ -14,9 +14,12 @@ import { TeacherFormModal } from './TeacherFormModal'
 import { instrumentsText, TeachersGateway, type SaveTeacher, type Teacher } from './teachersGateway'
 
 const COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_150px_minmax(0,1.6fr)_90px_130px_100px]'
+const LIMITED_COLUMNS = 'md:grid-cols-[minmax(0,1.6fr)_150px_minmax(0,1.6fr)_130px_100px]'
 
 export function TeachersPage() {
-  const { api, profile } = useAuth()
+  const { api, profile, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
+  const columns = isOwner ? COLUMNS : LIMITED_COLUMNS
   const gateway = useMemo(() => new TeachersGateway(api), [api])
   const catalog = useMemo(() => new CatalogGateway(api), [api])
   const [teachers, setTeachers] = useState<Teacher[] | null>(null)
@@ -93,11 +96,11 @@ export function TeachersPage() {
       )}
       {teachers && teachers.length > 0 && (
         <div className={listBox}>
-          <div className={`hidden gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid ${COLUMNS}`}>
+          <div className={`hidden gap-4 px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:grid ${columns}`}>
             <span>Professor</span>
             <span>Celular</span>
             <span>Instrumentos</span>
-            <span>Repasse</span>
+            {isOwner && <span>Repasse</span>}
             <span>Login no app</span>
             <span>Situação</span>
           </div>
@@ -107,7 +110,7 @@ export function TeachersPage() {
                 <button
                   type="button"
                   onClick={() => setEditing(teacher)}
-                  className={`grid w-full min-h-14 cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 p-3.5 text-left md:items-center md:gap-4 md:px-6 md:py-3 ${COLUMNS}`}
+                  className={`grid w-full min-h-14 cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 p-3.5 text-left md:items-center md:gap-4 md:px-6 md:py-3 ${columns}`}
                 >
                   <span className="min-w-0 text-base font-semibold">{teacher.name}</span>
                   <span className="col-start-2 row-start-1 md:col-start-auto md:row-start-auto md:order-last">
@@ -116,9 +119,9 @@ export function TeachersPage() {
                   <span className="hidden md:inline">{teacher.phone ? formatPhone(teacher.phone) : '—'}</span>
                   <span className="col-span-2 row-start-2 text-[13px] text-muted-foreground md:col-span-1 md:row-start-auto md:text-base md:text-foreground">
                     {instrumentsText(teacher) || 'Sem instrumentos'}
-                    <span className="md:hidden"> · repasse {teacher.payoutPercentage}%</span>
+                    {isOwner && <span className="md:hidden"> · repasse {teacher.payoutPercentage}%</span>}
                   </span>
-                  <span className="hidden md:inline">{teacher.payoutPercentage}%</span>
+                  {isOwner && <span className="hidden md:inline">{teacher.payoutPercentage}%</span>}
                   <span className="col-span-2 row-start-3 md:col-span-1 md:row-start-auto">
                     <Badge variant={teacher.hasLogin ? 'success' : 'neutral'}>{teacher.hasLogin ? 'Com login' : 'Sem login'}</Badge>
                   </span>
@@ -136,6 +139,7 @@ export function TeachersPage() {
           onInvite={invite}
           onDelete={remove}
           onClose={() => setEditing(null)}
+          limited={!isOwner}
         />
       )}
     </main>
