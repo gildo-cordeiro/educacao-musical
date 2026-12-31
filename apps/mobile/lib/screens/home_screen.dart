@@ -40,6 +40,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<_Session> _session = _load();
   String? _savedName;
+  int _refresh = 0;
   final _push = WebPush(api);
 
   Future<_Session> _load() async {
@@ -82,7 +83,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (saved != null && mounted) setState(() => _savedName = saved);
   }
 
-  Future<void> _open(WidgetBuilder screen) => Navigator.of(context).push(MaterialPageRoute(builder: screen));
+  Future<void> _open(WidgetBuilder screen) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: screen));
+    if (mounted) setState(() => _refresh++);
+  }
 
   Future<void> _openLesson(Access access, int id) async {
     try {
@@ -152,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
               HomeSummaryView(
-                key: ValueKey(role),
+                key: ValueKey((role, _refresh)),
                 isOwner: isOwner,
                 onOpenInvoices: () => _open(_openInvoices),
                 onOpenPayouts: () => _open(_openPayouts),

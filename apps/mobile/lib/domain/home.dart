@@ -1,3 +1,5 @@
+import '../formatters.dart';
+
 class MoneyTotal {
   const MoneyTotal({required this.count, required this.total});
   factory MoneyTotal.fromApi(Map<String, dynamic> json) =>
@@ -181,19 +183,4 @@ const _longWeekdays = [
   'Domingo',
 ];
 
-const _longMonths = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
-
-String longDate(DateTime day) => '${_longWeekdays[day.weekday - 1]}, ${day.day} de ${_longMonths[day.month - 1]}.';
+String longDate(DateTime day) => '${_longWeekdays[day.weekday - 1]}, ${day.day} de ${monthName(day)}.';

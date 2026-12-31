@@ -70,6 +70,25 @@ void main() {
     }
   });
 
+  test('home summary colors stay readable on their tinted backgrounds, for every accent', () {
+    for (final accent in [null, ...schoolAccentPresets]) {
+      final colors = buildTheme(accent).colorScheme;
+      for (final ground in [BrandColors.black, BrandColors.glow]) {
+        final card = Color.alphaBlend(BrandColors.glass, ground);
+        for (final color in [colors.error, colors.primary]) {
+          final tinted = Color.alphaBlend(color.withValues(alpha: 0.3), card);
+          expect(contrast(colors.onSurface, tinted), greaterThanOrEqualTo(4.5), reason: 'pill text on $color, $accent');
+        }
+        final banner = Color.alphaBlend(colors.primary.withValues(alpha: 0.16), card);
+        expect(contrast(colors.onSurface, banner), greaterThanOrEqualTo(4.5), reason: 'banner text, $accent');
+        for (final color in [colors.error, colors.primary]) {
+          final tinted = Color.alphaBlend(color.withValues(alpha: 0.18), card);
+          expect(contrast(color, tinted), greaterThanOrEqualTo(3), reason: 'icon $color, $accent');
+        }
+      }
+    }
+  });
+
   testWidgets('every page is drawn on the glow background', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,
