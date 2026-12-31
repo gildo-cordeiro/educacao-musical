@@ -28,7 +28,7 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-66 shrink-0 flex-col gap-6 border-r-[1.5px] border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
+      <aside className="hidden w-66 shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:self-start md:overflow-y-auto gap-6 border-r-[1.5px] border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
         <Logo />
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1">
