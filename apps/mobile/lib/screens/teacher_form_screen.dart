@@ -106,16 +106,15 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      _teacherId = await supabase.rpc<int>('save_teacher', params: {
-        'p_id': _teacherId,
-        'p_name': _name.text.trim(),
-        'p_phone': emptyToNull(_phone.text),
-        'p_pix_key': emptyToNull(_pixKey.text),
-        'p_payout_percentage': parseDecimal(_payoutPercentage.text),
-        'p_active': _active,
-        'p_instrument_ids': _instrumentIds.toList(),
-        'p_email': null,
-      });
+      _teacherId = await saveTeacher(
+        _teacherId,
+        name: _name.text.trim(),
+        phone: emptyToNull(_phone.text),
+        pixKey: emptyToNull(_pixKey.text),
+        payoutPercentage: parseDecimal(_payoutPercentage.text)!,
+        active: _active,
+        instrumentIds: _instrumentIds.toList(),
+      );
       final login = _newLogin;
       if (login != null) await _invite(_teacherId!, login);
       if (mounted) Navigator.of(context).pop();
@@ -162,7 +161,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
           if (_isEditing)
             DeleteButton(
               what: 'o professor ${widget.teacher!['name']}',
-              delete: deleteRow('teachers', widget.teacher!['id']),
+              delete: () => deleteTeacher(widget.teacher!['id']),
               inUseMessage: 'Este professor tem matrículas, horários, aulas, repasses ou interessados e não pode ser excluído. '
                   'Marque como inativo.',
             ),

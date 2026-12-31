@@ -14,7 +14,11 @@ class TeacherService(private val db: UserDatabase, private val repository: Teach
         val caller = sql.caller
         caller.requireOwner()
         val instruments = repository.instrumentsOf(sql, caller.schoolId)
-        repository.list(sql, caller.schoolId).map { TeacherDetails(it, instruments[it.id].orEmpty()) }
+        val logins = repository.logins(sql)
+        repository.list(sql, caller.schoolId).map { row ->
+            val login = logins[row.id]
+            TeacherDetails(row.copy(loginEmail = login?.first, invitePending = login?.second ?: false), instruments[row.id].orEmpty())
+        }
     }
 
     fun create(token: UserToken, teacher: SaveTeacher): Long = db.asUser(token) { sql ->

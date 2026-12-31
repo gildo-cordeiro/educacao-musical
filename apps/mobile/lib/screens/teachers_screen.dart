@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
+import '../api/catalog_api.dart';
+import '../api/teachers_api.dart';
 import '../utils.dart';
 import 'teacher_form_screen.dart';
 
@@ -23,9 +24,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
   void _reload() {
     setState(() {
       _data = Future.wait([
-        supabase.from('teachers').select('*, teacher_instruments(instrument_id)').order('name'),
-        supabase.from('instruments').select().order('name'),
-        supabase.rpc('teacher_emails'),
+        loadTeachers(),
+        loadInstruments(),
       ]);
     });
   }
@@ -51,10 +51,6 @@ class _TeachersScreenState extends State<TeachersScreen> {
         final loaded = snap.hasData;
         final teachers = loaded ? snap.data![0] as List : const [];
         final instruments = loaded ? snap.data![1] as List : const [];
-        final logins = <int, Map>{
-          if (loaded)
-            for (final e in snap.data![2] as List) e['teacher_id'] as int: e as Map,
-        };
         final instrumentName = {for (final i in instruments) i['id']: i['name']};
 
         Widget body;
@@ -74,7 +70,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
               final taught = (t['teacher_instruments'] as List)
                   .map((ti) => instrumentName[ti['instrument_id']])
                   .join(', ');
-              final login = logins[t['id']];
+              final login = t['login_email'] == null ? null : {'email': t['login_email'], 'invite_pending': t['invite_pending']};
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,

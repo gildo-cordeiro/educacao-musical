@@ -18,6 +18,8 @@ data class TeacherResponse(
     val payoutPercentage: BigDecimal,
     val active: Boolean,
     val hasLogin: Boolean,
+    val loginEmail: String?,
+    val invitePending: Boolean,
     val instruments: List<TeacherInstrumentResponse>,
 )
 
@@ -31,6 +33,8 @@ fun TeacherDetails.toResponse() = TeacherResponse(
     payoutPercentage = row.payoutPercentage,
     active = row.active,
     hasLogin = row.hasLogin,
+    loginEmail = row.loginEmail,
+    invitePending = row.invitePending,
     instruments = instruments.map { TeacherInstrumentResponse(it.id, it.name) },
 )
 
