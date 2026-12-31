@@ -7,7 +7,7 @@ import { AccountPanel } from './AccountPanel'
 import { Logo, LogoCompact } from './Logo'
 
 const SIDE_LINK =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-[15px] leading-snug font-medium transition-[background-color,translate] hover:translate-x-0.5 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:hover:bg-primary'
+  'flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-[15px] leading-snug font-medium transition-[background-color,translate] hover:translate-x-0.5 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:hover:bg-primary'
 const TAB_LINK = 'group flex min-h-15 min-w-0 flex-1 px-0.5 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium aria-[current=page]:font-semibold'
 const TAB_PILL = 'flex h-7.5 w-13 items-center justify-center rounded-full border border-transparent group-aria-[current=page]:bg-primary'
 
@@ -28,23 +28,25 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-66 shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:self-start md:overflow-y-auto gap-6 border-r-[1.5px] border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
-        <Logo />
-        {groups.map((group) => (
-          <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1">
-            <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-sidebar-muted select-none">{group.title}</span>
-            {group.items.map((item) => {
-              const Icon = NAV_ICONS[item.to] ?? CalendarDays
-              return (
-                <NavLink key={item.to} to={item.to} className={SIDE_LINK}>
-                  <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-                  {item.label}
-                </NavLink>
-              )
-            })}
-          </nav>
-        ))}
-        <div className="mt-auto border-t border-white/15 pt-3">
+      <aside className="hidden w-66 shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:self-start gap-4 border-r-[1.5px] border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
+        <Logo className="w-full shrink-0 rounded-xl" />
+        <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          {groups.map((group) => (
+            <nav key={group.title} aria-label={group.title} className="flex flex-col gap-0.5">
+              <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-sidebar-muted select-none">{group.title}</span>
+              {group.items.map((item) => {
+                const Icon = NAV_ICONS[item.to] ?? CalendarDays
+                return (
+                  <NavLink key={item.to} to={item.to} className={SIDE_LINK}>
+                    <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                    {item.label}
+                  </NavLink>
+                )
+              })}
+            </nav>
+          ))}
+        </div>
+        <div className="shrink-0 border-t border-white/15 pt-3">
           <AccountPanel />
         </div>
       </aside>

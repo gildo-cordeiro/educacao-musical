@@ -3,6 +3,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
 :root {
   color-scheme: light;
   --background: #f5f3ec;
