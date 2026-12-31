@@ -28,7 +28,7 @@ import {
 import { longDate, weekDays, type AttendanceRow, type Holiday, type Lesson } from '../lib/lessons'
 import { todayIso } from '../lib/months'
 import { useIsDesktop } from '../lib/useIsDesktop'
-import { cn } from '../lib/utils'
+import { cn, fabClearance } from '../lib/utils'
 import { CatalogGateway, type Room, type TeacherOption } from './catalogGateway'
 import { HolidayModal } from './HolidayModal'
 import { LessonRecordModal } from './LessonRecordModal'
@@ -252,7 +252,7 @@ export function AgendaPage() {
   const gridProps = { holidays, today, selectedKey: selected?.key ?? null, desktop, onSelect: setSelected, renderCard }
 
   return (
-    <main className="flex flex-col gap-5 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-5 px-5 md:px-0', fabClearance)}>
       <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Aulas e agenda</h1>
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
         <Button variant="secondary" onClick={() => setDate(today)}>

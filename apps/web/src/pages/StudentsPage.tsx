@@ -1,6 +1,7 @@
-import { Plus, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
@@ -8,8 +9,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { formatPhone } from '../lib/formatters'
 import { StudentFormModal } from './StudentFormModal'
 import { filterStudents, StudentsGateway, type SaveStudent, type Student } from './studentsGateway'
-import { Button } from '../components/ui/button'
-import { listBox, listItems, listRow } from '../lib/utils'
+import { cn, fabClearance, listBox, listItems, listRow } from '../lib/utils'
 import { Checkbox } from '../components/ui/checkbox'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
@@ -51,17 +51,11 @@ export function StudentsPage() {
   const visible = useMemo(() => filterStudents(students ?? [], search, showInactive), [students, search, showInactive])
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Alunos</h1>
         {canCreate && (
-          <Button
-            className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-            onClick={() => setCreating(true)}
-          >
-            <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-            Novo aluno
-          </Button>
+<AddButton label="Novo aluno" onClick={() => setCreating(true)} hidden={students?.length === 0} />
         )}
       </div>
       {error && (

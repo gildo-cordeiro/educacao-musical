@@ -66,14 +66,14 @@ describe('teacher permissions', () => {
     expect(canOpen('teacher', '/repasses', ['payouts_view_others'])).toBe(true)
   })
 
-  it('shows the catalog and the school data to a teacher only when released', () => {
-    expect(labels('teacher', ['catalog_manage'])).toContain('Instrumentos, salas e planos')
+  it('shows the school data to a teacher only when released and never the catalog', () => {
+    expect(labels('teacher', ['school_edit'])).not.toContain('Instrumentos, salas e planos')
     expect(labels('teacher', ['school_edit'])).toContain('Dados da escola')
     expect(labels('teacher', ['own_payouts'])).not.toContain('Dados da escola')
-    expect(canOpen('teacher', '/catalogo', ['catalog_manage'])).toBe(true)
-    expect(canOpen('teacher', '/catalogo', [])).toBe(false)
+    expect(canOpen('teacher', '/catalogo', ['school_edit'])).toBe(false)
+    expect(canOpen('owner', '/catalogo', [])).toBe(true)
     expect(canOpen('teacher', '/escola', [])).toBe(false)
-    expect(canOpen('teacher', '/professores', ['catalog_manage', 'school_edit'])).toBe(false)
+    expect(canOpen('teacher', '/professores', ['school_edit'])).toBe(false)
     expect(canOpen('teacher', '/professores', ['teachers_manage'])).toBe(true)
     expect(labels('teacher', ['teachers_manage'])).toContain('Professores')
   })

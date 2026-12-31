@@ -1,6 +1,6 @@
 # 0067. Teachers editing the catalog and the school data
 
-- Status: Accepted
+- Status: Accepted, in part superseded by [ADR 0069](0069-catalog-owner-only.md) (the catalog goes back to the administrator)
 - Date: 2026-12-31
 
 ## Context
@@ -8,6 +8,8 @@
 *Instrumentos, salas e planos* and *Dados da escola* are the administrator's. Two of the three switches of the school group stayed "em breve" after [ADR 0066](0066-teacher-finance-permissions.md): `catalog_manage` and `school_edit`. The third, `teachers_manage`, opens teachers' pay and logins and has its own decision.
 
 ## Decision
+
+Superseded in part: the `catalog_manage` bullets below no longer apply, see [ADR 0069](0069-catalog-owner-only.md).
 
 - With `catalog_manage` (off by default) a teacher creates, edits and deletes instruments, rooms and plans. Migration 0040 adds the three policies per table (insert, update, delete) for a teacher with the switch, always inside their own school, so a row cannot be moved to another school. Deleting something in use still fails on the foreign keys, which run regardless of RLS, and the API answers as it does for the administrator (but see the instruments below). A teacher already reads the prices of the plans (the policy is older and `enrollment_fee_view` does not cover it); the switch lets them change them, and the hint on the permissions screen says so.
 - The catalog screen shows a teacher only the three lists. The students-per-instrument, seats-per-room and enrollments-per-plan figures come from the enrollments, slots and teachers lists, which a teacher does not read, so they are not loaded.

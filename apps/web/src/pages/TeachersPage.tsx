@@ -1,14 +1,14 @@
-import { GraduationCap, Plus } from 'lucide-react'
+import { GraduationCap } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
 import type { InstrumentOption } from '../lib/enrollmentForm'
 import { formatPhone } from '../lib/formatters'
-import { listBox, listItems, listRow } from '../lib/utils'
+import { cn, fabClearance, listBox, listItems, listRow } from '../lib/utils'
 import { CatalogGateway } from './catalogGateway'
 import { TeacherFormModal } from './TeacherFormModal'
 import { instrumentsText, TeachersGateway, type SaveTeacher, type Teacher } from './teachersGateway'
@@ -69,16 +69,10 @@ export function TeachersPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Professores</h1>
-        <Button
-          className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-          onClick={() => setEditing('new')}
-        >
-          <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-          Novo professor
-        </Button>
+<AddButton label="Novo professor" onClick={() => setEditing('new')} hidden={teachers?.length === 0} />
       </div>
       {error && (
         <p role="alert" className="text-danger">

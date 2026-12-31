@@ -1,11 +1,11 @@
-import { DoorOpen, Drum, Guitar, ListChecks, Music, Piano, Plus, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Drum, Guitar, ListChecks, Music, Piano, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import type { InstrumentOption, PlanOption } from '../lib/enrollmentForm'
 import { instrumentStats, planEnrollments, plural, priceLadder, roomStats } from '../lib/catalogStats'
@@ -15,6 +15,7 @@ import { SlotsGateway, type Slot } from './slotsGateway'
 import { TeachersGateway, type Teacher } from './teachersGateway'
 import { CatalogGateway, type Room, type SaveInstrument, type SavePlan, type SaveRoom } from './catalogGateway'
 import { InstrumentFormModal, PlanFormModal, RoomFormModal } from './CatalogFormModals'
+import { cn, fabClearance } from '../lib/utils'
 
 type Section = 'instruments' | 'rooms' | 'plans'
 type Editing = { section: Section; item: InstrumentOption | Room | PlanOption | null } | null
@@ -62,8 +63,7 @@ const TRIGGER =
   'h-11 flex-1 sm:flex-none cursor-pointer rounded-t-xl rounded-b-none px-2 sm:px-5 text-[15px] font-medium data-[state=active]:bg-ink data-[state=active]:text-background group-data-[variant=line]/tabs-list:data-[state=active]:bg-ink group-data-[variant=line]/tabs-list:data-[state=active]:text-background after:hidden'
 
 export function CatalogPage() {
-  const { api, profile, activeRole } = useAuth()
-  const isOwner = activeRole === 'owner'
+  const { api, profile } = useAuth()
   const gateway = useMemo(() => new CatalogGateway(api), [api])
   const enrollmentsGateway = useMemo(() => new EnrollmentsGateway(api), [api])
   const slotsGateway = useMemo(() => new SlotsGateway(api), [api])
@@ -85,9 +85,9 @@ export function CatalogPage() {
         gateway.instruments(),
         gateway.rooms(),
         gateway.plans(),
-        isOwner ? enrollmentsGateway.list() : Promise.resolve<Enrollment[]>([]),
-        isOwner ? slotsGateway.list() : Promise.resolve<Slot[]>([]),
-        isOwner ? teachersGateway.list() : Promise.resolve<Teacher[]>([]),
+        enrollmentsGateway.list(),
+        slotsGateway.list(),
+        teachersGateway.list(),
       ])
       setInstruments(instrumentList)
       setRooms(roomList)
@@ -98,7 +98,7 @@ export function CatalogPage() {
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o catálogo.')
     }
-  }, [gateway, enrollmentsGateway, slotsGateway, teachersGateway, isOwner])
+  }, [gateway, enrollmentsGateway, slotsGateway, teachersGateway])
 
   useEffect(() => {
     if (profile) void load()
@@ -118,16 +118,10 @@ export function CatalogPage() {
   const idOf = (item: { id: number } | null) => item?.id ?? null
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Instrumentos, salas e planos</h1>
-        <Button
-          className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-          onClick={() => setEditing({ section, item: null })}
-        >
-          <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-          {ADD_LABEL[section]}
-        </Button>
+<AddButton label={ADD_LABEL[section]} onClick={() => setEditing({ section, item: null })} hidden={(section === 'instruments' ? instruments : section === 'rooms' ? rooms : plans)?.length === 0} />
       </div>
       {error && (
         <p role="alert" className="text-danger">
@@ -179,11 +173,9 @@ export function CatalogPage() {
                           </span>
                         ))}
                       </span>
-                      {isOwner && (
-                        <CardFooter>
-                          {plural(stats.students, 'aluno', 'alunos')} · {plural(stats.teachers, 'professor', 'professores')}
-                        </CardFooter>
-                      )}
+                      <CardFooter>
+                        {plural(stats.students, 'aluno', 'alunos')} · {plural(stats.teachers, 'professor', 'professores')}
+                      </CardFooter>
                     </button>
                   </li>
                 )
@@ -210,20 +202,18 @@ export function CatalogPage() {
                         <CardIcon icon={DoorOpen} />
                         <span className="min-w-0 flex-1 truncate text-lg font-semibold">{item.name}</span>
                       </span>
-                      {isOwner && (
-                        <span className="flex flex-col gap-2">
-                          <span className="flex justify-between text-sm text-muted-foreground">
-                            <span>Vagas ocupadas</span>
-                            <span className="font-semibold text-foreground tabular-nums">
-                              {stats.students} de {stats.seats}
-                            </span>
-                          </span>
-                          <span className="h-2 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
-                            <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+                      <span className="flex flex-col gap-2">
+                        <span className="flex justify-between text-sm text-muted-foreground">
+                          <span>Vagas ocupadas</span>
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {stats.students} de {stats.seats}
                           </span>
                         </span>
-                      )}
-                      {isOwner && <CardFooter>{plural(stats.slots, 'horário', 'horários')} na semana</CardFooter>}
+                        <span className="h-2 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+                        </span>
+                      </span>
+                      <CardFooter>{plural(stats.slots, 'horário', 'horários')} na semana</CardFooter>
                     </button>
                   </li>
                 )
@@ -256,7 +246,7 @@ export function CatalogPage() {
                         <PriceBlock label="Bateria" value={item.drumsPrice} />
                         <PriceBlock label="Demais" value={item.standardPrice} />
                       </span>
-                      {isOwner && <CardFooter>{plural(planEnrollments(item, enrollments), 'matrícula ativa', 'matrículas ativas')}</CardFooter>}
+                      <CardFooter>{plural(planEnrollments(item, enrollments), 'matrícula ativa', 'matrículas ativas')}</CardFooter>
                     </button>
                   </li>
                 ))}

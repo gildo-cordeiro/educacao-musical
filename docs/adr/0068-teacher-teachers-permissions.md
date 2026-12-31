@@ -18,4 +18,4 @@
 
 - A teacher with the switch can change the phone of a colleague who already has a login; the login keeps working until the administrator invites the new phone, as when the administrator edits it.
 - A teacher with the switch can also put their own number on a colleague who has no login yet; the administrator builds the invite from the phone shown on the form, so they should check the number before inviting. The site hides the "já entra no app" hint from the teacher.
-- Every switch of the 26 is now available except `lessons_delete`, which has no feature in the app.
+- Every switch is now available except `lessons_delete`, which has no feature in the app ([ADR 0069](0069-catalog-owner-only.md) later removed `catalog_manage`, leaving 25).

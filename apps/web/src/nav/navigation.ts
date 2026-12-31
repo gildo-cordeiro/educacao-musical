@@ -30,7 +30,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'], permission: 'enrollments_view_own' },
       { label: 'Aulas e agenda', short: 'Aulas', to: '/aulas', roles: ['owner', 'teacher'] },
-      { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner', 'teacher'], permission: 'catalog_manage' },
+      { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner'] },
     ],
   },
   {
