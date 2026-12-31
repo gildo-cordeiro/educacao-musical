@@ -40,23 +40,24 @@ class SchoolService(
     }
 
     fun update(token: UserToken, settings: SchoolSettings): SchoolSettings {
-        val access = db.asUser(token) { sql ->
-            val caller = requireEdit(sql)
-            SchoolAccess(caller.schoolId, caller.isOwner, if (caller.isOwner) null else repository.find(sql, caller.schoolId))
-        }
-        val saved = if (access.isOwner) {
-            if (!Cnpj.isValid(settings.cnpj.orEmpty())) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
-            settings.copy(id = access.schoolId, cnpj = Cnpj.digitsOf(settings.cnpj.orEmpty()))
-        } else {
-            val current = access.current ?: throw NotFoundException("Escola não encontrada.")
-            current.copy(name = settings.name, city = settings.city, phone = settings.phone, accentColor = settings.accentColor)
-        }
+        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
+        if (!Cnpj.isValid(settings.cnpj.orEmpty())) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
+        val saved = settings.copy(id = schoolId, cnpj = Cnpj.digitsOf(settings.cnpj.orEmpty()))
         try {
-            service.run { sql -> repository.update(sql, access.schoolId, saved) }
+            service.run { sql -> repository.update(sql, schoolId, saved) }
         } catch (e: DuplicateKeyException) {
             throw ConflictException("Já existe uma escola com este CNPJ.")
         }
-        return if (access.isOwner) saved else saved.withoutOwnerFigures()
+        return saved
+    }
+
+    fun updateProfile(token: UserToken, profile: SchoolProfile): SchoolSettings {
+        val caller = db.asUser(token) { sql -> requireEdit(sql) }
+        service.run { sql -> repository.updateProfile(sql, caller.schoolId, profile) }
+        return db.asUser(token) { sql ->
+            val found = repository.find(sql, caller.schoolId) ?: throw NotFoundException("Escola não encontrada.")
+            if (caller.isOwner) found else found.withoutOwnerFigures()
+        }
     }
 
     fun logo(token: UserToken): SchoolLogo? = db.asUser(token) { sql ->
@@ -79,9 +80,7 @@ class SchoolService(
         service.run { sql -> repository.saveLogo(sql, schoolId, null) }
     }
 
-    private class SchoolAccess(val schoolId: Long, val isOwner: Boolean, val current: SchoolSettings?)
-
-    private fun SchoolSettings.withoutOwnerFigures() = copy(pixKey = null, defaultPayoutPercentage = BigDecimal.ZERO)
+    private fun SchoolSettings.withoutOwnerFigures() = copy(cnpj = null, pixKey = null, defaultPayoutPercentage = BigDecimal.ZERO)
 
     private fun requireEdit(sql: UserSql): Caller {
         val caller = sql.caller

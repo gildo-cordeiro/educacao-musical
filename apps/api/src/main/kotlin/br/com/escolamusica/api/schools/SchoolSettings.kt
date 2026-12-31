@@ -12,3 +12,5 @@ data class SchoolSettings(
     val defaultPayoutPercentage: BigDecimal,
     val accentColor: String?,
 )
+
+data class SchoolProfile(val name: String, val city: String?, val phone: String?, val accentColor: String?)

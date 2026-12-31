@@ -4,6 +4,7 @@ import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
 import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
+import br.com.escolamusica.api.shared.web.ConflictException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Service
 
@@ -32,6 +33,9 @@ class CatalogService(private val db: UserDatabase, private val repository: Catal
         db.asUser(token) { sql ->
             val caller = sql.caller
             requireManage(sql)
+            if (!caller.isOwner && repository.instrumentHasTeachers(sql, caller.schoolId, id)) {
+                throw ConflictException("Este instrumento está ligado a professores. Só o administrador pode excluí-lo.")
+            }
             if (repository.deleteInstrument(sql, caller.schoolId, id) == 0) throw NotFoundException(INSTRUMENT_NOT_FOUND)
         }
     }

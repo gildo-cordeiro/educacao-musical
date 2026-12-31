@@ -85,9 +85,9 @@ export function CatalogPage() {
         gateway.instruments(),
         gateway.rooms(),
         gateway.plans(),
-        isOwner ? enrollmentsGateway.list() : Promise.resolve([] as Enrollment[]),
-        isOwner ? slotsGateway.list() : Promise.resolve([] as Slot[]),
-        isOwner ? teachersGateway.list() : Promise.resolve([] as Teacher[]),
+        isOwner ? enrollmentsGateway.list() : Promise.resolve<Enrollment[]>([]),
+        isOwner ? slotsGateway.list() : Promise.resolve<Slot[]>([]),
+        isOwner ? teachersGateway.list() : Promise.resolve<Teacher[]>([]),
       ])
       setInstruments(instrumentList)
       setRooms(roomList)

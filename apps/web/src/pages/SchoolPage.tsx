@@ -71,7 +71,7 @@ export function SchoolPage() {
     event.preventDefault()
     if (!settings) return
     const value = parseMoneyInput(percentage)
-    if (value === null || value < 0 || value > 100) {
+    if (isOwner && (value === null || value < 0 || value > 100)) {
       setError('O repasse padrão vai de 0 a 100.')
       return
     }
@@ -79,15 +79,22 @@ export function SchoolPage() {
     setError(null)
     setNotice(null)
     try {
-      await gateway.save({
+      const profile = {
         name: name.trim(),
-        cnpj: cnpj.replace(/\D/g, '') === '' ? null : cnpj.replace(/\D/g, ''),
         city: city.trim() === '' ? null : city.trim(),
         phone: phone.replace(/\D/g, '') === '' ? null : phone.replace(/\D/g, ''),
-        pixKey: pixKey.trim() === '' ? null : pixKey.trim(),
-        defaultPayoutPercentage: value,
         accentColor: settings.accentColor,
-      })
+      }
+      if (isOwner && value !== null) {
+        await gateway.save({
+          ...profile,
+          cnpj: cnpj.replace(/\D/g, '') === '' ? null : cnpj.replace(/\D/g, ''),
+          pixKey: pixKey.trim() === '' ? null : pixKey.trim(),
+          defaultPayoutPercentage: value,
+        })
+      } else {
+        await gateway.saveProfile(profile)
+      }
       setNotice('Dados da escola salvos.')
     } catch (failure) {
       setError(failureText(failure, 'Não foi possível salvar os dados da escola.'))
