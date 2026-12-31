@@ -178,6 +178,7 @@ class DailySummaryControllerTest : ApiTestBase() {
         val slot = ScheduleTestData.slot(jdbc, teacher, room, today.dayOfWeek.value % 7, "16:00")
         val plan = ScheduleTestData.plan(jdbc, ScheduleTestData.unique("Plano"), 1, schoolName)
         val enrollment = ScheduleTestData.enroll(jdbc, ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"), schoolName), teacher, plan, slot, school = schoolName)
+        jdbc.sql("update enrollments set start_date = current_date - 60, created_at = now() - interval '60 days' where id = :e").param("e", enrollment).update()
         jdbc.sql("delete from invoices where enrollment_id = :e").param("e", enrollment).update()
     }
 
