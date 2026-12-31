@@ -37,6 +37,19 @@ describe('HomePage', () => {
     expect(screen.getByText('Aula, 4 alunos')).toBeTruthy()
   })
 
+  it('links the trial lessons notice and rows to the interested people', async () => {
+    show(owner, 'owner')
+    await screen.findByText('Precisa de atenção')
+    expect(screen.getByRole('link', { name: '1 aula experimental' }).getAttribute('href')).toBe('/interessados')
+    expect(screen.getByRole('link', { name: /Aula experimental/ }).getAttribute('href')).toBe('/interessados')
+  })
+
+  it('does not link the trial notice when there are none', async () => {
+    show({ ...owner, trials: [] }, 'owner')
+    await screen.findByText('Precisa de atenção')
+    expect(screen.queryByRole('link', { name: /aulas? experimentais?/ })).toBeNull()
+  })
+
   it('shows a teacher only the agenda', async () => {
     show({ ...owner, money: null, attention: [] }, 'teacher')
     await waitFor(() => expect(screen.getByText('Hoje')).toBeTruthy())
