@@ -199,7 +199,7 @@ class PayoutControllerTest : ApiTestBase() {
     }
 
     @Test
-    fun `a teacher reads the payouts of the others only as totals until per student is released, and never a pix key`() {
+    fun `a teacher reads the payouts of the others only as totals, never per student or with a pix key`() {
         withoutPayoutsOfTeachers()
         val own = ScheduleTestData.teacherOf(jdbc, TEACHER)
         val other = ScheduleTestData.teacherOf(jdbc, OTHER_TEACHER)
@@ -223,10 +223,9 @@ class PayoutControllerTest : ApiTestBase() {
         check(!grouped.contains("Total Um") && !grouped.contains("Total Da Outra") && !grouped.contains("pix-secreta-da-outra")) { grouped }
 
         setPermission("payouts_per_student", true).andExpect { status { isOk() } }
-        val detailed = list(TEACHER).andExpect { status { isOk() } }.andReturn().response.contentAsString
-        check(JsonPath.read<List<String>>(detailed, "$.payouts[?(@.teacherId == $other)].studentName") == listOf("Total Da Outra")) { detailed }
-        check(JsonPath.read<List<Number>>(detailed, "$.payouts[?(@.teacherId == $own)].id").map { it.toLong() }.toSet() == setOf(firstOwn, secondOwn)) { detailed }
-        check(!detailed.contains("pix-secreta-da-outra")) { detailed }
+        val still = list(TEACHER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(!still.contains("Total Um") && !still.contains("Total Da Outra") && !still.contains("pix-secreta-da-outra")) { still }
+        check(JsonPath.read<List<Number>>(still, "$.payouts[?(@.teacherId == $other)].amount").single().toDouble() == 500.0) { still }
 
         markPaid(TEACHER, """{"ids":[$firstOwn],"paidOn":"$today"}""").andExpect { status { isForbidden() } }
         undo(TEACHER, firstOwn).andExpect { status { isForbidden() } }

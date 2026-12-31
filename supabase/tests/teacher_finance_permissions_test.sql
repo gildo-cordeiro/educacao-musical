@@ -29,7 +29,6 @@ begin
   assert (select count(*) from payouts) = 0, 'a teacher never reads the payouts table';
   assert (select count(*) from teacher_invoices(null, null)) = 0, 'invoices stay closed without the switch';
   assert (select count(*) from school_payout_groups(current_date)) = 0, 'other payouts stay closed without the switch';
-  assert (select count(*) from school_payout_details(current_date)) = 0, 'other payouts per student stay closed without the switch';
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
@@ -53,7 +52,7 @@ begin
   get diagnostics v_rows = row_count;
   assert v_rows = 0, 'invoices stay read only';
   assert (select count(*) from school_payout_groups(v_month)) = 2, 'with the switch a teacher reads payout totals of every teacher';
-  assert (select count(*) from school_payout_details(v_month)) = 0, 'per student values stay closed without their own switch';
+  assert (select total from school_payout_groups(v_month) where teacher_name = 'Rui') = 60, 'the total of another teacher is readable';
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
@@ -61,11 +60,9 @@ insert into teacher_permissions (permission, enabled) values ('payouts_per_stude
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 
 do $$
-declare
-  v_month date := (select max(reference_month) from teacher_invoices(null, null));
 begin
-  assert (select count(distinct teacher_name) from school_payout_details(v_month)) = 2, 'with both switches a teacher reads the payouts of every teacher by student';
-  assert (select count(*) from school_payout_details(v_month) where student_name = 'Caio' and teacher_name = 'Rui') = 1, 'the student of another teacher shows in the details';
+  assert (select count(*) from school_payout_groups((select max(reference_month) from teacher_invoices(null, null)))) = 2,
+    'the per student switch changes nothing in what a teacher reads of the others';
 end $$;
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';

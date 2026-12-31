@@ -41,7 +41,7 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
   },
   payouts_view_others: {
     label: 'Ver repasses de outros professores',
-    hint: 'Só os totais de cada professor. O valor por aluno depende de "Ver o repasse por aluno". Não mostra a chave Pix.',
+    hint: 'Só o total de cada professor, a receber e pago. Não mostra alunos, valores por aluno nem a chave Pix.',
   },
   invoices_view: {
     label: 'Ver as mensalidades dos próprios alunos',

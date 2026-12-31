@@ -36,7 +36,7 @@ const GROUPS: NavGroup[] = [
   {
     title: 'Financeiro',
     items: [
-      { label: 'Mensalidades', teacherLabel: 'Mensalidades dos meus alunos', to: '/mensalidades', roles: ['owner', 'teacher'], permission: 'invoices_view' },
+      { label: 'Mensalidades', short: 'Mensalidades', teacherLabel: 'Mensalidades dos meus alunos', to: '/mensalidades', roles: ['owner', 'teacher'], permission: 'invoices_view' },
       { label: 'Repasses', teacherLabel: 'Repasses dos professores', to: '/repasses', roles: ['owner', 'teacher'], permission: 'payouts_view_others' },
       { label: 'Meus repasses', to: '/meus-repasses', roles: ['teacher'], permission: 'own_payouts' },
     ],

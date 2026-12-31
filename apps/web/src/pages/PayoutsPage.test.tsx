@@ -19,7 +19,8 @@ const payout = {
   studentName: 'Helena Martins',
   instrumentName: 'Violão',
 }
-const payouts = [payout]
+const paidPayout = { ...payout, id: 8, status: 'paid', paidOn: '2027-03-05', studentName: 'Pedro Lima' }
+const payouts = [payout, paidPayout]
 
 function show(activeRole: string, rows = payouts) {
   const api = { get: vi.fn(async () => ({ payouts: rows })) }
@@ -32,6 +33,7 @@ describe('PayoutsPage', () => {
     show('owner')
     await screen.findByText('Helena Martins')
     expect(screen.getByRole('button', { name: 'Marcar como pago' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Desfazer pagamento' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Pagar tudo/ })).toBeTruthy()
     expect(screen.getByText(/marina@pix.com/)).toBeTruthy()
   })
@@ -41,12 +43,14 @@ describe('PayoutsPage', () => {
     await screen.findByText('Helena Martins')
     expect(screen.queryByRole('button', { name: 'Marcar como pago' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Pagar tudo/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Desfazer pagamento' })).toBeNull()
     expect(screen.queryByText(/Pix/)).toBeNull()
   })
 
   it('shows the totals row of a teacher without the per-student view', async () => {
     show('teacher', [{ ...payout, id: -1, studentName: '2 repasses', instrumentName: '' }])
-    expect(await screen.findByText('2 repasses')).toBeTruthy()
-    expect(screen.queryByText(/·\s*$/)).toBeNull()
+    const row = (await screen.findByText('2 repasses')).parentElement
+    expect(row?.textContent).toBe('2 repasses')
+    expect(screen.queryByRole('button', { name: 'Marcar como pago' })).toBeNull()
   })
 })

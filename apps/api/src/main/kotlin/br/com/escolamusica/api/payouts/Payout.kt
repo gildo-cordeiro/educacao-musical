@@ -16,6 +16,8 @@ data class Payout(
     val instrumentName: String,
 )
 
+data class SchoolPayoutGroup(val teacherId: Long, val teacherName: String, val paid: Boolean, val payouts: Long, val total: BigDecimal)
+
 data class PayoutGroup(val paid: Boolean, val paidOn: LocalDate?, val payouts: Long, val total: BigDecimal)
 
 data class PayoutDetail(

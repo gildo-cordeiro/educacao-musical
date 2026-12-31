@@ -23,7 +23,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `POST /invoices/generate?month=2027-03` | owner | Creates the month's missing invoices for active enrollments (`created`). Repeatable. |
 | `POST /invoices/{id}/payment` | owner | Records a payment (`paidOn`, `method` pix/cash/card, `cardFee`); 204. 409 if already paid. |
 | `DELETE /invoices/{id}/payment` | owner | Reopens a paid invoice; answers `payoutKept` (the teacher was already paid). |
-| `GET /payouts?month=2027-03` | owner; teacher with `payouts_view_others` (no Pix key; one total per teacher, status and day, with a negative `id` and `studentName` "N repasses", unless `payouts_per_student` is on, ADR 0066) | The month's payouts, by the month of their invoice. |
+| `GET /payouts?month=2027-03` | owner; teacher with `payouts_view_others` (no Pix key; one total per teacher and status, with a negative `id` and `studentName` "N repasses", never per student, ADR 0066) | The month's payouts, by the month of their invoice. |
 | `POST /payouts/paid` | owner | Marks payouts as paid on a date (`ids`, `paidOn`); answers `marked`. |
 | `DELETE /payouts/{id}/payment` | owner | Puts a paid payout back to pending (removed if its invoice is unpaid); 204. |
 | `GET /payouts/mine?month=2027-03` | teacher | The teacher's own payouts of the month: `received`, `toReceive` with their counts and `groups` (`status` paid or pending, `paidOn`, `payouts`, `total`). `details` (one line per student) only when the administrator released `payouts_per_student`; otherwise null. Needs `own_payouts`; an administrator gets 403. |

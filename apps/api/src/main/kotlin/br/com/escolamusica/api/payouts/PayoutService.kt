@@ -33,7 +33,20 @@ class PayoutService(
             repository.listOfMonth(sql, caller.schoolId, first)
         } else {
             sql.permissions.require(Permission.PAYOUTS_VIEW_OTHERS)
-            if (sql.permissions.has(Permission.PAYOUTS_PER_STUDENT)) repository.schoolDetailed(sql, first) else repository.schoolGrouped(sql, first)
+            repository.schoolGrouped(sql, first).mapIndexed { index, group ->
+                Payout(
+                    id = -(index + 1L),
+                    amount = group.total,
+                    paid = group.paid,
+                    paidOn = null,
+                    teacherId = group.teacherId,
+                    teacherName = group.teacherName,
+                    teacherPixKey = null,
+                    referenceMonth = first,
+                    studentName = if (group.payouts == 1L) "1 repasse" else "${group.payouts} repasses",
+                    instrumentName = "",
+                )
+            }
         }
     }
 

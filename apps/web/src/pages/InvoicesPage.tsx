@@ -119,7 +119,7 @@ export function InvoicesPage() {
   return (
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Mensalidades</h1>
+        <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">{isOwner ? 'Mensalidades' : 'Mensalidades dos meus alunos'}</h1>
         <MonthNav month={month} onChange={setMonth} />
       </div>
       {profileError && (
@@ -140,7 +140,7 @@ export function InvoicesPage() {
       {!error && !profileError && invoices === null && <ListSkeleton summary />}
       {invoices && (
         <>
-          <section aria-label="Resumo do mês" className={`grid grid-cols-2 gap-3 md:gap-4 ${isOwner ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+          <section aria-label="Resumo do mês" className={`grid gap-3 md:gap-4 ${isOwner ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'}`}>
             {cards.map((card) => (
               <div key={card.label} className={`flex flex-col gap-1 rounded-2xl border border-line shadow-card p-4 md:px-5 ${card.tone}`}>
                 <span className="text-sm font-medium text-muted-foreground">{card.label}</span>

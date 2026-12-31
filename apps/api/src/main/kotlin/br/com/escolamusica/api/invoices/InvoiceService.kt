@@ -13,7 +13,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 
-data class InvoiceMonth(val invoices: List<Invoice>, val today: LocalDate, val withSchoolFigures: Boolean = true)
+data class InvoiceMonth(val invoices: List<Invoice>, val today: LocalDate, val withSchoolFigures: Boolean)
 
 @Service
 class InvoiceService(
@@ -42,7 +42,7 @@ class InvoiceService(
         val caller = sql.caller
         val first = month.atDay(1)
         if (caller.isOwner) {
-            InvoiceMonth(repository.listOfMonth(sql, caller.schoolId, first), LocalDate.now(clock))
+            InvoiceMonth(repository.listOfMonth(sql, caller.schoolId, first), LocalDate.now(clock), withSchoolFigures = true)
         } else {
             sql.permissions.require(Permission.INVOICES_VIEW)
             InvoiceMonth(repository.listOfTeacher(sql, first, null), LocalDate.now(clock), withSchoolFigures = false)
@@ -52,7 +52,7 @@ class InvoiceService(
     fun ofStudent(token: UserToken, studentId: Long): InvoiceMonth = db.asUser(token) { sql ->
         val caller = sql.caller
         if (caller.isOwner) {
-            InvoiceMonth(repository.listOfStudent(sql, caller.schoolId, studentId), LocalDate.now(clock))
+            InvoiceMonth(repository.listOfStudent(sql, caller.schoolId, studentId), LocalDate.now(clock), withSchoolFigures = true)
         } else {
             sql.permissions.require(Permission.INVOICES_VIEW)
             InvoiceMonth(repository.listOfTeacher(sql, null, studentId), LocalDate.now(clock), withSchoolFigures = false)

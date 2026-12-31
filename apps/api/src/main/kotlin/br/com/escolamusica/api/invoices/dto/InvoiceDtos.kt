@@ -46,7 +46,7 @@ data class GeneratedResponse(val created: Int)
 
 data class UndoPaymentResponse(val payoutKept: Boolean)
 
-fun Invoice.toResponse(today: LocalDate, withSchoolFigures: Boolean = true) = InvoiceResponse(
+fun Invoice.toResponse(today: LocalDate, withSchoolFigures: Boolean) = InvoiceResponse(
     id = id,
     referenceMonth = referenceMonth,
     dueDate = dueDate,

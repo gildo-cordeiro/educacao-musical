@@ -211,7 +211,7 @@ RLS stays until the last step of ADR 0033, when authorization moves to the API (
   The payouts screen (`lib/screens/payouts_screen.dart`) lists them by the month of the fee they come from,
   grouped by teacher with their Pix key. The owner pays one or all of a teacher's pending payouts with a date
   (`POST /payouts/paid`, never in the future) and can undo it (`DELETE /payouts/{id}/payment`; the payout goes away if its
-  invoice is no longer paid). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
+  invoice is no longer paid). A teacher with `payouts_view_others` sees the same screen on the site as one total per teacher, without Pix key or payment actions ([ADR 0066](adr/0066-teacher-finance-permissions.md)). A paid payout always has `paid_on` (constraint `payouts_paid_on_matches_status`).
   The amount is a share of the full fee, before any card fee (open question in issue #24).
 - **Overdue** is not stored: the `invoices_with_status` view computes `paid`, `overdue` (unpaid, past the due date),
   `due_soon` (unpaid, due within 5 days) or `open`. The monthly fees screen filters by these and offers a WhatsApp
