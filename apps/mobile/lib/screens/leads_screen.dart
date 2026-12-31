@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/catalog_api.dart';
+import '../api/leads_api.dart';
+import '../api/teachers_api.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'lead_form_screen.dart';
 
@@ -61,17 +63,8 @@ class _LeadsScreenState extends State<LeadsScreen> {
   void _reload() {
     setState(() {
       _data = Future.wait([
-        supabase
-            .from('leads')
-            .select('*, instrument:instruments(name), teacher:teachers(name)')
-            .order('trial_class_at', ascending: false),
-        if (widget.canEdit) ...[
-          supabase.from('instruments').select().order('name'),
-          supabase
-              .from('teachers')
-              .select('id, name, active, teacher_instruments(instrument_id)')
-              .order('name'),
-        ],
+        loadLeads(),
+        if (widget.canEdit) ...[loadInstruments(), loadTeachers()],
       ]);
     });
   }
@@ -115,7 +108,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
 
   Future<void> _setStatus(Map<String, dynamic> lead, String status) async {
     try {
-      await supabase.from('leads').update({'status': status}).eq('id', lead['id']);
+      await setLeadStatus(lead['id'], status);
       if (mounted) _reload();
     } catch (e) {
       if (mounted) showError(context, e, onRetry: () => _setStatus(lead, status));

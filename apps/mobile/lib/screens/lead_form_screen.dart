@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../formatters.dart';
-import '../main.dart';
+import '../api/leads_api.dart';
 import '../utils.dart';
 import 'enrollment_form_screen.dart';
 import 'leads_screen.dart';
@@ -70,19 +70,15 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final data = {
-        'name': _name.text.trim(),
-        'phone': emptyToNull(_phone.text),
-        'instrument_id': _instrumentId,
-        'teacher_id': _teacherId,
-        'trial_class_at': _trialAt!.toUtc().toIso8601String(),
-        if (!_isEnrolled) 'status': _status,
-      };
-      if (_isEditing) {
-        await supabase.from('leads').update(data).eq('id', widget.lead!['id']);
-      } else {
-        await supabase.from('leads').insert(data);
-      }
+      await saveLead(
+        widget.lead?['id'],
+        name: _name.text.trim(),
+        phone: emptyToNull(_phone.text),
+        instrumentId: _instrumentId,
+        teacherId: _teacherId,
+        trialAt: _trialAt!,
+        status: _isEnrolled ? null : _status,
+      );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -135,7 +131,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
           if (_isEditing)
             DeleteButton(
               what: 'o interessado ${widget.lead!['name']}',
-              delete: deleteRow('leads', widget.lead!['id']),
+              delete: () => deleteLead(widget.lead!['id']),
               inUseMessage: 'Este interessado está ligado a outros dados e não pode ser excluído.',
             ),
         ],
