@@ -22,7 +22,8 @@ export function EnrollmentsPage() {
   const [teacherId, setTeacherId] = useState<number | null>(null)
   const [showEnded, setShowEnded] = useState(false)
   const [params, setParams] = useSearchParams()
-  const [creating, setCreating] = useState(params.has('novo'))
+  const isOwner = activeRole === 'owner'
+  const [creating, setCreating] = useState(isOwner && params.has('novo'))
   const slotId = Number(params.get('novo'))
   const slotPrefill = slotId > 0 ? { slotId, teacherId: Number(params.get('professor')) || null } : undefined
 
@@ -62,7 +63,7 @@ export function EnrollmentsPage() {
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
-        {activeRole === 'owner' && (
+        {isOwner && (
           <Button
             className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
             onClick={() => setCreating(true)}
@@ -81,7 +82,7 @@ export function EnrollmentsPage() {
       {enrollments && (
         <>
           <div className="flex flex-wrap items-center gap-4">
-            {activeRole === 'owner' && (
+            {isOwner && (
               <div className="w-64">
                 <NativeSelect
                   aria-label="Professor"
@@ -106,8 +107,8 @@ export function EnrollmentsPage() {
             <EmptyState
               icon={ClipboardList}
               title="Nenhuma matrícula cadastrada"
-              hint="Matricule o primeiro aluno para ele aparecer na agenda e nas mensalidades."
-              action={{ label: 'Nova matrícula', onClick: () => setCreating(true) }}
+              hint={isOwner ? 'Matricule o primeiro aluno para ele aparecer na agenda e nas mensalidades.' : 'As matrículas dos seus alunos aparecem aqui.'}
+              action={isOwner ? { label: 'Nova matrícula', onClick: () => setCreating(true) } : undefined}
             />
           )}
           {enrollments.length > 0 && visible.length === 0 && (
@@ -159,7 +160,7 @@ export function EnrollmentsPage() {
           )}
         </>
       )}
-      {creating && <EnrollmentFormModal slotPrefill={slotPrefill} onSubmit={create} onClose={closeForm} />}
+      {creating && isOwner && <EnrollmentFormModal slotPrefill={slotPrefill} onSubmit={create} onClose={closeForm} />}
     </main>
   )
 }

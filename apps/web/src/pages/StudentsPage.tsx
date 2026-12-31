@@ -90,8 +90,8 @@ export function StudentsPage() {
           <EmptyState
             icon={Users}
             title="Nenhum aluno cadastrado"
-            hint="Cadastre o primeiro aluno para matriculá-lo."
-            action={{ label: 'Novo aluno', onClick: () => setCreating(true) }}
+            hint={isOwner ? 'Cadastre o primeiro aluno para matriculá-lo.' : 'Os alunos das suas matrículas aparecem aqui.'}
+            action={isOwner ? { label: 'Novo aluno', onClick: () => setCreating(true) } : undefined}
           />
         )}
           {students.length > 0 && visible.length === 0 && (
@@ -145,7 +145,7 @@ export function StudentsPage() {
           )}
         </>
       )}
-      {creating && <StudentFormModal student={null} onSubmit={create} onClose={() => setCreating(false)} />}
+      {creating && isOwner && <StudentFormModal student={null} onSubmit={create} onClose={() => setCreating(false)} />}
     </main>
   )
 }
