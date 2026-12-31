@@ -36,4 +36,32 @@ class TeacherReadTest : ApiTestBase() {
         list(OTHER_TEACHER).andExpect { status { isForbidden() } }
         list(null).andExpect { status { isUnauthorized() } }
     }
+
+    @Test
+    fun `the owner sees the login e-mail and whether the invite is still pending, and another school does not`() {
+        val linked = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val without = ScheduleTestData.teacher(jdbc, unique("Sem login"))
+        val body = list(OWNER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val withLogin = JsonPath.read<List<Map<String, Any?>>>(body, "$.teachers[?(@.id == $linked)]").single()
+        check(withLogin["loginEmail"] == "prof@example.com") { "loginEmail in $withLogin" }
+        val confirmedBefore = jdbc.sql("select email_confirmed_at from auth.users where id = :u").param("u", TEACHER)
+            .query(java.sql.Timestamp::class.java).optional().orElse(null)
+        try {
+            jdbc.sql("update auth.users set email_confirmed_at = null where id = :u").param("u", TEACHER).update()
+            check(invitePendingOf(linked) == true) { "an unconfirmed login should be pending" }
+            jdbc.sql("update auth.users set email_confirmed_at = now() where id = :u").param("u", TEACHER).update()
+            check(invitePendingOf(linked) == false) { "a confirmed login should not be pending" }
+        } finally {
+            jdbc.sql("update auth.users set email_confirmed_at = :c where id = :u").param("c", confirmedBefore).param("u", TEACHER).update()
+        }
+        val noLogin = JsonPath.read<List<Map<String, Any?>>>(body, "$.teachers[?(@.id == $without)]").single()
+        check(noLogin["loginEmail"] == null && noLogin["invitePending"] == false) { "no login row $noLogin" }
+        val other = list(OWNER_B).andReturn().response.contentAsString
+        check(JsonPath.read<List<Any>>(other, "$.teachers[?(@.id == $linked)]").isEmpty()) { "other school saw the login" }
+    }
+
+    private fun invitePendingOf(teacher: Long): Any? {
+        val body = list(OWNER).andReturn().response.contentAsString
+        return JsonPath.read<List<Map<String, Any?>>>(body, "$.teachers[?(@.id == $teacher)]").single()["invitePending"]
+    }
 }

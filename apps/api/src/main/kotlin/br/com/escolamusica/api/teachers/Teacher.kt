@@ -10,6 +10,8 @@ data class TeacherRow(
     val payoutPercentage: BigDecimal,
     val active: Boolean,
     val hasLogin: Boolean,
+    val loginEmail: String? = null,
+    val invitePending: Boolean = false,
 )
 
 data class TeacherInstrument(val id: Long, val name: String)

@@ -27,6 +27,12 @@ class TeacherRepository {
             }
             .list()
 
+    fun logins(sql: UserSql): Map<Long, Pair<String, Boolean>> =
+        sql.sql("select teacher_id, email, invite_pending from teacher_emails()")
+            .query { rs, _ -> rs.getLong("teacher_id") to (rs.getString("email") to rs.getBoolean("invite_pending")) }
+            .list()
+            .toMap()
+
     fun instrumentsOf(sql: UserSql, schoolId: Long): Map<Long, List<TeacherInstrument>> =
         sql.sql(
             """
