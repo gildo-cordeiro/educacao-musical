@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
+import '../api/catalog_api.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
@@ -21,13 +21,7 @@ class _RoomFormScreenState extends State<RoomFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final row = {'name': _name.text.trim()};
-      final id = widget.room?['id'];
-      if (id == null) {
-        await supabase.from('rooms').insert(row);
-      } else {
-        await supabase.from('rooms').update(row).eq('id', id);
-      }
+      await saveRoom(widget.room?['id'], name: _name.text.trim());
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -51,7 +45,7 @@ class _RoomFormScreenState extends State<RoomFormScreen> {
           if (widget.room != null)
             DeleteButton(
               what: 'a sala ${widget.room!['name']}',
-              delete: deleteRow('rooms', widget.room!['id']),
+              delete: () => deleteRoom(widget.room!['id']),
               inUseMessage: 'Esta sala está em uso em horários ou aulas e não pode ser excluída.',
             ),
         ],

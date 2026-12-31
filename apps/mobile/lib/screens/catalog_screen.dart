@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../formatters.dart';
-import '../main.dart';
+import '../api/catalog_api.dart';
 import '../utils.dart';
 import 'instrument_form_screen.dart';
 import 'plan_form_screen.dart';
@@ -35,9 +35,9 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
   void _reload() {
     setState(() {
       _data = Future.wait([
-        supabase.from('instruments').select().order('name'),
-        supabase.from('rooms').select().order('name'),
-        supabase.from('plans').select().order('classes_per_week').order('name'),
+        loadInstruments(),
+        loadRooms(),
+        loadPlans(),
       ]);
     });
   }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../formatters.dart';
-import '../main.dart';
+import '../api/catalog_api.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
@@ -37,18 +37,13 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final row = {
-        'name': _name.text.trim(),
-        'classes_per_week': int.parse(_classesPerWeek.text.trim()),
-        'drums_price': parseDecimal(_drumsPrice.text),
-        'standard_price': parseDecimal(_standardPrice.text),
-      };
-      final id = widget.plan?['id'];
-      if (id == null) {
-        await supabase.from('plans').insert(row);
-      } else {
-        await supabase.from('plans').update(row).eq('id', id);
-      }
+      await savePlan(
+        widget.plan?['id'],
+        name: _name.text.trim(),
+        classesPerWeek: int.parse(_classesPerWeek.text.trim()),
+        drumsPrice: parseDecimal(_drumsPrice.text)!,
+        standardPrice: parseDecimal(_standardPrice.text)!,
+      );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
@@ -74,7 +69,7 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
           if (widget.plan != null)
             DeleteButton(
               what: 'o plano ${widget.plan!['name']}',
-              delete: deleteRow('plans', widget.plan!['id']),
+              delete: () => deletePlan(widget.plan!['id']),
               inUseMessage: 'Este plano está em uso em matrículas e não pode ser excluído.',
             ),
         ],

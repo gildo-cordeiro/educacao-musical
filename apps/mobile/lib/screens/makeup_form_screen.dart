@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/catalog_api.dart' as catalog;
 import '../api/lessons_api.dart';
 import '../formatters.dart';
 import '../utils.dart';
@@ -15,7 +16,7 @@ class MakeupFormScreen extends StatefulWidget {
     required this.studentId,
     required this.studentName,
     this.makeup,
-    this.loadRooms = loadRoomOptions,
+    this.loadRooms = catalog.loadRooms,
     this.save = scheduleMakeup,
     this.today,
   });
