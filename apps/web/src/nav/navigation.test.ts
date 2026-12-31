@@ -4,7 +4,8 @@ import { canOpen, firstRoute, roleLabel, visibleGroups } from './navigation'
 describe('navigation', () => {
   it('shows the finance and school groups to the owner only', () => {
     expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino', 'Financeiro', 'Escola'])
-    expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino'])
+    expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino', 'Financeiro'])
+    expect(visibleGroups('teacher', []).map((group) => group.title)).toEqual(['Hoje', 'Ensino'])
     expect(visibleGroups(null)).toEqual([])
   })
 
@@ -38,5 +39,30 @@ describe('teacher label', () => {
     expect(labels('teacher')).toContain('Aulas experimentais')
     expect(labels('teacher')).not.toContain('Interessados')
     expect(labels('owner')).toContain('Interessados')
+  })
+})
+
+describe('teacher permissions', () => {
+  const labels = (role: string, permissions: string[]) => visibleGroups(role, permissions).flatMap((group) => group.items.map((item) => item.label))
+
+  it('shows only the screens the administrator released', () => {
+    expect(labels('teacher', ['students_view_own', 'own_payouts'])).toEqual(['Início', 'Alunos', 'Aulas e agenda', 'Meus repasses'])
+    expect(labels('teacher', [])).toEqual(['Início', 'Aulas e agenda'])
+  })
+
+  it('keeps the owner away from the teacher payouts and the teacher away from the permissions screen', () => {
+    expect(labels('owner', [])).toContain('Permissões dos professores')
+    expect(labels('owner', [])).not.toContain('Meus repasses')
+    expect(labels('teacher', ['own_payouts'])).not.toContain('Permissões dos professores')
+  })
+
+  it('refuses a released screen only for the teacher who lacks it', () => {
+    expect(canOpen('teacher', '/meus-repasses', ['own_payouts'])).toBe(true)
+    expect(canOpen('teacher', '/meus-repasses', [])).toBe(false)
+    expect(canOpen('teacher', '/alunos/3', ['students_view_own'])).toBe(true)
+    expect(canOpen('teacher', '/alunos/3', ['trial_result'])).toBe(false)
+    expect(canOpen('teacher', '/permissoes', ['own_payouts'])).toBe(false)
+    expect(canOpen('owner', '/permissoes', [])).toBe(true)
+    expect(firstRoute('teacher', [])).toBe('/inicio')
   })
 })

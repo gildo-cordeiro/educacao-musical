@@ -13,6 +13,7 @@ data class ProfileResponse(
     val schoolId: Long?,
     val schoolName: String?,
     val accentColor: String?,
+    val permissions: List<String>,
 )
 
 fun Profile.toResponse() = ProfileResponse(
@@ -23,6 +24,7 @@ fun Profile.toResponse() = ProfileResponse(
     schoolId = school?.id,
     schoolName = school?.name,
     accentColor = school?.accentColor,
+    permissions = permissions.map { it.key },
 )
 
 data class RenameRequest(

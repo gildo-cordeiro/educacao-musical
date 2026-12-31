@@ -3,11 +3,14 @@ package br.com.escolamusica.api.payouts
 import br.com.escolamusica.api.shared.time.TimeConfig
 import br.com.escolamusica.api.ApiTestBase
 import br.com.escolamusica.api.BillingTestData
+import br.com.escolamusica.api.ScheduleTestData
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -110,5 +113,78 @@ class PayoutControllerTest : ApiTestBase() {
             jsonPath("$.message") { value("Repasse não encontrado.") }
         }
         check(jdbc.sql("select status from payouts where id = :i").param("i", payout).query(String::class.java).single() == "pending")
+    }
+
+    @AfterEach
+    fun cleanPermissions() {
+        jdbc.sql("delete from teacher_permissions").update()
+    }
+
+    private fun mine(user: UUID) = mockMvc.get("/payouts/mine?month=$month") {
+        header("Authorization", "Bearer ${token(sub = user)}")
+    }
+
+    private fun setPermission(key: String, enabled: Boolean) = mockMvc.put("/permissions/teachers/$key") {
+        header("Authorization", "Bearer ${token(sub = OWNER)}")
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"enabled":$enabled}"""
+    }
+
+    private fun payoutOf(user: UUID, student: String, fee: Int): Long {
+        val school = jdbc.sql("select id from schools where name = 'Educação Musical'").query(Long::class.java).single()
+        val teacher = ScheduleTestData.teacherOf(jdbc, user)
+        val studentId = ScheduleTestData.student(jdbc, student)
+        val enrollment = jdbc.sql(
+            """
+            insert into enrollments (student_id, instrument_id, teacher_id, plan_id, monthly_fee, start_date, due_day, school_id)
+            values (:student, (select id from instruments where school_id = :school limit 1), :teacher,
+                    (select id from plans where school_id = :school limit 1), :fee, current_date, 10, :school)
+            returning id
+            """,
+        ).param("student", studentId).param("teacher", teacher).param("fee", fee).param("school", school).query(Long::class.java).single()
+        val invoice = BillingTestData.invoiceOf(jdbc, enrollment)
+        jdbc.sql("update invoices set status = 'paid', paid_on = current_date, payment_method = 'pix' where id = :i").param("i", invoice).update()
+        return jdbc.sql("select id from payouts where invoice_id = :i").param("i", invoice).query(Long::class.java).single()
+    }
+
+    @Test
+    fun `a teacher sees only totals of their own payouts, never one student's amount`() {
+        val first = payoutOf(TEACHER, "Meu Repasse Um", 200)
+        payoutOf(TEACHER, "Meu Repasse Dois", 300)
+        payoutOf(OTHER_TEACHER, "Repasse De Outra", 1000)
+        markPaid(OWNER, """{"ids":[$first],"paidOn":"$today"}""").andExpect { status { isOk() } }
+        mine(TEACHER).andExpect {
+            status { isOk() }
+            jsonPath("$.received") { value(100.0) }
+            jsonPath("$.receivedCount") { value(1) }
+            jsonPath("$.toReceive") { value(150.0) }
+            jsonPath("$.toReceiveCount") { value(1) }
+            jsonPath("$.groups[?(@.status == 'paid')].paidOn") { value(today.toString()) }
+            jsonPath("$.details") { doesNotExist() }
+        }
+        mine(OTHER_TEACHER).andExpect { jsonPath("$.toReceive") { value(500.0) } }
+    }
+
+    @Test
+    fun `the per student view shows only the teacher's own students once released`() {
+        payoutOf(TEACHER, "Aluno Detalhe", 200)
+        payoutOf(OTHER_TEACHER, "Aluno De Outra", 400)
+        setPermission("payouts_per_student", true).andExpect { status { isOk() } }
+        mine(TEACHER).andExpect {
+            jsonPath("$.details.length()") { value(1) }
+            jsonPath("$.details[0].studentName") { value("Aluno Detalhe") }
+            jsonPath("$.details[0].amount") { value(100.0) }
+        }
+    }
+
+    @Test
+    fun `turning own payouts off closes the screen, and an owner has none`() {
+        payoutOf(TEACHER, "Aluno Fechado", 200)
+        setPermission("own_payouts", false).andExpect { status { isOk() } }
+        mine(TEACHER).andExpect {
+            status { isForbidden() }
+            jsonPath("$.message") { value("O administrador não liberou isso para o seu perfil.") }
+        }
+        mine(OWNER).andExpect { status { isForbidden() } }
     }
 }

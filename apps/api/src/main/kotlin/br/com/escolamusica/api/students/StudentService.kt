@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.students
 
 import br.com.escolamusica.api.shared.database.UserDatabase
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.NotFoundException
@@ -13,11 +14,13 @@ class StudentService(private val db: UserDatabase, private val repository: Stude
 
     fun list(token: UserToken): List<Student> = db.asUser(token) { sql ->
         val caller = sql.caller
+        sql.permissions.require(Permission.STUDENTS_VIEW_OWN)
         if (caller.role == Role.OWNER) repository.listForOwner(sql, caller.schoolId) else repository.listForTeacher(sql, caller.schoolId)
     }
 
     fun get(token: UserToken, id: Long): Student = db.asUser(token) { sql ->
         val caller = sql.caller
+        sql.permissions.require(Permission.STUDENTS_VIEW_OWN)
         val student = if (caller.role == Role.OWNER) {
             repository.findForOwner(sql, caller.schoolId, id)
         } else {
@@ -28,6 +31,7 @@ class StudentService(private val db: UserDatabase, private val repository: Stude
 
     fun lessonsOf(token: UserToken, id: Long): List<StudentLesson> = db.asUser(token) { sql ->
         val caller = sql.caller
+        sql.permissions.require(Permission.STUDENTS_VIEW_OWN)
         val visible = if (caller.role == Role.OWNER) {
             repository.findForOwner(sql, caller.schoolId, id)
         } else {

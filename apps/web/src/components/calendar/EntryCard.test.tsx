@@ -85,6 +85,16 @@ describe('EntryCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Matricular aluno aqui' }))
     expect(handlers.onEnroll).toHaveBeenCalledWith(group)
   })
+  it('hides recording, make-up and moving from a teacher the administrator did not release them to', () => {
+    render(<EntryCard entry={lessonEntry({ date: '2099-01-05' })} today="2026-12-30" isOwner={false} canRecord={false} canMove={false} {...actions()} />)
+    expect(screen.queryByRole('button', { name: 'Registrar aula' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mover só esta aula' })).toBeNull()
+    cleanup()
+    const pending = lessonEntry({ attendance: [{ studentId: 2, studentName: 'Helena Martins', status: 'absent_makeup', note: null, makeup: null }] })
+    render(<EntryCard entry={pending} today="2026-12-30" isOwner={false} canMakeup={false} {...actions()} />)
+    expect(screen.queryByRole('button', { name: 'Agendar reposição' })).toBeNull()
+  })
+
   describe('moving a single lesson', () => {
     const future = { date: '2099-01-05' }
 

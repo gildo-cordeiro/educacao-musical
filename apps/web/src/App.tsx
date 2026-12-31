@@ -14,7 +14,9 @@ import { SchoolPage } from './pages/SchoolPage'
 import { AgendaPage } from './pages/AgendaPage'
 import { LoginPage } from './pages/LoginPage'
 import { MenuPage } from './pages/MenuPage'
+import { MyPayoutsPage } from './pages/MyPayoutsPage'
 import { PayoutsPage } from './pages/PayoutsPage'
+import { PermissionsPage } from './pages/PermissionsPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { TeachersPage } from './pages/TeachersPage'
 import { StudentPage } from './pages/StudentPage'
@@ -29,9 +31,9 @@ function RequireLogin() {
 }
 
 function Home() {
-  const { activeRole, profileError } = useAuth()
+  const { activeRole, profile, profileError } = useAuth()
   if (!activeRole && !profileError) return null
-  return <Navigate to={firstRoute(activeRole)} replace />
+  return <Navigate to={firstRoute(activeRole, profile?.permissions ?? [])} replace />
 }
 
 export function App() {
@@ -45,6 +47,8 @@ export function App() {
           <Route path="/inicio" element={<HomePage />} />
           <Route path="/mensalidades" element={<InvoicesPage />} />
           <Route path="/repasses" element={<PayoutsPage />} />
+          <Route path="/meus-repasses" element={<MyPayoutsPage />} />
+          <Route path="/permissoes" element={<PermissionsPage />} />
           <Route path="/alunos" element={<StudentsPage />} />
           <Route path="/alunos/:id" element={<StudentPage />} />
           <Route path="/matriculas" element={<EnrollmentsPage />} />

@@ -4,6 +4,7 @@ export interface NavItem {
   teacherLabel?: string
   to: string
   roles: string[]
+  permission?: string
 }
 
 export interface NavGroup {
@@ -19,15 +20,15 @@ const GROUPS: NavGroup[] = [
   {
     title: 'Pessoas',
     items: [
-      { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'] },
-      { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'] },
+      { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'], permission: 'students_view_own' },
+      { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'], permission: 'trial_result' },
       { label: 'Professores', to: '/professores', roles: ['owner'] },
     ],
   },
   {
     title: 'Ensino',
     items: [
-      { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'] },
+      { label: 'Matrículas', to: '/matriculas', roles: ['owner', 'teacher'], permission: 'enrollments_view_own' },
       { label: 'Aulas e agenda', short: 'Aulas', to: '/aulas', roles: ['owner', 'teacher'] },
       { label: 'Instrumentos, salas e planos', to: '/catalogo', roles: ['owner'] },
     ],
@@ -37,36 +38,45 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: 'Mensalidades', to: '/mensalidades', roles: ['owner'] },
       { label: 'Repasses', to: '/repasses', roles: ['owner'] },
+      { label: 'Meus repasses', to: '/meus-repasses', roles: ['teacher'], permission: 'own_payouts' },
     ],
   },
   {
     title: 'Escola',
-    items: [{ label: 'Dados da escola', to: '/escola', roles: ['owner'] }],
+    items: [
+      { label: 'Dados da escola', to: '/escola', roles: ['owner'] },
+      { label: 'Permissões dos professores', to: '/permissoes', roles: ['owner'] },
+    ],
   },
 ]
 
-export function visibleGroups(role: string | null, groups: NavGroup[] = GROUPS): NavGroup[] {
+function allowed(item: NavItem, role: string, permissions: string[] | null): boolean {
+  if (!item.roles.includes(role)) return false
+  return role === 'owner' || !item.permission || permissions === null || permissions.includes(item.permission)
+}
+
+export function visibleGroups(role: string | null, permissions: string[] | null = null, groups: NavGroup[] = GROUPS): NavGroup[] {
   if (!role) return []
   return groups
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => item.roles.includes(role))
+        .filter((item) => allowed(item, role, permissions))
         .map((item) => (role === 'teacher' && item.teacherLabel ? { ...item, label: item.teacherLabel } : item)),
     }))
     .filter((group) => group.items.length > 0)
 }
 
-export function firstRoute(role: string | null, groups: NavGroup[] = GROUPS): string {
-  return visibleGroups(role, groups)[0]?.items[0]?.to ?? '/menu'
+export function firstRoute(role: string | null, permissions: string[] | null = null, groups: NavGroup[] = GROUPS): string {
+  return visibleGroups(role, permissions, groups)[0]?.items[0]?.to ?? '/menu'
 }
 
-export function canOpen(role: string | null, pathname: string, groups: NavGroup[] = GROUPS): boolean {
+export function canOpen(role: string | null, pathname: string, permissions: string[] | null = null, groups: NavGroup[] = GROUPS): boolean {
   if (!role) return false
   if (pathname === '/menu' || pathname.startsWith('/menu/')) return true
   return groups
     .flatMap((group) => group.items)
-    .some((item) => (pathname === item.to || pathname.startsWith(`${item.to}/`)) && item.roles.includes(role))
+    .some((item) => (pathname === item.to || pathname.startsWith(`${item.to}/`)) && allowed(item, role, permissions))
 }
 
 const ROLE_LABEL: Record<string, string> = {

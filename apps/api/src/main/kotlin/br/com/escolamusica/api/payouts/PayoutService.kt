@@ -1,7 +1,10 @@
 package br.com.escolamusica.api.payouts
 
 import br.com.escolamusica.api.shared.database.UserDatabase
+import br.com.escolamusica.api.shared.security.Permission
+import br.com.escolamusica.api.shared.security.Role
 import br.com.escolamusica.api.shared.security.UserToken
+import br.com.escolamusica.api.shared.web.ForbiddenException
 import br.com.escolamusica.api.shared.web.BusinessRuleException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.stereotype.Service
@@ -15,6 +18,14 @@ class PayoutService(
     private val repository: PayoutRepository,
     private val clock: Clock,
 ) {
+    fun mine(token: UserToken, month: YearMonth): MyPayouts = db.asUser(token) { sql ->
+        if (sql.caller.role != Role.TEACHER) throw ForbiddenException("Só o professor tem repasses próprios.")
+        sql.permissions.require(Permission.OWN_PAYOUTS)
+        val first = month.atDay(1)
+        val details = if (sql.permissions.has(Permission.PAYOUTS_PER_STUDENT)) repository.mineDetailed(sql, first) else null
+        MyPayouts(repository.mineGrouped(sql, first), details)
+    }
+
     fun ofMonth(token: UserToken, month: YearMonth): List<Payout> = db.asUser(token) { sql ->
         val caller = sql.caller
         caller.requireOwner()

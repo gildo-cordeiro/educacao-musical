@@ -15,3 +15,21 @@ data class Payout(
     val studentName: String,
     val instrumentName: String,
 )
+
+data class PayoutGroup(val paid: Boolean, val paidOn: LocalDate?, val payouts: Long, val total: BigDecimal)
+
+data class PayoutDetail(
+    val id: Long,
+    val amount: BigDecimal,
+    val paid: Boolean,
+    val paidOn: LocalDate?,
+    val studentName: String,
+    val instrumentName: String,
+)
+
+data class MyPayouts(val groups: List<PayoutGroup>, val details: List<PayoutDetail>?) {
+    val received: BigDecimal get() = groups.filter { it.paid }.fold(BigDecimal.ZERO) { sum, group -> sum + group.total }
+    val toReceive: BigDecimal get() = groups.filter { !it.paid }.fold(BigDecimal.ZERO) { sum, group -> sum + group.total }
+    val receivedCount: Long get() = groups.filter { it.paid }.sumOf { it.payouts }
+    val toReceiveCount: Long get() = groups.filter { !it.paid }.sumOf { it.payouts }
+}

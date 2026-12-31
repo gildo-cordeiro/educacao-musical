@@ -3,6 +3,7 @@ package br.com.escolamusica.api.lessons
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.BusinessRuleException
@@ -57,6 +58,7 @@ class LessonService(
     }
 
     fun saveRecord(token: UserToken, id: Long, report: String?, marks: List<AttendanceMark>): Long = db.asUser(token) { sql ->
+        sql.permissions.require(Permission.ATTENDANCE_RECORD)
         requireVisible(sql, id)
         val entries = marks.map { mapOf("student_id" to it.studentId, "status" to it.status, "note" to it.note) }
         repository.saveRecord(sql, id, report, json.writeValueAsString(entries))
@@ -72,12 +74,14 @@ class LessonService(
     }
 
     fun scheduleMakeup(token: UserToken, id: Long, makeup: MakeupCommand): Long = db.asUser(token) { sql ->
+        sql.permissions.require(Permission.MAKEUP_SCHEDULE)
         requireVisible(sql, id)
         repository.scheduleMakeup(sql, id, makeup)
     }
 
     fun unscheduleMakeup(token: UserToken, id: Long, studentId: Long) {
         db.asUser(token) { sql ->
+            sql.permissions.require(Permission.MAKEUP_SCHEDULE)
             requireVisible(sql, id)
             repository.unscheduleMakeup(sql, id, studentId)
         }
@@ -85,6 +89,7 @@ class LessonService(
 
     fun move(token: UserToken, id: Long, command: MoveCommand): Long {
         val schoolId = db.asUser(token) { sql ->
+            sql.permissions.require(Permission.LESSONS_MOVE_OWN)
             requireVisible(sql, id)
             sql.caller.schoolId
         }
@@ -111,6 +116,7 @@ class LessonService(
 
     fun undoMove(token: UserToken, id: Long) {
         val schoolId = db.asUser(token) { sql ->
+            sql.permissions.require(Permission.LESSONS_MOVE_OWN)
             requireVisible(sql, id)
             sql.caller.schoolId
         }

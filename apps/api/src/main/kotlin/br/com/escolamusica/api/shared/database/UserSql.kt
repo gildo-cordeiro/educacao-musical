@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.shared.database
 
 import br.com.escolamusica.api.shared.security.Caller
+import br.com.escolamusica.api.shared.security.Permissions
 import br.com.escolamusica.api.shared.security.Role
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.util.UUID
@@ -31,5 +32,10 @@ class UserSql internal constructor(private val jdbc: JdbcClient, private val use
         }.single()
         val (held, school) = row
         Caller.resolve(userId, held, school, requestedRole)
+    }
+
+    val permissions: Permissions by lazy {
+        val caller = caller
+        Permissions(caller.role, if (caller.isOwner) emptyMap() else teacherPermissionOverrides(caller.schoolId))
     }
 }

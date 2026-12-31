@@ -16,14 +16,15 @@ const TAB_ORDER = ['/inicio', '/mensalidades', '/alunos', '/aulas']
 export function AppShell() {
   const { activeRole, profile, profileError } = useAuth()
   const { pathname } = useLocation()
-  const groups = visibleGroups(activeRole)
+  const permissions = profile?.permissions ?? []
+  const groups = visibleGroups(activeRole, permissions)
   const tabs = groups
     .flatMap((group) => group.items)
     .filter((item) => TAB_ORDER.includes(item.to))
     .sort((a, b) => TAB_ORDER.indexOf(a.to) - TAB_ORDER.indexOf(b.to))
   const moreActive = !tabs.some((item) => pathname.startsWith(item.to))
 
-  if (activeRole && !canOpen(activeRole, pathname)) return <Navigate to={firstRoute(activeRole)} replace />
+  if (activeRole && !canOpen(activeRole, pathname, permissions)) return <Navigate to={firstRoute(activeRole, permissions)} replace />
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">

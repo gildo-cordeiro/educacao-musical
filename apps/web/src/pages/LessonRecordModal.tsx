@@ -25,6 +25,7 @@ interface LessonRecordModalProps {
   holiday: Holiday | undefined
   today: string
   isOwner: boolean
+  canMakeup?: boolean
   onSave: (report: string | null, attendance: AttendanceMark[]) => Promise<string | null>
   onCancelLesson: (cancelled: boolean) => Promise<string | null>
   onMakeup: (row: AttendanceRow) => void
@@ -39,7 +40,7 @@ interface Entry {
   note: string
 }
 
-export function LessonRecordModal({ lesson, holiday, today, isOwner, onSave, onCancelLesson, onMakeup, onUnmakeup, onClose }: LessonRecordModalProps) {
+export function LessonRecordModal({ lesson, holiday, today, isOwner, canMakeup = true, onSave, onCancelLesson, onMakeup, onUnmakeup, onClose }: LessonRecordModalProps) {
   const [entries, setEntries] = useState<Record<number, Entry>>(() =>
     Object.fromEntries(lesson.attendance.map((row) => [row.studentId, { status: row.status, note: row.note ?? '' }])),
   )
@@ -118,7 +119,7 @@ export function LessonRecordModal({ lesson, holiday, today, isOwner, onSave, onC
                   onChange={(event) => change(row.studentId, { note: event.target.value })}
                 />
               )}
-              {row.status === 'absent_makeup' && (
+              {row.status === 'absent_makeup' && canMakeup && (
                 <MakeupLine row={row} saved={entry.status === 'absent_makeup'} onSchedule={() => onMakeup(row)} onUnschedule={() => void run(() => onUnmakeup(row))} />
               )}
             </div>

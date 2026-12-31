@@ -2,6 +2,7 @@ package br.com.escolamusica.api.leads
 
 import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.BusinessRuleException
@@ -11,7 +12,10 @@ import org.springframework.stereotype.Service
 @Service
 class LeadService(private val db: UserDatabase, private val repository: LeadRepository) {
 
-    fun list(token: UserToken): List<LeadRecord> = db.asUser(token) { sql -> repository.list(sql, sql.caller.schoolId) }
+    fun list(token: UserToken): List<LeadRecord> = db.asUser(token) { sql ->
+        sql.permissions.require(Permission.TRIAL_RESULT)
+        repository.list(sql, sql.caller.schoolId)
+    }
 
     fun create(token: UserToken, lead: SaveLead): Long = db.asUser(token) { sql ->
         val caller = sql.caller
@@ -32,6 +36,7 @@ class LeadService(private val db: UserDatabase, private val repository: LeadRepo
 
     fun setStatus(token: UserToken, id: Long, status: String): Long = db.asUser(token) { sql ->
         val caller = sql.caller
+        sql.permissions.require(Permission.TRIAL_RESULT)
         val current = repository.statusOf(sql, caller.schoolId, id) ?: throw NotFoundException(NOT_FOUND)
         if (current == ENROLLED) throw BusinessRuleException("Este interessado já está matriculado.")
         repository.setStatus(sql, caller.schoolId, id, status)
