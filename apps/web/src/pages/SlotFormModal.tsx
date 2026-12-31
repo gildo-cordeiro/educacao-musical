@@ -27,6 +27,7 @@ interface SlotFormModalProps {
   slot: Slot | null
   prefill?: { weekday: number; startTime: string }
   teachers: TeacherOption[]
+  fixedTeacherId?: number
   rooms: Room[]
   today: string
   onSave: (request: SaveSlot) => Promise<string | null>
@@ -40,8 +41,11 @@ function capitalized(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-export function SlotFormModal({ slot, prefill, teachers, rooms, today, onSave, onDelete, onClose }: SlotFormModalProps) {
-  const [form, setForm] = useState<SlotFormState>(() => (slot ? slotFormFrom(slot) : emptySlotForm(prefill)))
+export function SlotFormModal({ slot, prefill, teachers, fixedTeacherId, rooms, today, onSave, onDelete, onClose }: SlotFormModalProps) {
+  const [form, setForm] = useState<SlotFormState>(() => {
+    const initial = slot ? slotFormFrom(slot) : emptySlotForm(prefill)
+    return fixedTeacherId === undefined ? initial : { ...initial, teacherId: String(fixedTeacherId) }
+  })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -112,18 +116,20 @@ export function SlotFormModal({ slot, prefill, teachers, rooms, today, onSave, o
           </p>
         )}
 
-        <Label className={stackedField}>
-          Professor *
-          <NativeSelect value={form.teacherId} disabled={hasStudents} onChange={(event) => change({ teacherId: event.target.value })}>
-            <option value="">Escolha o professor</option>
-            {choices.map((teacher) => (
-              <option key={teacher.id} value={teacher.id}>
-                {teacher.name}
-              </option>
-            ))}
-          </NativeSelect>
-          {hasStudents && <span className="text-[13px] font-normal text-muted-foreground">Para trocar o professor, tire os alunos antes nas matrículas.</span>}
-        </Label>
+        {fixedTeacherId === undefined && (
+          <Label className={stackedField}>
+            Professor *
+            <NativeSelect value={form.teacherId} disabled={hasStudents} onChange={(event) => change({ teacherId: event.target.value })}>
+              <option value="">Escolha o professor</option>
+              {choices.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
+                </option>
+              ))}
+            </NativeSelect>
+            {hasStudents && <span className="text-[13px] font-normal text-muted-foreground">Para trocar o professor, tire os alunos antes nas matrículas.</span>}
+          </Label>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Label className={stackedField}>

@@ -100,7 +100,7 @@ class EnrollmentService(
         if (slot.teacherId != enrollment.teacherId) throw BusinessRuleException("O horário de $label é de outro professor.")
         if (enrollment.status != EnrollmentStatus.ACTIVE) return
         if (!slot.active) throw BusinessRuleException("O horário de $label está desativado.")
-        if (slots.takenSpots(sql, school, slot.id, except) >= slot.capacity) {
+        if (slots.takenSpots(sql, slot.id, except) >= slot.capacity) {
             throw BusinessRuleException("O horário de $label já está cheio.")
         }
         val clash = slots.bookedSpansOfStudent(sql, enrollment.studentId, slot.weekday, except)

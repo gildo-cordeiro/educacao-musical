@@ -192,4 +192,26 @@ class PermissionEnforcementTest : ApiTestBase() {
         val converted = jdbc.sql("select status::text from leads where id = :i").param("i", id).query(String::class.java).single()
         check(converted == "enrolled") { "the lead was not converted: $converted" }
     }
+
+    @Test
+    fun `a teacher manages only their own weekly slots when the admin allows it`() {
+        val mine = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Outro"))
+        val room = ScheduleTestData.room(jdbc, ScheduleTestData.unique("Sala"))
+        val theirs = ScheduleTestData.slot(jdbc, other, room, 5, "09:00")
+        fun body(teacher: Long, start: String) = """{"teacherId":$teacher,"roomId":$room,"weekday":2,"startTime":"$start","kind":"individual","capacity":1,"active":true}"""
+        refused(post(TEACHER, "/slots", body(mine, "08:00")))
+        turnOn("slots_manage")
+        val created = post(TEACHER, "/slots", body(other, "08:00")).andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val id = JsonPath.read<Number>(created, "$.id").toLong()
+        val owner = jdbc.sql("select teacher_id from slots where id = :i").param("i", id).query(Long::class.java).single()
+        check(owner == mine) { "the slot was not made the teacher's own: $owner" }
+        put(TEACHER, "/slots/$id", body(other, "08:30")).andExpect { status { isOk() } }
+        val start = jdbc.sql("select start_time::text from slots where id = :i").param("i", id).query(String::class.java).single()
+        check(start.startsWith("08:30")) { "the slot was not edited: $start" }
+        turnOn("agenda_view_others")
+        put(TEACHER, "/slots/$theirs", body(mine, "10:00")).andExpect { status { isNotFound() } }
+        mockMvc.delete("/slots/$theirs") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNotFound() } }
+        mockMvc.delete("/slots/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
+    }
 }
