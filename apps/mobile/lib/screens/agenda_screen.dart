@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/catalog_api.dart';
+import '../api/schedule_api.dart';
+import '../api/teachers_api.dart';
 import '../domain/agenda.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'slot_form_screen.dart';
 
@@ -12,7 +14,7 @@ typedef AgendaData = List<List<Map<String, dynamic>>>;
 enum AgendaFilter { teacher, room }
 
 /// The week as a grid, one column per day. The owner picks a teacher or a room and can add or edit slots;
-/// a teacher sees only their own slots (RLS).
+/// a teacher sees only their own slots.
 class AgendaScreen extends StatefulWidget {
   const AgendaScreen({super.key, required this.isOwner, this.loadData, this.loadSlotFormOptions});
   final bool isOwner;
@@ -39,17 +41,17 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
   void _reload() {
     setState(() {
-      _data = widget.loadData?.call() ?? _loadFromDatabase();
+      _data = widget.loadData?.call() ?? _loadFromApi();
     });
   }
 
-  Future<AgendaData> _loadFromDatabase() async {
-    final slots = supabase.from('slots').select(widget.isOwner ? slotSelect : teacherSlotSelect).eq('active', true);
+  Future<AgendaData> _loadFromApi() async {
+    final slots = loadSlots().then((all) => [for (final s in all) if (s['active'] == true) s]);
     if (!widget.isOwner) return [await slots, const [], const []];
     return Future.wait([
       slots,
-      supabase.from('teachers').select('id, name').eq('active', true).order('name'),
-      supabase.from('rooms').select('id, name').order('name'),
+      loadTeachers().then((all) => [for (final t in all) if (t['active'] == true) t]),
+      loadRooms(),
     ]);
   }
 

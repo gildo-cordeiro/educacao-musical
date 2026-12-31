@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/catalog_api.dart';
 import '../api/schedule_api.dart';
+import '../api/teachers_api.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
@@ -13,12 +14,7 @@ const slotSelect =
     '*, teacher:teachers(name), room:rooms(name), '
     'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name), instrument:instruments(name)))';
 
-/// [slotSelect] for teachers, who read enrollments only through `teacher_enrollments` (ADR 0024).
-const teacherSlotSelect =
-    '*, teacher:teachers(name), room:rooms(name), '
-    'enrollment_slots(enrollment_id, enrollment:teacher_enrollments(status, student:students(name), instrument:instruments(name)))';
-
-/// Pops with the saved slot (as [slotSelect] returns it), or null when nothing was saved.
+/// Pops with the saved slot (as `loadSlots` returns it), or null when nothing was saved.
 class SlotFormScreen extends StatefulWidget {
   const SlotFormScreen({
     super.key,
@@ -71,18 +67,15 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
     _options = _loadOptions();
   }
 
-  Future<SlotFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromDatabase();
+  Future<SlotFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromApi();
 
-  Future<SlotFormOptions> _loadFromDatabase() {
+  Future<SlotFormOptions> _loadFromApi() async {
     final currentTeacher = _teacherId;
-    return Future.wait([
-      supabase
-          .from('teachers')
-          .select('id, name')
-          .or(currentTeacher == null ? 'active.eq.true' : 'active.eq.true,id.eq.$currentTeacher')
-          .order('name'),
-      supabase.from('rooms').select().order('name'),
-    ]);
+    final [teachers, rooms] = await Future.wait([loadTeachers(), loadRooms()]);
+    return [
+      [for (final t in teachers) if (t['active'] == true || t['id'] == currentTeacher) t],
+      rooms,
+    ];
   }
 
   @override
@@ -106,7 +99,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
         active: _active,
       );
       _savedId = id;
-      final saved = await supabase.from('slots').select(slotSelect).eq('id', id).single();
+      final saved = (await loadSlots()).firstWhere((s) => s['id'] == id);
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);

@@ -33,7 +33,9 @@ class SlotReadTest : ApiTestBase() {
         check(row["startTime"] == "15:00:00") { "startTime in $row" }
         val students = row["students"] as List<*>
         check(students.size == 1) { "students in $row" }
-        check((students.single() as Map<*, *>)["studentId"] == student.toInt()) { "student in $row" }
+        val booked = students.single() as Map<*, *>
+        check(booked["studentId"] == student.toInt()) { "student in $row" }
+        check(!(booked["instrumentName"] as String?).isNullOrBlank()) { "instrument of the student in $row" }
     }
 
     @Test

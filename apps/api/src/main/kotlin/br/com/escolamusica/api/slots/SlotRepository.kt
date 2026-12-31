@@ -149,10 +149,11 @@ class SlotRepository {
         studentsOf(
             sql,
             """
-            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name
+            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name, i.name as instrument_name
               from enrollment_slots es
               join enrollments e on e.id = es.enrollment_id
               join students s on s.id = e.student_id
+              join instruments i on i.id = e.instrument_id
              where es.slot_id in (:slots) and e.status = 'active' and e.school_id = :school
              order by s.name
             """,
@@ -164,10 +165,11 @@ class SlotRepository {
         studentsOf(
             sql,
             """
-            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name
+            select es.slot_id, e.id as enrollment_id, s.id as student_id, s.name as student_name, i.name as instrument_name
               from enrollment_slots es
               join teacher_enrollments e on e.id = es.enrollment_id
               join students s on s.id = e.student_id
+              join instruments i on i.id = e.instrument_id
              where es.slot_id in (:slots) and e.status = 'active' and s.school_id = :school
              order by s.name
             """,
@@ -180,7 +182,12 @@ class SlotRepository {
         return sql.sql(query)
             .param("slots", slotIds)
             .param("school", schoolId)
-            .query { rs, _ -> rs.getLong("slot_id") to SlotStudent(rs.getLong("enrollment_id"), rs.getLong("student_id"), rs.getString("student_name")) }
+            .query { rs, _ -> rs.getLong("slot_id") to SlotStudent(
+                rs.getLong("enrollment_id"),
+                rs.getLong("student_id"),
+                rs.getString("student_name"),
+                rs.getString("instrument_name"),
+            ) }
             .list()
             .groupBy({ it.first }, { it.second })
     }
