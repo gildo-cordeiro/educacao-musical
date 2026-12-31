@@ -16,12 +16,14 @@ Future<int> saveSlot(
   required String kind,
   required int capacity,
   required bool active,
+  int? durationMin,
 }) async {
   final body = {
     'teacherId': teacherId,
     'roomId': roomId,
     'weekday': weekday,
     'startTime': startTime,
+    'durationMin': ?durationMin,
     'kind': kind,
     'capacity': capacity,
     'active': active,
