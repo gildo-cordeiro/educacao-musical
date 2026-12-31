@@ -34,17 +34,18 @@ class StudentLessonsTest : ApiTestBase() {
         return Setup(student, teacher, room, slot)
     }
 
-    private fun lesson(s: Setup, date: LocalDate, status: String, report: String?, attendance: String, note: String?) {
+    private fun lesson(s: Setup, date: LocalDate, status: String, report: String?, attendance: String, note: String?, makeupFor: Long? = null): Long {
         val lesson = jdbc.sql(
             """
-            insert into lessons (slot_id, date, teacher_id, room_id, start_time, duration_min, status, report)
-            values (:slot, :date, :teacher, :room, (select start_time from slots where id = :slot), 60, cast(:status as lesson_status), :report) returning id
+            insert into lessons (slot_id, date, teacher_id, room_id, start_time, duration_min, status, report, makeup_for_id)
+            values (:slot, :date, :teacher, :room, (select start_time from slots where id = :slot), 60, cast(:status as lesson_status), :report, :makeupFor) returning id
             """,
         )
             .param("slot", s.slot).param("date", date).param("teacher", s.teacher).param("room", s.room)
-            .param("status", status).param("report", report).query(Long::class.java).single()
+            .param("status", status).param("report", report).param("makeupFor", makeupFor).query(Long::class.java).single()
         jdbc.sql("insert into attendance (lesson_id, student_id, status, note) values (:l, :s, cast(:a as attendance_status), :n)")
             .param("l", lesson).param("s", s.student).param("a", attendance).param("n", note).update()
+        return lesson
     }
 
     @Test
@@ -61,6 +62,15 @@ class StudentLessonsTest : ApiTestBase() {
             check(JsonPath.read<String>(body, "$.lessons[1].report") == "Trabalhamos escalas")
             check(JsonPath.read<String>(body, "$.lessons[0].note") == "Avisou que estava doente")
         }
+    }
+
+    @Test
+    fun `a lesson that replaces a missed one is marked as a make-up`() {
+        val s = setup()
+        val missed = lesson(s, today.minusDays(14), "held", null, "absent_makeup", null)
+        lesson(s, today.minusDays(7), "held", "Reposição feita", "present", null, makeupFor = missed)
+        val body = get(OWNER, s.student).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(JsonPath.read<List<Boolean>>(body, "$.lessons[*].makeup") == listOf(true, false)) { "makeup flags were ${JsonPath.read<Any>(body, "$.lessons[*].makeup")}" }
     }
 
     @Test

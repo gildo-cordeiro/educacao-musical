@@ -49,7 +49,7 @@ and runs each request's database work as that user, so RLS and the SQL functions
 | `PUT /leads/{id}/student` | owner | `{"studentId": 7}`: marks the lead as enrolled with that student. |
 | `DELETE /leads/{id}` | owner | Deletes a lead (204). 404 for another school's lead; a teacher gets 403. |
 | `GET /students`, `GET /students/{id}` | any role | The school's students (a teacher gets only the students RLS shows them) with `name`, `birthDate`, `phone`, `instagram`, `specialNeeds`, `active` and `guardian` (`name`, `phone`; `cpf` only for the administrator). 404 for another school's student. |
-| `GET /students/{id}/lessons` | any role | The student's past lessons (up to 100, newest first) that have an attendance row: `date`, `startTime`, `lessonStatus`, `report`, `teacherName`, `attendance` and `note`. A teacher sees only their own lessons of the student; 404 when the student isn't visible. |
+| `GET /students/{id}/lessons` | any role | The student's past lessons (up to 100, newest first) that have an attendance row: `date`, `startTime`, `lessonStatus`, `report`, `teacherName`, `attendance`, `note` and `makeup` (true for a lesson that replaces a missed one). A teacher sees only their own lessons of the student; 404 when the student isn't visible. |
 | `POST /students`, `PUT /students/{id}`, `DELETE /students/{id}` | owner | Saves a student with its optional `guardian` in one transaction (without `guardian` an edit keeps the current one; with it, the current one is edited or created); 201 or 200 with `id`, 204 on delete. A delete the database refuses (paid invoice, marked attendance, student from a lead) answers 422 with its message. |
 
 Every other path needs a token. A missing, expired, badly signed or foreign token gets **401**.

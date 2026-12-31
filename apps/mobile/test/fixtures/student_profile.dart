@@ -22,7 +22,7 @@ Map<String, dynamic> attendance(String date, String? status, {String? report, in
   'lesson': {
     'date': date,
     'report': report,
-    'makeup_for_id': makeupFor,
+    'makeup': makeupFor != null,
     'teacher': {'name': 'Ana'},
   },
 };

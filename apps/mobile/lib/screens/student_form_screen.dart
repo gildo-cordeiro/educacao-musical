@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/students_api.dart';
 import '../domain/age.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 
 /// Pops the saved student's id.
@@ -30,7 +30,6 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   bool _active = true;
   bool _saving = false;
   // Kept after a partial save, so tapping Salvar again doesn't create duplicates.
-  late int? _guardianId = widget.student?['guardian_id'];
   late int? _studentId = widget.student?['id'];
 
   bool get _isEditing => widget.student != null;
@@ -73,43 +72,20 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      final guardian = {
-        'name': _guardianName.text.trim(),
-        'phone': emptyToNull(_guardianPhone.text),
-        'cpf': emptyToNull(_guardianCpf.text),
-      };
-      if (_guardianName.text.trim().isNotEmpty) {
-        if (_guardianId == null) {
-          final created = await supabase.from('guardians').insert(guardian).select('id').single();
-          _guardianId = created['id'];
-        } else {
-          await supabase.from('guardians').update(guardian).eq('id', _guardianId!);
-        }
-      }
-
-      final data = {
-        'name': _name.text.trim(),
-        'birth_date': _birthDate?.toIso8601String().substring(0, 10),
-        'phone': emptyToNull(_phone.text),
-        'instagram': emptyToNull(_instagram.text),
-        'special_needs': emptyToNull(_specialNeeds.text),
-        'guardian_id': _guardianId,
-        'active': _active,
-      };
-      if (_studentId == null) {
-        final created = await supabase.from('students').insert(data).select('id').single();
-        _studentId = created['id'];
-      } else {
-        await supabase.from('students').update(data).eq('id', _studentId!);
-      }
-      if (widget.lead != null) {
-        final updated = await supabase
-            .from('leads')
-            .update({'status': 'enrolled', 'student_id': _studentId})
-            .eq('id', widget.lead!['id'])
-            .select('id');
-        if (updated.isEmpty) throw StateError('lead ${widget.lead!['id']} not updated');
-      }
+      final guardianName = _guardianName.text.trim();
+      _studentId = await saveStudent(
+        _studentId,
+        name: _name.text.trim(),
+        birthDate: _birthDate?.toIso8601String().substring(0, 10),
+        phone: emptyToNull(_phone.text),
+        instagram: emptyToNull(_instagram.text),
+        specialNeeds: emptyToNull(_specialNeeds.text),
+        active: _active,
+        guardian: guardianName.isEmpty
+            ? null
+            : (name: guardianName, phone: emptyToNull(_guardianPhone.text), cpf: emptyToNull(_guardianCpf.text)),
+      );
+      if (widget.lead != null) await markLeadEnrolled(widget.lead!['id'], _studentId!);
       if (mounted) Navigator.of(context).pop(_studentId);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);

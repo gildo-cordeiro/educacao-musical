@@ -41,7 +41,7 @@ class StudentRepository {
         sql.sql(
             """
             select l.id, l.date, l.start_time, l.status::text as lesson_status, l.report, t.name as teacher_name,
-                   a.status::text as attendance, a.note
+                   a.status::text as attendance, a.note, l.makeup_for_id is not null as is_makeup
               from attendance a
               join lessons l on l.id = a.lesson_id
               join teachers t on t.id = l.teacher_id
@@ -64,6 +64,7 @@ class StudentRepository {
                     teacherName = rs.getString("teacher_name"),
                     attendance = rs.getString("attendance"),
                     note = rs.getString("note"),
+                    makeup = rs.getBoolean("is_makeup"),
                 )
             }
             .list()

@@ -37,4 +37,5 @@ data class StudentLesson(
     val teacherName: String,
     val attendance: String?,
     val note: String?,
+    val makeup: Boolean,
 )
