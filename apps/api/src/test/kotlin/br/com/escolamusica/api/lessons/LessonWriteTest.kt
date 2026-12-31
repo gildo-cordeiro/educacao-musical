@@ -84,8 +84,8 @@ class LessonWriteTest : ApiTestBase() {
 
     @Test
     fun `a teacher still sees the attendance of a student whose enrollment ended`() {
-        val s = setup(4, "09:00")
-        val day = pastMonday.plusDays(3)
+        val s = setup(0, "13:15")
+        val day = pastMonday.minusDays(1)
         val lesson = lessonOf(s.slot, day)
         jdbc.sql("update enrollments set status = 'ended' where student_id = :s").param("s", s.student).update()
         val body = get(TEACHER, day).andExpect { status { isOk() } }.andReturn().response.contentAsString
