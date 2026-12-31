@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Notare', {
+    self.registration.showNotification(data.title || 'Educação Musical', {
       body: data.body || '',
       icon: 'icons/Icon-192.png',
       badge: 'icons/Icon-192.png',

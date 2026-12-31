@@ -1,4 +1,4 @@
-package br.app.notare
+package br.com.educacaomusical
 
 import io.flutter.embedding.android.FlutterActivity
 

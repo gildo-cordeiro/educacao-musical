@@ -50,7 +50,7 @@ If sending fails that morning, it isn't retried; the next one comes the followin
 
 - **Daily summary** fails with "Missing the API_JOBS_TOKEN secret": add it (deploy.md, step 8). With 403 the value differs from
   the API's `api-jobs-token`; with 503 the API has no token yet (run **API deploy** after creating the secret).
-- The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Notare** > allow.
+- The card shows **Avisos bloqueados**: on the iPhone, **Ajustes > Notificações > Educação Musical** > allow.
 - "Não foi possível concluir" when tapping **Ativar avisos**: open **Cloud Run > music-school-api > Logs**
   and copy the latest error into the chat.
 - "Este navegador não deixou ativar os avisos" or another error that isn't in the function's Logs: the problem was on the

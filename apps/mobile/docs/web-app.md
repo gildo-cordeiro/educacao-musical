@@ -55,7 +55,7 @@ deploy sets the service's environment variables again.
 
 1. Open the address in **Safari**.
 2. Tap the **Share** button (square with an arrow), scroll down, tap **Adicionar à Tela de Início**, then **Adicionar**.
-3. Open it from the new **Notare** icon and log in. The icon keeps its own login, separate from Safari.
+3. Open it from the new **Educação Musical** icon and log in. The icon keeps its own login, separate from Safari.
 
 It also works in a computer's browser, and on Android as a site (teachers keep using the APK).
 
