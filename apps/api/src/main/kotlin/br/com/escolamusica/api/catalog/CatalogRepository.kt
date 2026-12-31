@@ -58,13 +58,6 @@ class CatalogRepository {
             .param("school", schoolId)
             .update()
 
-    fun instrumentHasTeachers(sql: UserSql, schoolId: Long, id: Long): Boolean =
-        sql.sql("select exists (select 1 from teacher_instruments where instrument_id = :id and school_id = :school)")
-            .param("id", id)
-            .param("school", schoolId)
-            .query(Boolean::class.java)
-            .single()
-
     fun insertRoom(sql: UserSql, room: SaveRoom): Long =
         sql.sql("insert into rooms (name) values (:name) returning id")
             .param("name", room.name)

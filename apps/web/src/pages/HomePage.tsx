@@ -15,12 +15,18 @@ import { HomeGateway, type HomeSummary } from './homeGateway'
 
 const CARD = 'flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 shadow-card'
 
-function Stat({ label, value, hint, alert = false }: { label: string; value: number; hint: string; alert?: boolean }) {
+function Stat({ label, value, hint, hintTo, alert = false }: { label: string; value: number; hint?: string; hintTo?: string; alert?: boolean }) {
   return (
     <div className={CARD}>
       <span className="text-[13px] text-muted-foreground">{label}</span>
       <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : ''}`}>{value}</span>
-      <span className="text-[13px] text-muted-foreground">{hint}</span>
+      {!hint ? null : hintTo ? (
+        <Link to={hintTo} className="text-[13px] text-muted-foreground no-underline hover:underline">
+          {hint}
+        </Link>
+      ) : (
+        <span className="text-[13px] text-muted-foreground">{hint}</span>
+      )}
     </div>
   )
 }
@@ -65,6 +71,7 @@ export function HomePage() {
       title: 'Aula experimental',
       detail: [trial.name, trial.instrumentName, trial.teacherName].filter(Boolean).join(' · '),
       badge: 'Agendada',
+      to: '/interessados',
     }))
     const lessons = summary.lessons.map((lesson) => ({
       key: `l${lesson.id}`,
@@ -72,6 +79,7 @@ export function HomePage() {
       title: `Aula, ${plural(lesson.students, 'aluno', 'alunos')}`,
       detail: isOwner ? `${lesson.roomName} · ${lesson.teacherName}` : lesson.roomName,
       badge: null,
+      to: null,
     }))
     return [...trials, ...lessons].sort((a, b) => a.time.localeCompare(b.time))
   }, [summary, isOwner])
@@ -111,7 +119,7 @@ export function HomePage() {
               <Stat label="Repasses a pagar" value={money.payoutsToPay.count} hint={formatMoney(money.payoutsToPay.total)} />
             </>
           )}
-          <Stat label="Aulas hoje" value={summary.lessons.length} hint={plural(summary.trials.length, 'aula experimental', 'aulas experimentais')} />
+          <Stat label="Aulas hoje" value={summary.lessons.length} hint={summary.trials.length > 0 ? plural(summary.trials.length, 'aula experimental', 'aulas experimentais') : undefined} hintTo={summary.trials.length > 0 ? '/interessados' : undefined} />
         </div>
       )}
       {summary && (
@@ -153,10 +161,17 @@ export function HomePage() {
                   {agenda.map((entry) => (
                     <li key={entry.key} className={`flex items-center gap-3 p-3.5 md:px-5 ${listRow}`}>
                       <span className="w-12 shrink-0 font-bold">{hourLabel(entry.time)}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{entry.title}</span>
-                        <span className="block text-[13px] text-muted-foreground">{entry.detail}</span>
-                      </span>
+                      {entry.to ? (
+                        <Link to={entry.to} className="min-w-0 flex-1 no-underline">
+                          <span className="block font-semibold">{entry.title}</span>
+                          <span className="block text-[13px] text-muted-foreground">{entry.detail}</span>
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{entry.title}</span>
+                          <span className="block text-[13px] text-muted-foreground">{entry.detail}</span>
+                        </span>
+                      )}
                       {entry.badge && <Badge variant="warning">{entry.badge}</Badge>}
                     </li>
                   ))}

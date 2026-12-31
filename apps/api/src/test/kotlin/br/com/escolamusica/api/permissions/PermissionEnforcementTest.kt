@@ -216,28 +216,6 @@ class PermissionEnforcementTest : ApiTestBase() {
     }
 
     @Test
-    fun `a teacher manages the catalog only when the admin allows it`() {
-        val name = ScheduleTestData.unique("Sala")
-        refused(post(TEACHER, "/rooms", """{"name":"$name"}"""))
-        refused(post(TEACHER, "/instruments", """{"name":"${ScheduleTestData.unique("Instr")}","priceTier":"standard"}"""))
-        refused(post(TEACHER, "/plans", """{"name":"${ScheduleTestData.unique("Plano")}","classesPerWeek":3,"drumsPrice":300,"standardPrice":250}"""))
-        turnOn("catalog_manage")
-        val created = post(TEACHER, "/rooms", """{"name":"$name"}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString
-        val room = JsonPath.read<Number>(created, "$.id").toLong()
-        put(TEACHER, "/rooms/$room", """{"name":"$name 2"}""").andExpect { status { isOk() } }
-        check(jdbc.sql("select name from rooms where id = :i").param("i", room).query(String::class.java).single() == "$name 2")
-        val plan = JsonPath.read<Number>(
-            post(TEACHER, "/plans", """{"name":"${ScheduleTestData.unique("Plano")}","classesPerWeek":3,"drumsPrice":300,"standardPrice":250}""")
-                .andExpect { status { isCreated() } }.andReturn().response.contentAsString,
-            "$.id",
-        ).toLong()
-        mockMvc.delete("/plans/$plan") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
-        mockMvc.delete("/rooms/$room") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
-        turnOff("catalog_manage")
-        refused(post(TEACHER, "/rooms", """{"name":"${ScheduleTestData.unique("Sala")}"}"""))
-    }
-
-    @Test
     fun `a teacher edits the school name and contact but never sees or changes the CNPJ, the Pix key or the default payout`() {
         val school = jdbc.sql("select id, name, cnpj, city, phone, pix_key, default_payout_percentage::text as percentage from schools where name = 'Educação Musical'")
             .query { rs, _ -> listOf(rs.getLong("id"), rs.getString("name"), rs.getString("cnpj"), rs.getString("city"), rs.getString("phone"), rs.getString("pix_key"), rs.getString("percentage")) }
@@ -267,23 +245,6 @@ class PermissionEnforcementTest : ApiTestBase() {
                 .param("phone", school[4]).param("pix", school[5]).param("percentage", school[6])
                 .update()
         }
-    }
-
-    @Test
-    fun `a teacher with the catalog switch cannot delete an instrument that teachers teach`() {
-        turnOn("catalog_manage")
-        val created = post(OWNER, "/instruments", """{"name":"${ScheduleTestData.unique("Instr")}","priceTier":"standard"}""")
-            .andExpect { status { isCreated() } }.andReturn().response.contentAsString
-        val instrument = JsonPath.read<Number>(created, "$.id").toLong()
-        val teacher = ScheduleTestData.teacherOf(jdbc, TEACHER)
-        jdbc.sql("insert into teacher_instruments (teacher_id, instrument_id, school_id) values (:t, :i, (select school_id from teachers where id = :t))")
-            .param("t", teacher).param("i", instrument).update()
-        mockMvc.delete("/instruments/$instrument") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }
-            .andExpect {
-                status { isConflict() }
-                jsonPath("$.message") { value("Este instrumento está ligado a professores. Só o administrador pode excluí-lo.") }
-            }
-        mockMvc.delete("/instruments/$instrument") { header("Authorization", "Bearer ${token(sub = OWNER)}") }.andExpect { status { isNoContent() } }
     }
 
     @Test
