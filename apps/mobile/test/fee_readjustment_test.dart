@@ -34,6 +34,14 @@ void main() {
       expect(groups.map((g) => g.preselected), [true, false, true]);
     });
 
+    test('preselects the largest group of each plan price when both tiers differ', () {
+      final groups = groupFeeDifferences([
+        _difference(1, 'Start', 'Violão', 60, 70),
+        _difference(2, 'Start', 'Bateria', 80, 90),
+      ]);
+      expect(groups.map((g) => g.preselected), [true, true]);
+    });
+
     test('sums how much the monthly total changes', () {
       final groups = groupFeeDifferences([
         _difference(1, 'Start', 'Violão', 60, 70),

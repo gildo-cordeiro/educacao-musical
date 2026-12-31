@@ -49,8 +49,13 @@ class FeeReadjustmentTest : ApiTestBase() {
         }
     }
 
-    private fun amountOf(invoice: Long): BigDecimal =
-        jdbc.sql("select amount from invoices where id = :id").param("id", invoice).query(BigDecimal::class.java).single()
+    private fun amountIn(enrollment: Long, month: YearMonth): BigDecimal =
+        jdbc.sql("select amount from invoices where enrollment_id = :e and reference_month = :m")
+            .param("e", enrollment).param("m", month.atDay(1)).query(BigDecimal::class.java).single()
+
+    private fun dueIn(enrollment: Long, month: YearMonth): LocalDate =
+        jdbc.sql("select due_date from invoices where enrollment_id = :e and reference_month = :m")
+            .param("e", enrollment).param("m", month.atDay(1)).query(LocalDate::class.java).single()
 
     private fun feeOf(enrollment: Long): BigDecimal =
         jdbc.sql("select monthly_fee from enrollments where id = :id").param("id", enrollment).query(BigDecimal::class.java).single()
@@ -86,17 +91,14 @@ class FeeReadjustmentTest : ApiTestBase() {
     @Test
     fun `from next month the open invoices before it, paid ones and other months keep their value`() {
         val w = World()
-        val overdue = w.invoice(w.enrollment, thisMonth.minusMonths(1))
-        val current = w.invoice(w.enrollment, thisMonth)
-        val next = w.invoice(w.enrollment, thisMonth.plusMonths(1))
-        val later = w.invoice(w.enrollment, thisMonth.plusMonths(2))
+        w.invoice(w.enrollment, thisMonth.minusMonths(1))
+        w.invoice(w.enrollment, thisMonth)
+        w.invoice(w.enrollment, thisMonth.plusMonths(1))
+        w.invoice(w.enrollment, thisMonth.plusMonths(2))
         val paid = w.invoice(w.enrollment, thisMonth.plusMonths(3))
-        mockMvc.post("/invoices/$paid/payment") {
-            header("Authorization", "Bearer ${token(sub = OWNER)}")
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"paidOn":"${LocalDate.now()}","method":"pix"}"""
-        }.andExpect { status { isOk() } }
-        val dueOfCurrent = jdbc.sql("select due_date from invoices where id = :id").param("id", current).query(LocalDate::class.java).single()
+        jdbc.sql("update invoices set status = 'paid', paid_on = current_date, payment_method = 'pix' where id = :id").param("id", paid).update()
+        val dueOfCurrent = dueIn(w.enrollment, thisMonth)
+        val dueOfOverdue = dueIn(w.enrollment, thisMonth.minusMonths(1))
 
         readjust(OWNER, thisMonth.plusMonths(1), w.enrollment, preview = true).andExpect {
             status { isOk() }
@@ -111,32 +113,47 @@ class FeeReadjustmentTest : ApiTestBase() {
         readjust(OWNER, thisMonth.plusMonths(1), w.enrollment).andExpect { status { isOk() } }
 
         check(feeOf(w.enrollment).compareTo(BigDecimal(100)) == 0)
-        check(amountOf(overdue).compareTo(BigDecimal(60)) == 0)
-        check(amountOf(current).compareTo(BigDecimal(60)) == 0)
-        check(jdbc.sql("select due_date from invoices where id = :id").param("id", current).query(LocalDate::class.java).single() == dueOfCurrent)
-        check(amountOf(next).compareTo(BigDecimal(100)) == 0)
-        check(amountOf(later).compareTo(BigDecimal(100)) == 0)
-        check(amountOf(paid).compareTo(BigDecimal(60)) == 0)
+        check(amountIn(w.enrollment, thisMonth.minusMonths(1)).compareTo(BigDecimal(60)) == 0)
+        check(dueIn(w.enrollment, thisMonth.minusMonths(1)) == dueOfOverdue)
+        check(amountIn(w.enrollment, thisMonth).compareTo(BigDecimal(60)) == 0)
+        check(dueIn(w.enrollment, thisMonth) == dueOfCurrent)
+        check(amountIn(w.enrollment, thisMonth.plusMonths(1)).compareTo(BigDecimal(100)) == 0)
+        check(amountIn(w.enrollment, thisMonth.plusMonths(2)).compareTo(BigDecimal(100)) == 0)
+        check(amountIn(w.enrollment, thisMonth.plusMonths(3)).compareTo(BigDecimal(60)) == 0)
+        check(jdbc.sql("select status::text from invoices where id = :id").param("id", paid).query(String::class.java).single() == "paid")
     }
 
     @Test
     fun `from the current month the current open invoice follows the plan too`() {
         val w = World()
-        val overdue = w.invoice(w.enrollment, thisMonth.minusMonths(1))
-        val current = w.invoice(w.enrollment, thisMonth)
+        w.invoice(w.enrollment, thisMonth.minusMonths(1))
+        w.invoice(w.enrollment, thisMonth)
         readjust(OWNER, thisMonth, w.enrollment).andExpect { status { isOk() } }
-        check(amountOf(overdue).compareTo(BigDecimal(60)) == 0)
-        check(amountOf(current).compareTo(BigDecimal(100)) == 0)
+        check(amountIn(w.enrollment, thisMonth.minusMonths(1)).compareTo(BigDecimal(60)) == 0)
+        check(amountIn(w.enrollment, thisMonth).compareTo(BigDecimal(100)) == 0)
+    }
+
+    @Test
+    fun `an enrollment of another school is refused and nothing changes`() {
+        val w = World()
+        w.invoice(w.enrollment, thisMonth.plusMonths(1))
+        readjust(OWNER_B, thisMonth.plusMonths(1), w.enrollment).andExpect { status { isUnprocessableEntity() } }
+        mockMvc.get("/enrollments/fee-differences") { header("Authorization", "Bearer ${token(sub = OWNER_B)}") }.andExpect {
+            status { isOk() }
+            jsonPath("$.differences[?(@.enrollmentId == ${w.enrollment})]") { isEmpty() }
+        }
+        check(feeOf(w.enrollment).compareTo(BigDecimal(60)) == 0)
+        check(amountIn(w.enrollment, thisMonth.plusMonths(1)).compareTo(BigDecimal(60)) == 0)
     }
 
     @Test
     fun `only the chosen enrollments change`() {
         val w = World()
         val other = w.enroll(60)
-        val otherInvoice = w.invoice(other, thisMonth.plusMonths(1))
+        w.invoice(other, thisMonth.plusMonths(1))
         readjust(OWNER, thisMonth.plusMonths(1), w.enrollment).andExpect { status { isOk() } }
         check(feeOf(other).compareTo(BigDecimal(60)) == 0)
-        check(amountOf(otherInvoice).compareTo(BigDecimal(60)) == 0)
+        check(amountIn(other, thisMonth.plusMonths(1)).compareTo(BigDecimal(60)) == 0)
     }
 
     @Test

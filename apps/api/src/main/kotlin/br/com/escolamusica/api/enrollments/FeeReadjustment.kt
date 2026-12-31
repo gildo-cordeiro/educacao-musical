@@ -13,7 +13,7 @@ data class FeeDifference(
     val planFee: BigDecimal,
 )
 
-data class OpenInvoiceSnapshot(val id: Long, val amount: BigDecimal, val dueDate: LocalDate)
+data class OpenInvoiceSnapshot(val enrollmentId: Long, val referenceMonth: LocalDate, val amount: BigDecimal, val dueDate: LocalDate)
 
 data class FeeReadjustmentSummary(
     val enrollments: Int,

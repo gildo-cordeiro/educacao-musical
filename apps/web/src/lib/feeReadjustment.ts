@@ -31,10 +31,11 @@ export function groupFeeDifferences(differences: FeeDifference[]): FeeGroup[] {
   const result = [...groups.values()]
   const largestOfPlan = new Map<string, FeeGroup>()
   for (const group of result) {
-    const largest = largestOfPlan.get(group.planName)
-    if (!largest || group.members.length > largest.members.length) largestOfPlan.set(group.planName, group)
+    const key = `${group.planName}|${group.planFee}`
+    const largest = largestOfPlan.get(key)
+    if (!largest || group.members.length > largest.members.length) largestOfPlan.set(key, group)
   }
-  for (const group of result) group.preselected = largestOfPlan.get(group.planName) === group
+  for (const group of result) group.preselected = largestOfPlan.get(`${group.planName}|${group.planFee}`) === group
   return result
 }
 

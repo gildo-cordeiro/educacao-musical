@@ -65,10 +65,17 @@ class FeeReadjustmentRepository {
             .single()
 
     fun openInvoicesBefore(sql: UserSql, enrollmentIds: List<Long>, from: LocalDate): List<OpenInvoiceSnapshot> =
-        sql.sql("select id, amount, due_date from invoices where enrollment_id in (:ids) and status = 'open' and reference_month < :from")
+        sql.sql("select enrollment_id, reference_month, amount, due_date from invoices where enrollment_id in (:ids) and status = 'open' and reference_month < :from")
             .param("ids", enrollmentIds)
             .param("from", from)
-            .query { rs, _ -> OpenInvoiceSnapshot(rs.getLong("id"), rs.getBigDecimal("amount"), rs.getObject("due_date", LocalDate::class.java)) }
+            .query { rs, _ ->
+                OpenInvoiceSnapshot(
+                    rs.getLong("enrollment_id"),
+                    rs.getObject("reference_month", LocalDate::class.java),
+                    rs.getBigDecimal("amount"),
+                    rs.getObject("due_date", LocalDate::class.java),
+                )
+            }
             .list()
 
     fun applyPlanFees(sql: UserSql, schoolId: Long, enrollmentIds: List<Long>) {
@@ -101,10 +108,19 @@ class FeeReadjustmentRepository {
     }
 
     fun restoreInvoice(sql: UserSql, snapshot: OpenInvoiceSnapshot) {
-        sql.sql("update invoices set amount = :amount, due_date = :due where id = :id and status = 'open'")
-            .param("amount", snapshot.amount)
+        sql.sql(
+            """
+            insert into invoices (enrollment_id, reference_month, due_date, amount)
+            values (:enrollment, :month, :due, :amount)
+            on conflict (enrollment_id, reference_month) do update
+               set amount = excluded.amount, due_date = excluded.due_date
+             where invoices.status = 'open'
+            """,
+        )
+            .param("enrollment", snapshot.enrollmentId)
+            .param("month", snapshot.referenceMonth)
             .param("due", snapshot.dueDate)
-            .param("id", snapshot.id)
+            .param("amount", snapshot.amount)
             .update()
     }
 

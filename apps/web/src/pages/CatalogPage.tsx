@@ -104,7 +104,7 @@ export function CatalogPage() {
       setEnrollments(enrollmentList)
       setSlots(slotList)
       setTeachers(teacherList)
-      setDifferences(isOwner ? await enrollmentsGateway.feeDifferences().catch(() => []) : [])
+      setDifferences(isOwner ? await enrollmentsGateway.feeDifferences() : [])
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o catálogo.')
     }

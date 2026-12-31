@@ -90,7 +90,8 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
   const slots = useMemo(() => eligibleSlots(catalog?.slots ?? [], teacherId === '' ? null : Number(teacherId), enrollment?.id ?? null), [catalog, teacherId, enrollment])
 
   const planFee = suggestedFee(plan, instrument)
-  const feeDiffersFromPlan = enrollment !== undefined && planFee !== null && parseMoneyInput(fee) !== planFee
+  const typedFee = parseMoneyInput(fee)
+  const feeDiffersFromPlan = enrollment !== undefined && planFee !== null && typedFee !== null && typedFee !== planFee
 
   useEffect(() => {
     if (feeTouched) return
@@ -230,7 +231,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
           {showFee && feeDiffersFromPlan && plan && planFee !== null && (
             <div role="note" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-ink">
               <span>
-                Hoje o plano {plan.name} custa <b>{formatMoney(planFee)}</b>. Esta matrícula está com {formatMoney(parseMoneyInput(fee) ?? 0)}.
+                Hoje o plano {plan.name} custa <b>{formatMoney(planFee)}</b>. Esta matrícula está com {formatMoney(typedFee ?? 0)}.
               </span>
               <Button
                 type="button"

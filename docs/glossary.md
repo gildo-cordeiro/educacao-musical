@@ -22,6 +22,7 @@ Terms used in the code and the docs, and their names in the app.
 | Owner / Teacher | The two staff roles (administrador / professor in the app; `owner` was called dono before ADR 0041). A login may hold both and uses one at a time, its active role. |
 | School / User role | Escola in the app (`schools`). Its `cnpj` (renamed from `tax_id` in migration 0027) is the school's CNPJ, required for new schools (ADR 0045). `user_roles` gives a login its roles in its one school, one row per role, ended with `left_at` (ADR 0041); every business table has a `school_id` (ADR 0039). |
 | Instrument / Room / Plan | Instrumento / sala / plano in the app. A plan's "preço de bateria" and "preço padrão" are `drums_price` and `standard_price`; the instrument's `price_tier` picks one. |
+| Fee readjustment | *Reajustar mensalidades* in the app and site: applies a plan's current price to the `monthly_fee` of active enrollments and to their open invoices from a start month on. Paid and earlier invoices stay (ADR 0073). |
 | Lesson / Holiday | Aula / feriado in the app (`lessons`, `holidays`). A lesson's `status` is `scheduled`, `held` (Dada) or `cancelled` (Cancelada) (`makeup` is unused); on a holiday it shows "Feriado" and counts as given. |
 | Make-up lesson | Reposição in the app: a lesson with `makeup_for_id` set to the missed lesson, for one student (ADR 0023). |
 | Teacher permission | Permissão do professor: one of the 25 switches in the administrator's *Permissões dos professores* screen; it decides which screens, buttons and API actions a teacher gets (ADR 0060). |

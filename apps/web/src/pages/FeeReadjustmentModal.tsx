@@ -38,6 +38,7 @@ export function FeeReadjustmentModal({ differences, onDone, onClose }: FeeReadju
   useEffect(() => {
     let current = true
     setSummary(null)
+    setError(null)
     if (ids.length === 0) return
     gateway
       .previewReadjustment(month, ids)

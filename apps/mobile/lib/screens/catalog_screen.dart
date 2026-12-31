@@ -40,23 +40,15 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
       loadInstruments(),
       loadRooms(),
       loadPlans(),
-      _loadDifferences(),
+      loadFeeDifferences(),
     ]);
     setState(() => _data = data);
     return data;
   }
 
-  Future<List<FeeDifference>> _loadDifferences() async {
-    try {
-      return await loadFeeDifferences();
-    } catch (_) {
-      return const [];
-    }
-  }
-
   Future<void> _open(Widget form, {Map<String, dynamic>? plan}) async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => form));
-    if (saved != true) return;
+    if (saved != true || !mounted) return;
     final List<dynamic> data;
     try {
       data = await _reload();
@@ -75,7 +67,7 @@ class _CatalogScreenState extends State<CatalogScreen> with SingleTickerProvider
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => FeeReadjustmentScreen(differences: differences)),
     );
-    if (done == true) _reload();
+    if (done == true && mounted) _reload();
   }
 
   Widget? _differencesBanner(List<dynamic>? data) {

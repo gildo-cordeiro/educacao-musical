@@ -111,7 +111,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
       standardPrice: plan['standard_price'],
     );
     final current = parseDecimal(_monthlyFee.text);
-    if (current == planFee) return const SizedBox.shrink();
+    if (current == null || current == planFee) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Card(

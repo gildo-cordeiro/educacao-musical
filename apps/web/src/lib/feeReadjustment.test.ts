@@ -44,3 +44,13 @@ describe('readjustmentMonths', () => {
     ])
   })
 })
+
+describe('groupFeeDifferences with both price tiers', () => {
+  it('preselects the largest group of each plan price', () => {
+    const groups = groupFeeDifferences([
+      difference(1, 'Start', 'Violão', 60, 70),
+      difference(2, 'Start', 'Bateria', 80, 90),
+    ])
+    expect(groups.map((group) => group.preselected)).toEqual([true, true])
+  })
+})

@@ -145,7 +145,8 @@ class _FeeReadjustmentScreenState extends State<FeeReadjustmentScreen> {
             ),
             items: [for (final m in _months) DropdownMenuItem(value: m, child: Text(readjustmentMonthLabel(m)))],
             onChanged: (value) {
-              setState(() => _month = value!);
+              if (value == null) return;
+              setState(() => _month = value);
               _refreshSummary();
             },
           ),

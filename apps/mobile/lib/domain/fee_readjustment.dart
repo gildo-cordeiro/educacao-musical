@@ -76,11 +76,12 @@ List<FeeGroup> groupFeeDifferences(List<FeeDifference> differences) {
   final result = groups.values.toList();
   final largestOfPlan = <String, FeeGroup>{};
   for (final group in result) {
-    final largest = largestOfPlan[group.planName];
-    if (largest == null || group.members.length > largest.members.length) largestOfPlan[group.planName] = group;
+    final key = '${group.planName}|${group.planFee}';
+    final largest = largestOfPlan[key];
+    if (largest == null || group.members.length > largest.members.length) largestOfPlan[key] = group;
   }
   for (final group in result) {
-    group.preselected = identical(largestOfPlan[group.planName], group);
+    group.preselected = identical(largestOfPlan['${group.planName}|${group.planFee}'], group);
   }
   return result;
 }
