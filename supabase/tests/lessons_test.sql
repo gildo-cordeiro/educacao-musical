@@ -131,7 +131,7 @@ begin
   update lessons set report = 'Escalas maiores' where id = v_lesson;
   assert (select report from lessons where id = v_lesson) = 'Escalas maiores', 'a teacher writes in their lesson';
   perform pg_temp.expect_error(format('update lessons set status = ''cancelled'' where id = %s', v_lesson),
-    'Só o dono pode cancelar%');
+    'O administrador não liberou%');
   perform pg_temp.expect_error(format('update lessons set start_time = ''08:00'' where id = %s', v_lesson),
     'Só o dono pode mudar%');
   perform pg_temp.expect_error(format('update lessons set moved_from_id = %s where id = %s', v_lesson, v_lesson),

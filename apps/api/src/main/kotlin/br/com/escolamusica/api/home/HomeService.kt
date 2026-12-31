@@ -31,10 +31,12 @@ class HomeService(
         return HomeSummary(today, finance?.money, finance?.attention.orEmpty(), todayLessons(token, today), todayTrials(token, today))
     }
 
-    private fun todayLessons(token: UserToken, today: LocalDate): List<TodayLesson> =
-        lessons.listPeriod(token, today, today).lessons
-            .filter { it.lesson.status != "cancelled" }
+    private fun todayLessons(token: UserToken, today: LocalDate): List<TodayLesson> {
+        val own = lessons.ownTeacherId(token)
+        return lessons.listPeriod(token, today, today).lessons
+            .filter { it.lesson.status != "cancelled" && (own == null || it.lesson.teacherId == own) }
             .map { TodayLesson(it.lesson.id, it.lesson.startTime.toString(), it.lesson.roomName, it.lesson.teacherName, it.lesson.status, it.attendance.size) }
+    }
 
     private fun todayTrials(token: UserToken, today: LocalDate): List<TodayTrial> {
         if (!db.asUser(token) { it.permissions.has(Permission.TRIAL_RESULT) }) return emptyList()

@@ -87,11 +87,10 @@ class LessonRepository {
         sql.sql(
             """
             select l.id, l.date, l.start_time, l.duration_min, l.status::text as status, l.report,
-                   l.room_id, r.name as room_name, l.teacher_id, t.name as teacher_name, o.date as makeup_for_date,
+                   l.room_id, r.name as room_name, l.teacher_id, coalesce(teacher_name_of(l.teacher_id), 'Professor') as teacher_name, o.date as makeup_for_date,
                    f.date as moved_from_date, mv.date as moved_to_date
               from lessons l
               join rooms r on r.id = l.room_id
-              join teachers t on t.id = l.teacher_id
               left join lessons o on o.id = l.makeup_for_id
               left join lessons f on f.id = l.moved_from_id
               left join lateral (select n.date from lessons n where n.moved_from_id = l.id limit 1) mv on true
@@ -168,6 +167,17 @@ class LessonRepository {
             .param("to", to)
             .query { rs, _ -> HolidayRecord(rs.getObject("date", LocalDate::class.java), rs.getString("name")) }
             .list()
+
+    fun callerTeacherId(sql: UserSql): Long? =
+        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.list().firstOrNull()
+
+    fun teacherOf(sql: UserSql, schoolId: Long, id: Long): Long? =
+        sql.sql("select teacher_id from lessons where id = :id and school_id = :school")
+            .param("id", id)
+            .param("school", schoolId)
+            .query(Long::class.java)
+            .optional()
+            .orElse(null)
 
     fun exists(sql: UserSql, schoolId: Long, id: Long): Boolean =
         sql.sql("select exists (select 1 from lessons where id = :id and school_id = :school)")
