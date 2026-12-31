@@ -47,7 +47,7 @@ export function PermissionsPage() {
       <div className="flex flex-col gap-2">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Permissões dos professores</h1>
         <p className="m-0 max-w-2xl text-base text-muted-foreground">
-          Uma chave para cada ação, valendo para todos os professores. O que estiver desligado some do menu e das telas deles, e a API também recusa.
+          Cada ação tem um interruptor, valendo para todos os professores. O que estiver desligado some do menu e das telas deles e fica bloqueado.
         </p>
       </div>
       {error && (
@@ -62,7 +62,7 @@ export function PermissionsPage() {
             <b>
               {released} de {permissions.length} ações liberadas
             </b>
-            <span className="text-muted-foreground"> · a mudança vale na próxima vez que o professor abrir ou recarregar a tela</span>
+            <span className="text-muted-foreground"> · a mudança vale na próxima vez que o professor abrir o app ou atualizar a tela</span>
           </p>
           {groupPermissions(permissions).map(({ group, items }) => (
             <section key={group} aria-labelledby={`group-${group}`} className="rounded-[20px] border border-line shadow-card bg-surface px-5 pt-5 pb-2 md:px-6">

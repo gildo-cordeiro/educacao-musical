@@ -39,6 +39,7 @@ cd apps/api && ./gradlew build                            # API build and tests 
 
 - Code, database names, docs and ADRs in English. Everything the user sees in Brazilian Portuguese
   (screen text, database and API error messages, seed data). Term mapping: `docs/adr/0007-english-code-portuguese-ui.md`.
+  Those texts are for the school's staff, not for developers: no technical words such as API, banco, servidor, token or chave (Gildo, 2026-12-31). Say what the person can do or what happened, in everyday words.
 - No comments in code. Anything worth explaining, such as the *why* of a non-obvious choice, goes in the docs:
   `docs/`, an ADR, the app's `docs/` or its README (e.g. `apps/api/README.md`).
 - Authorization lives in RLS, business rules in the database (ADRs 0004, 0005). New tables need RLS and policies. New business tables also need a required `school_id`, its index and the `set_school_id` trigger, and their unique rules must include `school_id` (ADR 0039).

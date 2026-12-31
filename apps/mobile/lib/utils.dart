@@ -74,7 +74,7 @@ String _apiMessage(ApiException error) {
   if (status == 403) return _noPermissionMessage;
   if (status >= 400 && status < 500 && message != null) return message;
   if (status == 404) return 'Não encontramos esse cadastro.';
-  if (status >= 500) return 'O servidor está com problema. Tente de novo daqui a pouco.';
+  if (status >= 500) return 'Algo deu errado. Tente de novo daqui a pouco.';
   return unknownErrorMessage;
 }
 

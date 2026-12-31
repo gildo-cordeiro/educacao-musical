@@ -62,7 +62,7 @@ class ErrorHandler {
     private fun answer(status: HttpStatusCode, message: String) = ResponseEntity.status(status).body(ApiError(message))
 
     companion object {
-        const val UNREADABLE = "Os dados enviados estão incompletos ou num formato inválido."
+        const val UNREADABLE = "Confira os dados preenchidos e tente de novo."
 
         val SQL_STATES = mapOf(
             "23505" to (HttpStatus.CONFLICT to "Esse cadastro já existe."),
