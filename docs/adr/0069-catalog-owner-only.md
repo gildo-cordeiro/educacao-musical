@@ -16,5 +16,5 @@
 
 ## Consequences
 
-- A teacher can no longer change plan prices, so the cost of that choice mentioned in ADR 0062 and ADR 0067 is gone.
-- [ADR 0060](0060-teacher-permissions.md) counts 26 actions; the list now has 25, and `lessons_delete` is still the only one "em breve".
+- A teacher can no longer change plan prices, so the cost described in the consequences of ADR 0067 (a teacher changing the price of new enrollments, which [ADR 0062](0062-teacher-enrollment-permissions.md) copies from the plan) is gone.
+- [ADR 0060](0060-teacher-permissions.md) counts 26 actions; the list now has 25 (7 on by default, 18 off), and `lessons_delete` is still the only one "em breve".

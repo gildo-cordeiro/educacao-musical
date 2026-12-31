@@ -9,6 +9,8 @@
 
 ## Decision
 
+Superseded in part: the `catalog_manage` bullets below no longer apply, see [ADR 0069](0069-catalog-owner-only.md).
+
 - With `catalog_manage` (off by default) a teacher creates, edits and deletes instruments, rooms and plans. Migration 0040 adds the three policies per table (insert, update, delete) for a teacher with the switch, always inside their own school, so a row cannot be moved to another school. Deleting something in use still fails on the foreign keys, which run regardless of RLS, and the API answers as it does for the administrator (but see the instruments below). A teacher already reads the prices of the plans (the policy is older and `enrollment_fee_view` does not cover it); the switch lets them change them, and the hint on the permissions screen says so.
 - The catalog screen shows a teacher only the three lists. The students-per-instrument, seats-per-room and enrollments-per-plan figures come from the enrollments, slots and teachers lists, which a teacher does not read, so they are not loaded.
 - With `school_edit` (off by default) a teacher reads and saves the school's name, city, phone and accent color, and sends or removes the logo. The school is written through `ServiceDatabase.run` ([ADR 0045](0045-creating-a-school.md)), so the rule lives only in `SchoolService`. A teacher saves through their own endpoint, `PUT /school/profile`, which carries only those four fields and updates only those columns, so it can never overwrite the CNPJ, the Pix key or the default payout percentage; the full `PUT /school` stays with the administrator. `GET /school` for a teacher comes without the CNPJ and the Pix key and with the percentage 0, and the site hides those three fields.
