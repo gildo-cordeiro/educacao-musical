@@ -46,7 +46,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool get _phoneLogin => isTeacherLoginEmail(_login);
 
-  void _reloadEmail() => setState(() => _email = widget.loadEmail());
+  void _reloadEmail() {
+    setState(() {
+      _email = widget.loadEmail();
+    });
+  }
 
   Future<void> _editName() async {
     final saved = await showDialog<String>(
