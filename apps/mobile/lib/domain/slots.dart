@@ -6,8 +6,7 @@ int compareSlots(Map<String, dynamic> a, Map<String, dynamic> b) {
   return byDay != 0 ? byDay : (a['start_time'] as String).compareTo(b['start_time'] as String);
 }
 
-/// Active enrollments in a slot loaded with `enrollment_slots(enrollment_id, enrollment:enrollments(status, ...))`
-/// (`teacher_enrollments` for teachers).
+/// Active enrollments in a slot that carries `enrollment_slots(enrollment_id, enrollment: {status, ...})`.
 List<Map<String, dynamic>> activeEnrollments(Map<String, dynamic> slot) => [
   for (final link in (slot['enrollment_slots'] as List?) ?? const [])
     if (link['enrollment']?['status'] == 'active') {...link['enrollment'], 'id': link['enrollment_id']},

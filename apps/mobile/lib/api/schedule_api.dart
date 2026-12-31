@@ -1,5 +1,11 @@
 import '../formatters.dart';
 import '../main.dart';
+import 'slots_mappers.dart';
+
+Future<List<Map<String, dynamic>>> loadSlots() async {
+  final body = await api.getJson('/slots');
+  return [for (final s in body['slots'] as List) slotFromApi(s as Map<String, dynamic>)];
+}
 
 Future<int> saveSlot(
   int? id, {

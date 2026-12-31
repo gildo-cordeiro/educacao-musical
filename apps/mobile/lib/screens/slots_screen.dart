@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/schedule_api.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'slot_form_screen.dart';
 
@@ -29,7 +29,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
 
   void _reload() {
     setState(() {
-      _slots = widget.loadSlots?.call() ?? supabase.from('slots').select(slotSelect);
+      _slots = widget.loadSlots?.call() ?? loadSlots();
     });
   }
 

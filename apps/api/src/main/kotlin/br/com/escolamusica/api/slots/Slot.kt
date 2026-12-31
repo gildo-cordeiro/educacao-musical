@@ -45,6 +45,6 @@ data class SlotRow(
     val active: Boolean,
 )
 
-data class SlotStudent(val enrollmentId: Long, val studentId: Long, val studentName: String)
+data class SlotStudent(val enrollmentId: Long, val studentId: Long, val studentName: String, val instrumentName: String)
 
 data class SlotDetails(val row: SlotRow, val students: List<SlotStudent>)

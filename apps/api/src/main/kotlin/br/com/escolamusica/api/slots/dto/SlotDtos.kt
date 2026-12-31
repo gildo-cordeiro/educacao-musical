@@ -48,7 +48,7 @@ data class SaveSlotRequest(
 
 data class SlotIdResponse(val id: Long)
 
-data class SlotStudentResponse(val enrollmentId: Long, val studentId: Long, val studentName: String)
+data class SlotStudentResponse(val enrollmentId: Long, val studentId: Long, val studentName: String, val instrumentName: String)
 
 data class SlotResponse(
     val id: Long,
@@ -79,5 +79,5 @@ fun SlotDetails.toResponse() = SlotResponse(
     kind = row.kind.value,
     capacity = row.capacity,
     active = row.active,
-    students = students.map { SlotStudentResponse(it.enrollmentId, it.studentId, it.studentName) },
+    students = students.map { SlotStudentResponse(it.enrollmentId, it.studentId, it.studentName, it.instrumentName) },
 )

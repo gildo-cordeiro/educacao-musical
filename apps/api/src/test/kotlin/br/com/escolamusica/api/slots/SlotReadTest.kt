@@ -33,7 +33,10 @@ class SlotReadTest : ApiTestBase() {
         check(row["startTime"] == "15:00:00") { "startTime in $row" }
         val students = row["students"] as List<*>
         check(students.size == 1) { "students in $row" }
-        check((students.single() as Map<*, *>)["studentId"] == student.toInt()) { "student in $row" }
+        val booked = students.single() as Map<*, *>
+        check(booked["studentId"] == student.toInt()) { "student in $row" }
+        check(!(booked["studentName"] as String?).isNullOrBlank()) { "student name in $row" }
+        check(!(booked["instrumentName"] as String?).isNullOrBlank()) { "instrument of the student in $row" }
     }
 
     @Test
@@ -52,5 +55,23 @@ class SlotReadTest : ApiTestBase() {
         list(OWNER_B).andExpect { jsonPath("$.slots[?(@.id == $ownSlot)]") { isEmpty() } }
         list(NO_SCHOOL).andExpect { status { isForbidden() } }
         list(null).andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `a teacher reads the students and instruments booked in their own slot`() {
+        val mine = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val room = ScheduleTestData.room(jdbc, unique("Sala"))
+        val plan = ScheduleTestData.plan(jdbc, unique("Plano"), 1)
+        val slot = ScheduleTestData.slot(jdbc, mine, room, 5, "17:25")
+        val student = ScheduleTestData.student(jdbc, unique("Aluno"))
+        ScheduleTestData.enroll(jdbc, student, mine, plan, slot)
+        val body = list(TEACHER).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val found = JsonPath.read<List<Map<String, Any>>>(body, "$.slots[?(@.id == $slot)]")
+        check(found.size == 1) { "expected one slot, got $found" }
+        val booked = found.single()["students"] as List<*>
+        check(booked.size == 1) { "students in ${found.single()}" }
+        val row = booked.single() as Map<*, *>
+        check(!(row["studentName"] as String?).isNullOrBlank()) { "student name in $row" }
+        check(!(row["instrumentName"] as String?).isNullOrBlank()) { "instrument in $row" }
     }
 }
