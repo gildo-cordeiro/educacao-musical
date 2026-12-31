@@ -9,6 +9,8 @@ import '../formatters.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
+const slotDurations = [30, 45, 60, 90, 120];
+
 typedef SlotFormOptions = List<List<Map<String, dynamic>>>;
 
 /// Pops with the saved slot (as `loadSlots` returns it), or null when nothing was saved.
@@ -52,11 +54,16 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
   late final _capacity = TextEditingController(
     text: widget.slot?['kind'] == 'group' ? '${widget.slot!['capacity']}' : '4',
   );
+  late int _durationMin = widget.slot?['duration_min'] ?? 60;
   late bool _active = widget.slot?['active'] ?? true;
   bool _saving = false;
   int? _savedId;
 
   bool get _isEditing => widget.slot != null;
+
+  List<Map<String, dynamic>> get _students => widget.slot == null ? const [] : activeEnrollments(widget.slot!);
+
+  List<int> get _durations => {...slotDurations, _durationMin}.toList()..sort();
 
   @override
   void initState() {
@@ -91,6 +98,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
         roomId: _roomId!,
         weekday: _weekday!,
         startTime: _startTime!,
+        durationMin: _durationMin,
         kind: _kind,
         capacity: _kind == 'group' ? int.parse(_capacity.text.trim()) : 1,
         active: _active,
@@ -109,7 +117,9 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
     final current = _startTime?.split(':').map(int.parse).toList();
     final picked = await showTimePicker(
       context: context,
-      initialTime: current == null ? const TimeOfDay(hour: 14, minute: 0) : TimeOfDay(hour: current[0], minute: current[1]),
+      initialTime: current == null
+          ? const TimeOfDay(hour: 14, minute: 0)
+          : TimeOfDay(hour: current[0], minute: current[1]),
       builder: (context, child) =>
           MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
     );
@@ -148,45 +158,89 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                DropdownButtonFormField<int>(
-                  initialValue: _teacherId,
-                  decoration: const InputDecoration(labelText: 'Professor *'),
-                  items: [for (final t in teachers) DropdownMenuItem(value: t['id'], child: Text(t['name']))],
-                  onChanged: widget.teacherId != null ? null : (v) => setState(() => _teacherId = v),
-                  validator: _required,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  initialValue: _roomId,
-                  decoration: const InputDecoration(labelText: 'Sala *'),
-                  items: [for (final r in rooms) DropdownMenuItem(value: r['id'], child: Text(r['name']))],
-                  onChanged: (v) => setState(() => _roomId = v),
-                  validator: _required,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  initialValue: _weekday,
-                  decoration: const InputDecoration(labelText: 'Dia da semana *'),
-                  items: [for (final d in weekdaysInOrder) DropdownMenuItem(value: d, child: Text(weekdayName(d)))],
-                  onChanged: (v) => setState(() => _weekday = v),
-                  validator: _required,
-                ),
-                const SizedBox(height: 12),
-                FormField<String>(
-                  validator: (_) => _required(_startTime),
-                  builder: (field) => InkWell(
-                    onTap: _pickStartTime,
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: 'Início *',
-                        helperText: 'A aula dura 1 hora',
-                        errorText: field.errorText,
-                        suffixIcon: const Icon(Icons.access_time),
-                      ),
-                      isEmpty: _startTime == null,
-                      child: Text(_startTime ?? ''),
+                if (_students.isNotEmpty) ...[
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text('Alunos neste horário: ${_students.map((e) => e['student']['name']).join(', ')}'),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                ],
+                DropdownButtonFormField<int>(
+                  initialValue: _teacherId,
+                  decoration: InputDecoration(
+                    labelText: 'Professor *',
+                    helperText: _students.isNotEmpty ? 'Tire o aluno nas matrículas para trocar o professor.' : null,
+                    suffixIcon: _students.isNotEmpty ? const Icon(Icons.lock_outline) : null,
+                  ),
+                  items: [for (final t in teachers) DropdownMenuItem(value: t['id'], child: Text(t['name']))],
+                  onChanged: widget.teacherId != null || _students.isNotEmpty
+                      ? null
+                      : (v) => setState(() => _teacherId = v),
+                  validator: _required,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _roomId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Sala *'),
+                        items: [for (final r in rooms) DropdownMenuItem(value: r['id'], child: Text(r['name']))],
+                        onChanged: (v) => setState(() => _roomId = v),
+                        validator: _required,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _weekday,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Dia *'),
+                        items: [
+                          for (final d in weekdaysInOrder) DropdownMenuItem(value: d, child: Text(weekdayName(d))),
+                        ],
+                        onChanged: (v) => setState(() => _weekday = v),
+                        validator: _required,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: FormField<String>(
+                        validator: (_) => _required(_startTime),
+                        builder: (field) => InkWell(
+                          onTap: _pickStartTime,
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              labelText: 'Início *',
+                              errorText: field.errorText,
+                              suffixIcon: const Icon(Icons.access_time),
+                            ),
+                            isEmpty: _startTime == null,
+                            child: Text(_startTime ?? ''),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _durationMin,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Duração'),
+                        items: [for (final m in _durations) DropdownMenuItem(value: m, child: Text('$m min'))],
+                        onChanged: (v) => setState(() => _durationMin = v ?? _durationMin),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 SegmentedButton<String>(
@@ -218,9 +272,17 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Horário ativo'),
-                    subtitle: const Text('Desligue quando o horário deixar de existir'),
+                    subtitle: Text(
+                      _students.isNotEmpty ? 'Só desativa sem alunos' : 'Desligue quando o horário deixar de existir',
+                    ),
                     value: _active,
-                    onChanged: (v) => setState(() => _active = v),
+                    onChanged: _students.isNotEmpty ? null : (v) => setState(() => _active = v),
+                  ),
+                if (_isEditing)
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.repeat),
+                    title: Text('Vale toda semana, a partir de hoje. Aulas passadas não mudam.'),
                   ),
                 const SizedBox(height: 24),
                 FilledButton.icon(

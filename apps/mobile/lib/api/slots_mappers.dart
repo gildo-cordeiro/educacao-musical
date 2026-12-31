@@ -22,3 +22,23 @@ Map<String, dynamic> slotFromApi(Map<String, dynamic> slot) => {
       },
   ],
 };
+
+Map<String, dynamic> slotToApi({
+  required int teacherId,
+  required int roomId,
+  required int weekday,
+  required String startTime,
+  required String kind,
+  required int capacity,
+  required bool active,
+  int? durationMin,
+}) => {
+  'teacherId': teacherId,
+  'roomId': roomId,
+  'weekday': weekday,
+  'startTime': startTime,
+  'durationMin': ?durationMin,
+  'kind': kind,
+  'capacity': capacity,
+  'active': active,
+};
