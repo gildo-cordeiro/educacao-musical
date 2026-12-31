@@ -49,7 +49,7 @@ final schoolAccent = ValueNotifier<Color?>(null);
 
 final api = ApiClient(baseUrl: Uri.parse(apiUrl), accessToken: supabaseAccessToken);
 
-final activeRole = ActiveRole(api: api, supabase: supabase);
+final activeRole = ActiveRole(api: api);
 
 class MusicSchoolApp extends StatelessWidget {
   const MusicSchoolApp({super.key});
