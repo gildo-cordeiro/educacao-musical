@@ -1,6 +1,6 @@
-import { Check, Circle, Repeat } from 'lucide-react'
+import { Check, Circle, MoveRight, Repeat } from 'lucide-react'
 import { entryEnd, hasEnded, lessonTitle, shortStudents, type CalendarEntry } from '../../lib/calendar'
-import { lessonSituation } from '../../lib/lessons'
+import { dayMonth, lessonSituation } from '../../lib/lessons'
 import { cn } from '../../lib/utils'
 import { entryTone } from './entryStyle'
 
@@ -33,7 +33,8 @@ export function EntryBlock({ entry, today, narrow, detailed = false, className, 
       : detailed
         ? `${entry.startTime} · ${lesson.roomName} · ${lesson.teacherName}`
         : `${lesson.roomName} · ${first(lesson.teacherName)}`
-    repeats = !narrow && !lesson.makeupForDate && lesson.status !== 'cancelled'
+    repeats = !narrow && !lesson.makeupForDate && !lesson.movedFromDate && lesson.status !== 'cancelled'
+    if (!narrow && lesson.movedToDate) sub = `Movida para ${dayMonth(lesson.movedToDate)}`
     const label = lessonSituation(lesson, today).label
     if (!narrow && lesson.status !== 'cancelled') {
       if (label === 'Presente') marker = <Check size={13} strokeWidth={3} className="text-success" aria-label="Presença registrada" />
@@ -57,6 +58,7 @@ export function EntryBlock({ entry, today, narrow, detailed = false, className, 
       <span className={cn('block font-semibold', narrow ? 'line-clamp-2 break-words' : 'truncate')}>{title}</span>
       {!narrow && <span className={cn('block truncate text-[11px]', entry.type === 'lesson' && 'text-ink/80', detailed && 'text-xs')}>{sub}</span>}
       {marker && <span className="absolute top-1 right-1.5">{marker}</span>}
+      {!narrow && entry.type === 'lesson' && entry.lesson.movedFromDate && <MoveRight size={13} className="absolute right-1.5 bottom-1 opacity-70" aria-label="Aula movida" />}
       {repeats && <Repeat size={12} className="absolute right-1.5 bottom-1 opacity-70" aria-hidden="true" />}
     </button>
   )

@@ -15,6 +15,8 @@ data class LessonRecord(
     val teacherId: Long,
     val teacherName: String,
     val makeupForDate: LocalDate?,
+    val movedFromDate: LocalDate?,
+    val movedToDate: LocalDate?,
 )
 
 data class AttendanceRecord(
@@ -35,5 +37,24 @@ data class LessonDetails(val lesson: LessonRecord, val attendance: List<Attendan
 data class LessonsOfPeriod(val lessons: List<LessonDetails>, val holidays: List<HolidayRecord>)
 
 data class AttendanceMark(val studentId: Long, val status: String?, val note: String?)
+
+data class MovableLesson(
+    val id: Long,
+    val date: LocalDate,
+    val startTime: LocalTime,
+    val durationMin: Int,
+    val status: String,
+    val roomId: Long,
+    val teacherId: Long,
+    val isMakeup: Boolean,
+    val movedFromId: Long?,
+    val registered: Boolean,
+)
+
+data class TimeSlot(val date: LocalDate, val startTime: LocalTime, val durationMin: Int)
+
+data class MovePair(val originalId: Long, val movedId: Long)
+
+data class MoveCommand(val date: LocalDate, val startTime: LocalTime, val roomId: Long)
 
 data class MakeupCommand(val studentId: Long, val date: LocalDate, val startTime: LocalTime, val roomId: Long)

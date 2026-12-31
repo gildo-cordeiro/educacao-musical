@@ -30,6 +30,14 @@ describe('LessonsGateway', () => {
     expect(api.delete).toHaveBeenCalledWith('/lessons/5/makeup/1')
   })
 
+  it('moves a single lesson and undoes it', async () => {
+    const { api, gateway } = client()
+    await gateway.move(5, { date: '2027-01-06', startTime: '17:00', roomId: 2 })
+    expect(api.post).toHaveBeenCalledWith('/lessons/5/move', { date: '2027-01-06', startTime: '17:00', roomId: 2 })
+    await gateway.undoMove(5)
+    expect(api.delete).toHaveBeenCalledWith('/lessons/5/move')
+  })
+
   it('marks and unmarks a holiday', async () => {
     const { api, gateway } = client()
     await gateway.saveHoliday('2027-01-01', 'Confraternização Universal')

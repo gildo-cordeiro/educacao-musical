@@ -7,6 +7,7 @@ import br.com.escolamusica.api.lessons.LessonDetails
 import br.com.escolamusica.api.lessons.LessonsOfPeriod
 import br.com.escolamusica.api.lessons.MakeupCommand
 import br.com.escolamusica.api.lessons.MakeupRecord
+import br.com.escolamusica.api.lessons.MoveCommand
 import br.com.escolamusica.api.shared.web.BadRequestException
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
@@ -42,6 +43,8 @@ data class LessonResponse(
     val teacherId: Long,
     val teacherName: String,
     val makeupForDate: String?,
+    val movedFromDate: String?,
+    val movedToDate: String?,
     val attendance: List<AttendanceResponse>,
 )
 
@@ -65,6 +68,8 @@ fun LessonDetails.toResponse() = LessonResponse(
     teacherId = lesson.teacherId,
     teacherName = lesson.teacherName,
     makeupForDate = lesson.makeupForDate?.toString(),
+    movedFromDate = lesson.movedFromDate?.toString(),
+    movedToDate = lesson.movedToDate?.toString(),
     attendance = attendance.map { it.toResponse() },
 )
 
@@ -111,5 +116,20 @@ data class MakeupRequest(
         MakeupCommand(studentId, LocalDate.parse(date), LocalTime.parse(startTime), roomId)
     } catch (e: DateTimeParseException) {
         throw BadRequestException("Informe a data e o horário da reposição.")
+    }
+}
+
+data class MoveRequest(
+    @field:Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "Informe a nova data da aula.")
+    val date: String = "",
+    @field:Pattern(regexp = "\\d{2}:\\d{2}(:\\d{2})?", message = "Informe o novo horário da aula.")
+    val startTime: String = "",
+    @field:Positive(message = "Escolha a sala.")
+    val roomId: Long = 0,
+) {
+    fun toCommand(): MoveCommand = try {
+        MoveCommand(LocalDate.parse(date), LocalTime.parse(startTime), roomId)
+    } catch (e: DateTimeParseException) {
+        throw BadRequestException("Informe a nova data e o novo horário da aula.")
     }
 }

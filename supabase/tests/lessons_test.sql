@@ -134,6 +134,8 @@ begin
     'Só o dono pode cancelar%');
   perform pg_temp.expect_error(format('update lessons set start_time = ''08:00'' where id = %s', v_lesson),
     'Só o dono pode mudar%');
+  perform pg_temp.expect_error(format('update lessons set moved_from_id = %s where id = %s', v_lesson, v_lesson),
+    'Só o dono pode mudar%');
   perform pg_temp.expect_error(format(
     $q$insert into lessons (date, teacher_id, room_id, start_time) values (%L, %s, 1, '08:00')$q$,
     v_next, (select id from teachers where name = 'Ana')), '%row-level security%');

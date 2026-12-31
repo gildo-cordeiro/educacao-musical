@@ -14,7 +14,7 @@ const slot: Slot = {
 
 const lesson: Lesson = {
   id: 1, date: '2026-12-30', startTime: '16:00:00', durationMin: 60, status: 'scheduled', report: null, roomId: 1, roomName: 'Sala 1',
-  teacherId: 4, teacherName: 'Rodrigo', makeupForDate: null,
+  teacherId: 4, teacherName: 'Rodrigo', makeupForDate: null, movedFromDate: null, movedToDate: null,
   attendance: [{ studentId: 2, studentName: 'Helena Martins', status: null, note: null, makeup: null }],
 }
 
@@ -30,6 +30,8 @@ function actions() {
     onRegister: vi.fn(),
     onMakeup: vi.fn(),
     onCancelLesson: vi.fn(async () => null),
+    onMove: vi.fn(),
+    onUndoMove: vi.fn(async () => null),
     onEditSlot: vi.fn(),
     onEnroll: vi.fn(),
   }
@@ -82,5 +84,58 @@ describe('EntryCard', () => {
     expect(screen.getByText(/1 de 4 vagas/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Matricular aluno aqui' }))
     expect(handlers.onEnroll).toHaveBeenCalledWith(group)
+  })
+  describe('moving a single lesson', () => {
+    const future = { date: '2099-01-05' }
+
+    it('offers it to the owner and to the teacher of a lesson that has not happened', () => {
+      for (const isOwner of [true, false]) {
+        const handlers = actions()
+        render(<EntryCard entry={lessonEntry(future)} today="2026-12-30" isOwner={isOwner} {...handlers} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Mover só esta aula' }))
+        expect(handlers.onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+        cleanup()
+      }
+    })
+
+    it('does not offer it for a lesson that already happened, was recorded, was cancelled or is a make-up', () => {
+      const blocked: Partial<Lesson>[] = [
+        { date: '2020-01-06' },
+        { ...future, attendance: [{ studentId: 2, studentName: 'Helena Martins', status: 'present', note: null, makeup: null }] },
+        { ...future, status: 'cancelled' },
+        { ...future, report: 'Escalas' },
+        { ...future, makeupForDate: '2098-12-29' },
+      ]
+      for (const overrides of blocked) {
+        render(<EntryCard entry={lessonEntry(overrides)} today="2026-12-30" isOwner {...actions()} />)
+        expect(screen.queryByRole('button', { name: 'Mover só esta aula' })).toBeNull()
+        cleanup()
+      }
+    })
+
+    it('tells the new place of a moved lesson and undoes it', () => {
+      const handlers = actions()
+      render(<EntryCard entry={lessonEntry({ ...future, movedFromDate: '2099-01-04' }, null)} today="2026-12-30" isOwner {...handlers} />)
+      expect(screen.getByText('Aula movida, só neste dia')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Voltar para o dia original' }))
+      expect(handlers.onUndoMove).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+    })
+
+    it('shows why undoing failed and keeps the card', async () => {
+      const handlers = { ...actions(), onUndoMove: vi.fn(async () => 'A aula movida já foi registrada: não dá para desfazer.') }
+      render(<EntryCard entry={lessonEntry({ ...future, movedFromDate: '2099-01-04' }, null)} today="2026-12-30" isOwner {...handlers} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Voltar para o dia original' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('A aula movida já foi registrada: não dá para desfazer.')
+    })
+
+    it('shows the original day of a moved lesson as moved, without recording or cancelling', () => {
+      const handlers = actions()
+      render(<EntryCard entry={lessonEntry({ ...future, status: 'cancelled', movedToDate: '2099-01-06' })} today="2026-12-30" isOwner {...handlers} />)
+      expect(screen.getByText('Aula movida')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Registrar aula' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Reativar aula' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Desfazer e manter neste dia' }))
+      expect(handlers.onUndoMove).toHaveBeenCalled()
+    })
   })
 })

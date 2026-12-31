@@ -5,11 +5,13 @@ import br.com.escolamusica.api.shared.database.UserDatabase
 import br.com.escolamusica.api.shared.database.UserSql
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
+import br.com.escolamusica.api.shared.web.BusinessRuleException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 @Service
@@ -64,6 +66,7 @@ class LessonService(
     fun setCancelled(token: UserToken, id: Long, cancelled: Boolean): Long = db.asUser(token) { sql ->
         sql.caller.requireOwner()
         requireVisible(sql, id)
+        if (repository.hasMove(sql, id)) throw BusinessRuleException("Esta aula foi movida: desfaça a mudança antes de cancelar ou reativar.")
         if (cancelled) repository.cancel(sql, id) else repository.restore(sql, id)
         id
     }
@@ -79,6 +82,81 @@ class LessonService(
             repository.unscheduleMakeup(sql, id, studentId)
         }
     }
+
+    fun move(token: UserToken, id: Long, command: MoveCommand): Long {
+        val schoolId = db.asUser(token) { sql ->
+            requireVisible(sql, id)
+            sql.caller.schoolId
+        }
+        requireWithinHorizon(command)
+        generateForSchool(schoolId, command.date, command.date)
+        return service.run { sql ->
+            repository.lockMoves(sql, schoolId)
+            val lesson = repository.findMovable(sql, schoolId, id)
+            requireMovable(lesson, command)
+            if (!repository.roomExists(sql, schoolId, command.roomId)) throw NotFoundException("Sala não encontrada.")
+            if (repository.isHoliday(sql, schoolId, command.date)) throw BusinessRuleException("Este dia é feriado: escolha outra data.")
+            val slot = TimeSlot(command.date, command.startTime, lesson.durationMin)
+            val students = repository.studentsOf(sql, id)
+            repository.timeTaken(sql, schoolId, slot, lesson.teacherId, command.roomId, students, lesson.id)?.let { throw BusinessRuleException(it) }
+            if (lesson.movedFromId == null) {
+                repository.cancel(sql, lesson.id)
+                repository.insertMoved(sql, schoolId, lesson, command)
+            } else {
+                repository.reschedule(sql, lesson.id, command)
+                lesson.id
+            }
+        }
+    }
+
+    fun undoMove(token: UserToken, id: Long) {
+        val schoolId = db.asUser(token) { sql ->
+            requireVisible(sql, id)
+            sql.caller.schoolId
+        }
+        service.run { sql ->
+            repository.lockMoves(sql, schoolId)
+            val pair = repository.movePair(sql, schoolId, id) ?: throw BusinessRuleException("Esta aula não foi movida.")
+            val original = repository.findMovable(sql, schoolId, pair.originalId)
+            val moved = repository.findMovable(sql, schoolId, pair.movedId)
+            val reason = when {
+                moved.registered -> "A aula movida já foi registrada: não dá para desfazer."
+                original.registered -> "A aula original já tem registro: não dá para voltar a ela."
+                hasEnded(original) -> "A aula original já terminou: não dá para voltar a ela."
+                repository.isHoliday(sql, schoolId, original.date) -> "O dia original agora é feriado: não dá para voltar a ele."
+                else -> null
+            }
+            if (reason != null) throw BusinessRuleException(reason)
+            val slot = TimeSlot(original.date, original.startTime, original.durationMin)
+            val students = repository.studentsOf(sql, original.id)
+            repository.timeTaken(sql, schoolId, slot, original.teacherId, original.roomId, students, moved.id)?.let { throw BusinessRuleException(it) }
+            repository.delete(sql, moved.id)
+            repository.restore(sql, original.id)
+        }
+    }
+
+    private fun requireWithinHorizon(command: MoveCommand) {
+        if (command.date.isAfter(LocalDate.now(clock).plusYears(MOVE_HORIZON_YEARS))) {
+            throw BusinessRuleException("Escolha uma data até um ano à frente.")
+        }
+    }
+
+    private fun requireMovable(lesson: MovableLesson, command: MoveCommand) {
+        val reason = when {
+            lesson.status == "cancelled" -> "Aula cancelada não pode ser movida."
+            lesson.isMakeup -> "Reposição não se move aqui: use Remarcar reposição."
+            lesson.registered -> "Esta aula já foi registrada: não dá para mover."
+            hasEnded(lesson) -> "Esta aula já aconteceu: não dá para mover."
+            LocalDateTime.of(command.date, command.startTime).isBefore(LocalDateTime.now(clock)) -> "O novo horário não pode ser no passado."
+            command.date == lesson.date && command.startTime == lesson.startTime && command.roomId == lesson.roomId ->
+                "Escolha outra data, hora ou sala."
+            else -> null
+        }
+        if (reason != null) throw BusinessRuleException(reason)
+    }
+
+    private fun hasEnded(lesson: MovableLesson) =
+        !LocalDateTime.of(lesson.date, lesson.startTime).plusMinutes(lesson.durationMin.toLong()).isAfter(LocalDateTime.now(clock))
 
     fun saveHoliday(token: UserToken, date: LocalDate, name: String?) {
         db.asUser(token) { sql ->
@@ -104,5 +182,6 @@ class LessonService(
 
     private companion object {
         const val MAX_PERIOD_DAYS = 31L
+        const val MOVE_HORIZON_YEARS = 1L
     }
 }
