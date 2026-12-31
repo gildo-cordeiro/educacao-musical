@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPhoneLoginEmail, passwordProblem } from './passwordForm'
+import { isPhoneLoginEmail, passwordProblem, passwordSaveMessage } from './passwordForm'
 
 describe('passwordProblem', () => {
   it('asks for at least six characters', () => {
@@ -19,5 +19,19 @@ describe('isPhoneLoginEmail', () => {
   it('tells phone logins from e-mail logins', () => {
     expect(isPhoneLoginEmail('5585900000000@tel.invalid')).toBe(true)
     expect(isPhoneLoginEmail('gildo@exemplo.com')).toBe(false)
+  })
+})
+
+describe('passwordSaveMessage', () => {
+  it('explains a password equal to the current one', () => {
+    expect(passwordSaveMessage({ code: 'same_password' })).toBe('A senha nova precisa ser diferente da que você usa hoje.')
+  })
+
+  it('explains a weak password', () => {
+    expect(passwordSaveMessage({ code: 'weak_password' })).toBe('Essa senha é fácil de adivinhar. Escolha outra, com letras e números.')
+  })
+
+  it('falls back to a generic message', () => {
+    expect(passwordSaveMessage({})).toBe('Não foi possível salvar a senha. Tente de novo.')
   })
 })

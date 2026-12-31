@@ -5,6 +5,7 @@ import { pickActiveRole, readStoredRole, storeRole } from './activeRole'
 import { brand } from '../brand'
 import { env } from './env'
 import { readCachedProfile, storeProfile } from './profileStorage'
+import { passwordSaveMessage } from '../lib/passwordForm'
 
 export interface Profile {
   id: string
@@ -206,7 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       savePassword: async (password) => {
         const { error } = await supabase.auth.updateUser({ password, data: { needs_password: false } })
-        if (error) return 'Não foi possível salvar a senha. Tente de novo.'
+        if (error) return passwordSaveMessage(error)
         setRecovering(false)
         return null
       },
