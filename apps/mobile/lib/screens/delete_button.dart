@@ -2,11 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../api/api_client.dart';
-import '../main.dart';
 import '../utils.dart';
-
-Future<void> Function() deleteRow(String table, Object id) =>
-    () => supabase.from(table).delete().eq('id', id);
 
 /// App bar action of an edit screen: asks to confirm, deletes and closes the screen.
 /// Records with history are refused by the database (ADR 0032), with a message of its own.

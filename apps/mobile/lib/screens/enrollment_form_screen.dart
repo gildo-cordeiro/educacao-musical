@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/catalog_api.dart';
+import '../api/enrollments_api.dart';
 import '../api/schedule_api.dart';
+import '../api/students_api.dart';
+import '../api/teachers_api.dart';
+import '../domain/options.dart';
 import '../domain/pricing.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'slot_form_screen.dart';
 import 'delete_button.dart';
@@ -18,7 +22,7 @@ class EnrollmentFormScreen extends StatefulWidget {
   /// Student, instrument and teacher to start a new enrollment with (e.g. from a converted lead).
   final Map<String, dynamic>? prefill;
 
-  /// Students, instruments, teachers, plans and slots (as [slotSelect] returns them), in that order.
+  /// Students, instruments, teachers, plans and slots (as `loadSlots` returns them), in that order.
   /// Tests pass fakes here.
   final Future<EnrollmentFormOptions> Function()? loadOptions;
 
@@ -28,7 +32,7 @@ class EnrollmentFormScreen extends StatefulWidget {
 
 class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final Future<EnrollmentFormOptions> _options;
+  late Future<EnrollmentFormOptions> _options;
   late int? _studentId = _initial?['student_id'];
   late int? _instrumentId = _initial?['instrument_id'];
   late int? _teacherId = _initial?['teacher_id'];
@@ -55,34 +59,28 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     _options = _loadOptions();
   }
 
-  Future<EnrollmentFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromDatabase();
+  Future<EnrollmentFormOptions> _loadOptions() => widget.loadOptions?.call() ?? _loadFromApi();
 
   String _initialFee() {
     final fee = widget.enrollment?['monthly_fee'];
     return fee == null ? '' : formatDecimalInput(fee);
   }
 
-  Future<EnrollmentFormOptions> _loadFromDatabase() {
-    return Future.wait([
-      supabase.from('students').select('id, name').or(_activeOrCurrent('student_id')).order('name'),
-      supabase.from('instruments').select().order('name'),
-      supabase
-          .from('teachers')
-          .select('id, name, teacher_instruments(instrument_id)')
-          .or(_activeOrCurrent('teacher_id'))
-          .order('name'),
-      supabase.from('plans').select().order('classes_per_week'),
-      supabase
-          .from('slots')
-          .select(slotSelect)
-          .or(_slotIds.isEmpty ? 'active.eq.true' : 'active.eq.true,id.in.(${_slotIds.join(',')})'),
+  Future<EnrollmentFormOptions> _loadFromApi() async {
+    final [students, instruments, teachers, plans, slots] = await Future.wait([
+      loadStudents(),
+      loadInstruments(),
+      loadTeachers(),
+      loadPlans(),
+      loadSlots(),
     ]);
-  }
-
-  // An enrollment (or prefill) whose student or teacher became inactive must still show them.
-  String _activeOrCurrent(String column) {
-    final currentId = _initial?[column];
-    return currentId == null ? 'active.eq.true' : 'active.eq.true,id.eq.$currentId';
+    return [
+      activeOrCurrent(students, currentIds: [_initial?['student_id']]),
+      instruments,
+      activeOrCurrent(teachers, currentIds: [_initial?['teacher_id']]),
+      plans,
+      activeOrCurrent(slots, currentIds: _slotIds),
+    ];
   }
 
   @override
@@ -206,7 +204,7 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
           if (_isEditing)
             DeleteButton(
               what: 'esta matrícula',
-              delete: deleteRow('enrollments', widget.enrollment!['id']),
+              delete: () => deleteEnrollment(widget.enrollment!['id']),
               inUseMessage: 'Esta matrícula está ligada a outros dados e não pode ser excluída. Encerre a matrícula.',
             ),
         ],

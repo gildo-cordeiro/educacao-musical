@@ -3,16 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../api/catalog_api.dart';
 import '../api/schedule_api.dart';
 import '../api/teachers_api.dart';
+import '../domain/options.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
 import '../utils.dart';
 import 'delete_button.dart';
 
 typedef SlotFormOptions = List<List<Map<String, dynamic>>>;
-
-const slotSelect =
-    '*, teacher:teachers(name), room:rooms(name), '
-    'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name), instrument:instruments(name)))';
 
 /// Pops with the saved slot (as `loadSlots` returns it), or null when nothing was saved.
 class SlotFormScreen extends StatefulWidget {
@@ -46,7 +43,7 @@ class SlotFormScreen extends StatefulWidget {
 
 class _SlotFormScreenState extends State<SlotFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final Future<SlotFormOptions> _options;
+  late Future<SlotFormOptions> _options;
   late int? _teacherId = widget.slot?['teacher_id'] ?? widget.teacherId ?? widget.initialTeacherId;
   late int? _roomId = widget.slot?['room_id'] ?? widget.initialRoomId;
   late int? _weekday = widget.slot?['weekday'] ?? widget.initialWeekday;
@@ -73,7 +70,7 @@ class _SlotFormScreenState extends State<SlotFormScreen> {
     final currentTeacher = _teacherId;
     final [teachers, rooms] = await Future.wait([loadTeachers(), loadRooms()]);
     return [
-      [for (final t in teachers) if (t['active'] == true || t['id'] == currentTeacher) t],
+      activeOrCurrent(teachers, currentIds: [currentTeacher]),
       rooms,
     ];
   }
