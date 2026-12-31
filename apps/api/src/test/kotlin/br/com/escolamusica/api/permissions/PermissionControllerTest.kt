@@ -36,7 +36,8 @@ class PermissionControllerTest : ApiTestBase() {
             jsonPath("$.permissions.length()") { value(26) }
             jsonPath("$.permissions[?(@.key == 'own_payouts')].enabled") { value(true) }
             jsonPath("$.permissions[?(@.key == 'payouts_per_student')].enabled") { value(false) }
-            jsonPath("$.permissions[?(@.key == 'students_manage')].available") { value(false) }
+            jsonPath("$.permissions[?(@.key == 'students_manage')].available") { value(true) }
+            jsonPath("$.permissions[?(@.key == 'enrollments_manage')].available") { value(false) }
         }
     }
 
@@ -54,7 +55,7 @@ class PermissionControllerTest : ApiTestBase() {
 
     @Test
     fun `a permission that is not available yet, or unknown, is refused`() {
-        set(OWNER, "students_manage", """{"enabled":true}""").andExpect {
+        set(OWNER, "enrollments_manage", """{"enabled":true}""").andExpect {
             status { isBadRequest() }
             jsonPath("$.message") { value("Essa permissão ainda não está disponível.") }
         }
