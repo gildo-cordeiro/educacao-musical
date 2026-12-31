@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
+import { isTextField, opensKeyboardOnFocus, useKeyboardAwareSheet } from "@/lib/keyboard"
 
 import { Button } from "@/components/ui/button"
 
@@ -51,17 +52,34 @@ function DialogContent({
   className,
   children,
   showCloseButton = false,
+  onOpenAutoFocus,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const sheet = useKeyboardAwareSheet<HTMLDivElement>()
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={sheet}
         data-slot="dialog-content"
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          if (event.defaultPrevented || !opensKeyboardOnFocus()) return
+          event.preventDefault()
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true })
+        }}
+        onFocus={(event) => {
+          onFocus?.(event)
+          if (!isTextField(event.target)) return
+          const field = event.target
+          window.setTimeout(() => field.scrollIntoView({ block: "center", behavior: "smooth" }), 300)
+        }}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-line bg-card p-5 shadow-xl outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
+          "fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-50 max-h-[var(--sheet-max-height,90dvh)] w-full max-w-md overflow-y-auto rounded-t-2xl border border-line bg-card p-5 shadow-xl outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:inset-auto sm:max-h-[90dvh] sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
           className
         )}
         {...props}
