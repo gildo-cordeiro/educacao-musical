@@ -5,6 +5,7 @@ import '../api/enrollments_api.dart';
 import '../api/schedule_api.dart';
 import '../api/students_api.dart';
 import '../api/teachers_api.dart';
+import '../domain/options.dart';
 import '../domain/pricing.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
@@ -31,7 +32,7 @@ class EnrollmentFormScreen extends StatefulWidget {
 
 class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
   final _form = GlobalKey<FormState>();
-  late final Future<EnrollmentFormOptions> _options;
+  late Future<EnrollmentFormOptions> _options;
   late int? _studentId = _initial?['student_id'];
   late int? _instrumentId = _initial?['instrument_id'];
   late int? _teacherId = _initial?['teacher_id'];
@@ -74,11 +75,11 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
       loadSlots(),
     ]);
     return [
-      [for (final s in students) if (s['active'] == true || s['id'] == _initial?['student_id']) s],
+      activeOrCurrent(students, currentIds: [_initial?['student_id']]),
       instruments,
-      [for (final t in teachers) if (t['active'] == true || t['id'] == _initial?['teacher_id']) t],
-      [...plans]..sort((a, b) => (a['classes_per_week'] as int).compareTo(b['classes_per_week'] as int)),
-      [for (final s in slots) if (s['active'] == true || _slotIds.contains(s['id'])) s],
+      activeOrCurrent(teachers, currentIds: [_initial?['teacher_id']]),
+      plans,
+      activeOrCurrent(slots, currentIds: _slotIds),
     ];
   }
 
