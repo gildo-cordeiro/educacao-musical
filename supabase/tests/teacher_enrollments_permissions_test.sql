@@ -83,7 +83,7 @@ begin
     update slots set capacity = 5 where teacher_id = (select id from teachers where name = 'Ana');
     raise exception 'expected the slot trigger to refuse a change';
   exception when raise_exception then
-    assert sqlerrm = 'Só o administrador muda os horários.', sqlerrm;
+    assert sqlerrm like 'O administrador não liberou%', sqlerrm;
   end;
   delete from enrollments where id = v_enrollment;
   assert exists (select 1 from enrollments where id = v_enrollment), 'deleting needs its own switch';

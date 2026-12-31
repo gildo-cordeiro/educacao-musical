@@ -31,7 +31,7 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
   lessons_move_others: { label: 'Mover aulas de outros professores', hint: 'Só vale com "Ver a agenda de outros professores".' },
   lessons_cancel: { label: 'Cancelar aula', hint: 'Só as aulas dele.' },
   lessons_delete: { label: 'Apagar aulas' },
-  slots_manage: { label: 'Criar e editar horários fixos', hint: 'Clicar no calendário para abrir ou mudar um horário.' },
+  slots_manage: { label: 'Criar e editar horários fixos', hint: 'Só os horários dele. Clicar no calendário para abrir ou mudar um horário.' },
   agenda_view_others: { label: 'Ver a agenda de outros professores', hint: 'Só para ver: os nomes dos alunos dele continuam só dos alunos que ele pode ver.' },
   own_payouts: { label: 'Ver o próprio histórico de repasses', hint: 'Recebidos e a receber, só os dele.', isNew: true },
   payouts_per_student: {

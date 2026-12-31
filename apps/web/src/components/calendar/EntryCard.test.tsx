@@ -67,6 +67,14 @@ describe('EntryCard', () => {
     expect(screen.getByRole('button', { name: 'Mover só esta aula' })).toBeTruthy()
   })
 
+  it('offers the weekly edit only on the slots the teacher may edit', () => {
+    const editable = render(<EntryCard entry={lessonEntry()} today="2026-12-30" isOwner={false} canEditSlot={(item) => item.teacherId === 4} {...actions()} />)
+    expect(screen.getByRole('button', { name: 'Editar horário fixo' })).toBeTruthy()
+    editable.unmount()
+    render(<EntryCard entry={freeEntry} today="2026-12-30" isOwner={false} canEditSlot={() => false} {...actions()} />)
+    expect(screen.queryByRole('button', { name: 'Editar horário' })).toBeNull()
+  })
+
   it('explains that a make-up lesson is only for its day', () => {
     render(<EntryCard entry={lessonEntry({ makeupForDate: '2026-12-23' }, null)} today="2026-12-30" isOwner {...actions()} />)
     expect(screen.getByText('Aula avulsa, só neste dia')).toBeTruthy()

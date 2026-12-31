@@ -46,18 +46,15 @@ class SlotRepository {
             .query(Boolean::class.java)
             .single()
 
-    fun takenSpots(sql: UserSql, schoolId: Long, slotId: Long, exceptEnrollment: Long): Int =
-        sql.sql(
-            """
-            select count(*) from enrollment_slots es join enrollments e on e.id = es.enrollment_id
-             where es.slot_id = :slot and e.school_id = :school and e.status = 'active' and e.id <> :except
-            """,
-        )
+    fun takenSpots(sql: UserSql, slotId: Long, exceptEnrollment: Long): Int =
+        sql.sql("select slot_taken_spots(:slot, :except)")
             .param("slot", slotId)
-            .param("school", schoolId)
             .param("except", exceptEnrollment)
             .query(Int::class.java)
             .single()
+
+    fun callerTeacherId(sql: UserSql): Long? =
+        sql.sql("select my_teacher_id()").query { rs, _ -> rs.getObject(1) as Long? }.list().firstOrNull()
 
     fun bookedSpansOfStudent(sql: UserSql, studentId: Long, weekday: Int, exceptEnrollment: Long): List<BookedSpan> =
         sql.sql("select start_time, duration_min from student_booked_spans(:student, :weekday, :except)")

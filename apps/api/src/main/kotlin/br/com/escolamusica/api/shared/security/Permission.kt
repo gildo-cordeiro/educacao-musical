@@ -21,7 +21,7 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
     LESSONS_MOVE_OTHERS("lessons_move_others", "lessons", false, true),
     LESSONS_CANCEL("lessons_cancel", "lessons", false, true),
     LESSONS_DELETE("lessons_delete", "lessons", false, false),
-    SLOTS_MANAGE("slots_manage", "lessons", false, false),
+    SLOTS_MANAGE("slots_manage", "lessons", false, true),
     AGENDA_VIEW_OTHERS("agenda_view_others", "lessons", false, true),
 
     OWN_PAYOUTS("own_payouts", "finance", true, true),

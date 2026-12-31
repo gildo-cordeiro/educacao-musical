@@ -44,6 +44,14 @@ describe('SlotFormModal', () => {
     )
   })
 
+  it('gives a teacher no teacher field and saves the slot as their own', async () => {
+    const { onSave } = renderModal({ teachers: [], fixedTeacherId: 4, prefill: { weekday: 3, startTime: '10:30' } })
+    expect(screen.queryByLabelText('Professor *')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Sala *'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ teacherId: 4, roomId: 2 })))
+  })
+
   it('refuses a group with one spot', async () => {
     const { onSave } = renderModal()
     fireEvent.change(screen.getByLabelText('Professor *'), { target: { value: '4' } })

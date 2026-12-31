@@ -52,7 +52,7 @@ function fakeApi(posted: unknown[] = []) {
 }
 
 function show(role: 'owner' | 'teacher', posted: unknown[] = []) {
-  auth.value = { api: fakeApi(posted), profile: { name: 'Gildo' }, activeRole: role, can: (permission: string) => role === 'owner' || permission !== 'lessons_cancel' }
+  auth.value = { api: fakeApi(posted), profile: { name: 'Gildo' }, activeRole: role, can: (permission: string) => role === 'owner' || !['lessons_cancel', 'slots_manage'].includes(permission) }
   render(
     <MemoryRouter>
       <AgendaPage />

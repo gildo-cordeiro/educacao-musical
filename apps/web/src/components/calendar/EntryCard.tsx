@@ -26,6 +26,7 @@ interface EntryCardProps extends EntryCardActions {
   canMoveOthers?: boolean
   canCancel?: boolean
   ownTeacherId?: number | null
+  canEditSlot?: (slot: Slot) => boolean
 }
 
 function Row({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -48,7 +49,7 @@ export function EntryCard(props: EntryCardProps) {
   return props.entry.type === 'lesson' ? <LessonCard {...props} entry={props.entry} /> : <FreeCard {...props} entry={props.entry} />
 }
 
-function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true, canMove = true, canMoveOthers = true, canCancel = isOwner, ownTeacherId = null, onRegister, onMakeup, onCancelLesson, onMove, onUndoMove, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
+function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true, canMove = true, canMoveOthers = true, canCancel = isOwner, ownTeacherId = null, canEditSlot = () => isOwner, onRegister, onMakeup, onCancelLesson, onMove, onUndoMove, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
   const { lesson, slot } = entry
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -169,7 +170,7 @@ function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true,
                 ? `${slotRule(slot)}. Mudar aqui vale para todas as semanas daqui para frente.`
                 : 'Esta aula veio de um horário fixo que já mudou. Veja o horário no calendário.'}
             </p>
-            {isOwner && slot && (
+            {slot && canEditSlot(slot) && (
               <Button size="sm" variant="secondary" className="mt-2" onClick={() => onEditSlot(slot)}>
                 <Pencil aria-hidden="true" />
                 Editar horário fixo
@@ -182,7 +183,7 @@ function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true,
   )
 }
 
-function FreeCard({ entry, isOwner, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'free' }> }) {
+function FreeCard({ entry, isOwner, canEditSlot = () => isOwner, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'free' }> }) {
   const { slot } = entry
   return (
     <div className="flex flex-col gap-3">
@@ -204,17 +205,19 @@ function FreeCard({ entry, isOwner, onEditSlot, onEnroll }: EntryCardProps & { e
           ? 'Sem aluno, o horário não vira aula: aparece tracejado até alguém ser matriculado.'
           : 'Horário desativado não gera aulas. Ligue o horário ativo para voltar a usá-lo.'}
       </p>
-      {isOwner && (
+      {(isOwner || canEditSlot(slot)) && (
         <div className="flex flex-wrap gap-2">
-          {slot.active && (
+          {isOwner && slot.active && (
             <Button size="sm" onClick={() => onEnroll(slot)}>
               Matricular aluno aqui
             </Button>
           )}
-          <Button size="sm" variant="secondary" onClick={() => onEditSlot(slot)}>
-            <Pencil aria-hidden="true" />
-            Editar horário
-          </Button>
+          {canEditSlot(slot) && (
+            <Button size="sm" variant="secondary" onClick={() => onEditSlot(slot)}>
+              <Pencil aria-hidden="true" />
+              Editar horário
+            </Button>
+          )}
         </div>
       )}
     </div>

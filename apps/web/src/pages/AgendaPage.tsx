@@ -63,6 +63,8 @@ export function AgendaPage() {
   const desktop = useIsDesktop()
   const isOwner = activeRole === 'owner'
   const ownTeacherId = isOwner ? null : (profile?.teacherId ?? null)
+  const canSlots = can('slots_manage')
+  const canEditSlot = useCallback((slot: Slot) => canSlots && (ownTeacherId === null || slot.teacherId === ownTeacherId), [canSlots, ownTeacherId])
   const lessonsApi = useMemo(() => new LessonsGateway(api), [api])
   const slotsApi = useMemo(() => new SlotsGateway(api), [api])
   const catalog = useMemo(() => new CatalogGateway(api), [api])
@@ -224,6 +226,7 @@ export function AgendaPage() {
       canMoveOthers={can('lessons_move_others')}
       canCancel={can('lessons_cancel')}
       ownTeacherId={ownTeacherId}
+      canEditSlot={canEditSlot}
       onRegister={openRecord}
       onMakeup={openMakeup}
       onCancelLesson={cancelLesson}
@@ -277,7 +280,7 @@ export function AgendaPage() {
             </Button>
           ))}
         </div>
-        {isOwner && (
+        {canSlots && (
           <Button className="hidden md:inline-flex" onClick={() => openNew()}>
             <Plus aria-hidden="true" />
             Novo horário
@@ -314,10 +317,10 @@ export function AgendaPage() {
           />
           <div className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-200', loading && 'opacity-60')}>
             {view === 'week' && desktop && (
-              <TimeGrid {...gridProps} days={days} entriesFor={entriesFor} onOpenDay={openDay} onEmptyClick={isOwner ? openNew : undefined} />
+              <TimeGrid {...gridProps} days={days} entriesFor={entriesFor} onOpenDay={openDay} onEmptyClick={canSlots ? openNew : undefined} />
             )}
             {view === 'day' && (
-              <TimeGrid {...gridProps} days={days} entriesFor={entriesFor} onEmptyClick={isOwner ? openNew : undefined} dayAction={holidayButton} />
+              <TimeGrid {...gridProps} days={days} entriesFor={entriesFor} onEmptyClick={canSlots ? openNew : undefined} dayAction={holidayButton} />
             )}
             {view === 'week' && !desktop && (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
@@ -365,7 +368,7 @@ export function AgendaPage() {
         </div>
       )}
 
-      {isOwner && (
+      {canSlots && (
         <Button size="icon-lg" aria-label="Novo horário" className="fixed right-5 bottom-24 z-10 size-14 rounded-full shadow-lg md:hidden" onClick={() => openNew()}>
           <Plus aria-hidden="true" />
         </Button>
@@ -439,12 +442,13 @@ export function AgendaPage() {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === 'slot' && isOwner && (dialog.slotId === null || slotInDialog) && (
+      {dialog?.kind === 'slot' && canSlots && (dialog.slotId === null || (slotInDialog && canEditSlot(slotInDialog))) && (
         <SlotFormModal
           key={dialog.slotId ?? 'new'}
           slot={slotInDialog ?? null}
           prefill={dialog.prefill}
           teachers={teachers}
+          fixedTeacherId={ownTeacherId ?? undefined}
           rooms={rooms}
           today={today}
           onSave={(request) => saveSlot(slotInDialog?.id ?? null, request)}
