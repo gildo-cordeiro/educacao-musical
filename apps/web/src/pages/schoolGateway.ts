@@ -13,6 +13,8 @@ export interface SchoolSettings {
 
 export type SaveSchoolSettings = Omit<SchoolSettings, 'id'>
 
+export type SchoolProfile = Pick<SchoolSettings, 'name' | 'city' | 'phone' | 'accentColor'>
+
 export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 export const LOGO_MAX_BYTES = 256 * 1024
 
@@ -31,6 +33,10 @@ export class SchoolGateway {
 
   save(settings: SaveSchoolSettings): Promise<SchoolSettings> {
     return this.api.put('/school', settings)
+  }
+
+  saveProfile(profile: SchoolProfile): Promise<SchoolSettings> {
+    return this.api.put('/school/profile', profile)
   }
 
   logo(): Promise<Blob | null> {

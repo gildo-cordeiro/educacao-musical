@@ -62,7 +62,8 @@ const TRIGGER =
   'h-11 flex-1 sm:flex-none cursor-pointer rounded-t-xl rounded-b-none px-2 sm:px-5 text-[15px] font-medium data-[state=active]:bg-ink data-[state=active]:text-background group-data-[variant=line]/tabs-list:data-[state=active]:bg-ink group-data-[variant=line]/tabs-list:data-[state=active]:text-background after:hidden'
 
 export function CatalogPage() {
-  const { api, profile } = useAuth()
+  const { api, profile, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
   const gateway = useMemo(() => new CatalogGateway(api), [api])
   const enrollmentsGateway = useMemo(() => new EnrollmentsGateway(api), [api])
   const slotsGateway = useMemo(() => new SlotsGateway(api), [api])
@@ -84,9 +85,9 @@ export function CatalogPage() {
         gateway.instruments(),
         gateway.rooms(),
         gateway.plans(),
-        enrollmentsGateway.list(),
-        slotsGateway.list(),
-        teachersGateway.list(),
+        isOwner ? enrollmentsGateway.list() : Promise.resolve<Enrollment[]>([]),
+        isOwner ? slotsGateway.list() : Promise.resolve<Slot[]>([]),
+        isOwner ? teachersGateway.list() : Promise.resolve<Teacher[]>([]),
       ])
       setInstruments(instrumentList)
       setRooms(roomList)
@@ -97,7 +98,7 @@ export function CatalogPage() {
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Não foi possível carregar o catálogo.')
     }
-  }, [gateway, enrollmentsGateway, slotsGateway, teachersGateway])
+  }, [gateway, enrollmentsGateway, slotsGateway, teachersGateway, isOwner])
 
   useEffect(() => {
     if (profile) void load()
@@ -178,9 +179,11 @@ export function CatalogPage() {
                           </span>
                         ))}
                       </span>
-                      <CardFooter>
-                        {plural(stats.students, 'aluno', 'alunos')} · {plural(stats.teachers, 'professor', 'professores')}
-                      </CardFooter>
+                      {isOwner && (
+                        <CardFooter>
+                          {plural(stats.students, 'aluno', 'alunos')} · {plural(stats.teachers, 'professor', 'professores')}
+                        </CardFooter>
+                      )}
                     </button>
                   </li>
                 )
@@ -207,18 +210,20 @@ export function CatalogPage() {
                         <CardIcon icon={DoorOpen} />
                         <span className="min-w-0 flex-1 truncate text-lg font-semibold">{item.name}</span>
                       </span>
-                      <span className="flex flex-col gap-2">
-                        <span className="flex justify-between text-sm text-muted-foreground">
-                          <span>Vagas ocupadas</span>
-                          <span className="font-semibold text-foreground tabular-nums">
-                            {stats.students} de {stats.seats}
+                      {isOwner && (
+                        <span className="flex flex-col gap-2">
+                          <span className="flex justify-between text-sm text-muted-foreground">
+                            <span>Vagas ocupadas</span>
+                            <span className="font-semibold text-foreground tabular-nums">
+                              {stats.students} de {stats.seats}
+                            </span>
+                          </span>
+                          <span className="h-2 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
+                            <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
                           </span>
                         </span>
-                        <span className="h-2 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true">
-                          <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-                        </span>
-                      </span>
-                      <CardFooter>{plural(stats.slots, 'horário', 'horários')} na semana</CardFooter>
+                      )}
+                      {isOwner && <CardFooter>{plural(stats.slots, 'horário', 'horários')} na semana</CardFooter>}
                     </button>
                   </li>
                 )
@@ -251,7 +256,7 @@ export function CatalogPage() {
                         <PriceBlock label="Bateria" value={item.drumsPrice} />
                         <PriceBlock label="Demais" value={item.standardPrice} />
                       </span>
-                      <CardFooter>{plural(planEnrollments(item, enrollments), 'matrícula ativa', 'matrículas ativas')}</CardFooter>
+                      {isOwner && <CardFooter>{plural(planEnrollments(item, enrollments), 'matrícula ativa', 'matrículas ativas')}</CardFooter>}
                     </button>
                   </li>
                 ))}

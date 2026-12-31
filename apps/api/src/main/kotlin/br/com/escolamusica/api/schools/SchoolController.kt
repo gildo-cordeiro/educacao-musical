@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.schools
 
 import br.com.escolamusica.api.schools.dto.CreateSchoolRequest
+import br.com.escolamusica.api.schools.dto.SchoolProfileRequest
 import br.com.escolamusica.api.schools.dto.SchoolSettingsRequest
 import br.com.escolamusica.api.schools.dto.SchoolSettingsResponse
 import br.com.escolamusica.api.schools.dto.SchoolResponse
@@ -35,6 +36,10 @@ class SchoolController(private val schools: SchoolService) {
     @PutMapping("/school")
     fun update(token: UserToken, @Valid @RequestBody request: SchoolSettingsRequest): SchoolSettingsResponse =
         schools.update(token, request.toSettings()).toSettingsResponse()
+
+    @PutMapping("/school/profile")
+    fun updateProfile(token: UserToken, @Valid @RequestBody request: SchoolProfileRequest): SchoolSettingsResponse =
+        schools.updateProfile(token, request.toProfile()).toSettingsResponse()
 
     @GetMapping("/school/logo")
     fun logo(token: UserToken): ResponseEntity<ByteArray> {

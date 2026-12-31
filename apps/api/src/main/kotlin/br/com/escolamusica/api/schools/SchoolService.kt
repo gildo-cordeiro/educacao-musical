@@ -2,12 +2,16 @@ package br.com.escolamusica.api.schools
 
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.UserDatabase
+import br.com.escolamusica.api.shared.database.UserSql
+import br.com.escolamusica.api.shared.security.Caller
+import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.ConflictException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 
 @Service
 class SchoolService(
@@ -30,16 +34,14 @@ class SchoolService(
     }
 
     fun settings(token: UserToken): SchoolSettings = db.asUser(token) { sql ->
-        val caller = sql.caller
-        caller.requireOwner()
-        repository.find(sql, caller.schoolId) ?: throw NotFoundException("Escola não encontrada.")
+        val caller = requireEdit(sql)
+        val found = repository.find(sql, caller.schoolId) ?: throw NotFoundException("Escola não encontrada.")
+        if (caller.isOwner) found else found.withoutOwnerFigures()
     }
 
     fun update(token: UserToken, settings: SchoolSettings): SchoolSettings {
+        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
         if (!Cnpj.isValid(settings.cnpj.orEmpty())) throw BadRequestException("CNPJ inválido. Confira os 14 números.")
-        val schoolId = db.asUser(token) { sql ->
-            sql.caller.also { it.requireOwner() }.schoolId
-        }
         val saved = settings.copy(id = schoolId, cnpj = Cnpj.digitsOf(settings.cnpj.orEmpty()))
         try {
             service.run { sql -> repository.update(sql, schoolId, saved) }
@@ -47,6 +49,15 @@ class SchoolService(
             throw ConflictException("Já existe uma escola com este CNPJ.")
         }
         return saved
+    }
+
+    fun updateProfile(token: UserToken, profile: SchoolProfile): SchoolSettings {
+        val caller = db.asUser(token) { sql -> requireEdit(sql) }
+        service.run { sql -> repository.updateProfile(sql, caller.schoolId, profile) }
+        return db.asUser(token) { sql ->
+            val found = repository.find(sql, caller.schoolId) ?: throw NotFoundException("Escola não encontrada.")
+            if (caller.isOwner) found else found.withoutOwnerFigures()
+        }
     }
 
     fun logo(token: UserToken): SchoolLogo? = db.asUser(token) { sql ->
@@ -60,13 +71,21 @@ class SchoolService(
         if (type == null || type !in LOGO_SIGNATURES || !LOGO_SIGNATURES.getValue(type)(bytes)) {
             throw BadRequestException("Use um logo em PNG, JPEG ou WebP.")
         }
-        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
+        val schoolId = db.asUser(token) { sql -> requireEdit(sql).schoolId }
         service.run { sql -> repository.saveLogo(sql, schoolId, SchoolLogo(type, bytes)) }
     }
 
     fun removeLogo(token: UserToken) {
-        val schoolId = db.asUser(token) { sql -> sql.caller.also { it.requireOwner() }.schoolId }
+        val schoolId = db.asUser(token) { sql -> requireEdit(sql).schoolId }
         service.run { sql -> repository.saveLogo(sql, schoolId, null) }
+    }
+
+    private fun SchoolSettings.withoutOwnerFigures() = copy(cnpj = null, pixKey = null, defaultPayoutPercentage = BigDecimal.ZERO)
+
+    private fun requireEdit(sql: UserSql): Caller {
+        val caller = sql.caller
+        if (!caller.isOwner) sql.permissions.require(Permission.SCHOOL_EDIT)
+        return caller
     }
 
     private companion object {

@@ -1,6 +1,7 @@
 package br.com.escolamusica.api.schools.dto
 
 import br.com.escolamusica.api.schools.NewSchool
+import br.com.escolamusica.api.schools.SchoolProfile
 import br.com.escolamusica.api.schools.SchoolSettings
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
@@ -58,6 +59,28 @@ class SchoolSettingsRequest(
     val accentColor: String? = accentColor?.trim()?.uppercase()?.ifEmpty { null }
 
     fun toSettings() = SchoolSettings(0, name, cnpj, city, phone, pixKey, defaultPayoutPercentage ?: BigDecimal.ZERO, accentColor)
+}
+
+class SchoolProfileRequest(
+    name: String = "",
+    city: String? = null,
+    phone: String? = null,
+    accentColor: String? = null,
+) {
+    @field:NotBlank(message = "Informe o nome da escola.")
+    @field:Size(max = 120, message = "O nome da escola pode ter até 120 letras.")
+    val name: String = name.trim()
+
+    @field:Size(max = 80, message = "A cidade pode ter até 80 letras.")
+    val city: String? = city?.trim()?.ifEmpty { null }
+
+    @field:Pattern(regexp = "^\\d{10,11}$", message = "Informe o telefone com DDD, só números.")
+    val phone: String? = phone?.trim()?.ifEmpty { null }
+
+    @field:Pattern(regexp = "^#[0-9A-F]{6}$", message = "Informe a cor no formato #RRGGBB.")
+    val accentColor: String? = accentColor?.trim()?.uppercase()?.ifEmpty { null }
+
+    fun toProfile() = SchoolProfile(name, city, phone, accentColor)
 }
 
 data class SchoolSettingsResponse(

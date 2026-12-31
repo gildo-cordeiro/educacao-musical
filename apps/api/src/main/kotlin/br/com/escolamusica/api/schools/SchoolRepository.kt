@@ -62,6 +62,16 @@ class SchoolRepository {
             .update()
     }
 
+    fun updateProfile(sql: ServiceSql, schoolId: Long, profile: SchoolProfile) {
+        sql.sql("update schools set name = :name, city = :city, phone = :phone, accent_color = :accentColor where id = :id")
+            .param("id", schoolId)
+            .param("name", profile.name)
+            .param("city", profile.city)
+            .param("phone", profile.phone)
+            .param("accentColor", profile.accentColor)
+            .update()
+    }
+
     fun findLogo(sql: UserSql, schoolId: Long): SchoolLogo? =
         sql.sql("select logo, logo_content_type from schools where id = :id and logo is not null")
             .param("id", schoolId)

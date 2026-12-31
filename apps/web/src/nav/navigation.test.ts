@@ -4,7 +4,7 @@ import { canOpen, firstRoute, roleLabel, visibleGroups } from './navigation'
 describe('navigation', () => {
   it('shows the finance and school groups to the owner only', () => {
     expect(visibleGroups('owner').map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino', 'Financeiro', 'Escola'])
-    expect(visibleGroups('teacher').map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino', 'Financeiro'])
+    expect(visibleGroups('teacher', ['students_view_own', 'own_payouts']).map((group) => group.title)).toEqual(['Hoje', 'Pessoas', 'Ensino', 'Financeiro'])
     expect(visibleGroups('teacher', []).map((group) => group.title)).toEqual(['Hoje', 'Ensino'])
     expect(visibleGroups(null)).toEqual([])
   })
@@ -25,7 +25,7 @@ describe('navigation', () => {
     expect(canOpen('teacher', '/alunos/12')).toBe(true)
     expect(canOpen('teacher', '/mensalidades', [])).toBe(false)
     expect(canOpen('teacher', '/repasses', [])).toBe(false)
-    expect(canOpen('teacher', '/escola')).toBe(false)
+    expect(canOpen('teacher', '/escola', [])).toBe(false)
     expect(canOpen('teacher', '/professores')).toBe(false)
     expect(canOpen('teacher', '/menu')).toBe(true)
     expect(canOpen('owner', '/mensalidades')).toBe(true)
@@ -64,6 +64,16 @@ describe('teacher permissions', () => {
     expect(canOpen('teacher', '/mensalidades', ['invoices_view'])).toBe(true)
     expect(canOpen('teacher', '/mensalidades', ['own_payouts'])).toBe(false)
     expect(canOpen('teacher', '/repasses', ['payouts_view_others'])).toBe(true)
+  })
+
+  it('shows the catalog and the school data to a teacher only when released', () => {
+    expect(labels('teacher', ['catalog_manage'])).toContain('Instrumentos, salas e planos')
+    expect(labels('teacher', ['school_edit'])).toContain('Dados da escola')
+    expect(labels('teacher', ['own_payouts'])).not.toContain('Dados da escola')
+    expect(canOpen('teacher', '/catalogo', ['catalog_manage'])).toBe(true)
+    expect(canOpen('teacher', '/catalogo', [])).toBe(false)
+    expect(canOpen('teacher', '/escola', [])).toBe(false)
+    expect(canOpen('teacher', '/professores', ['catalog_manage', 'school_edit'])).toBe(false)
   })
 
   it('refuses a released screen only for the teacher who lacks it', () => {

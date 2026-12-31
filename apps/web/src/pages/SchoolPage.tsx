@@ -16,6 +16,7 @@ function failureText(failure: unknown, fallback: string): string {
 
 export function SchoolPage() {
   const { api, profile, activeRole } = useAuth()
+  const isOwner = activeRole === 'owner'
   const gateway = useMemo(() => new SchoolGateway(api), [api])
   const [settings, setSettings] = useState<SchoolSettings | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
@@ -63,14 +64,14 @@ export function SchoolPage() {
   }, [gateway, showLogo])
 
   useEffect(() => {
-    if (profile && activeRole === 'owner') void load()
-  }, [profile, activeRole, load])
+    if (profile) void load()
+  }, [profile, load])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!settings) return
     const value = parseMoneyInput(percentage)
-    if (value === null || value < 0 || value > 100) {
+    if (isOwner && (value === null || value < 0 || value > 100)) {
       setError('O repasse padrão vai de 0 a 100.')
       return
     }
@@ -78,15 +79,22 @@ export function SchoolPage() {
     setError(null)
     setNotice(null)
     try {
-      await gateway.save({
+      const profile = {
         name: name.trim(),
-        cnpj: cnpj.replace(/\D/g, '') === '' ? null : cnpj.replace(/\D/g, ''),
         city: city.trim() === '' ? null : city.trim(),
         phone: phone.replace(/\D/g, '') === '' ? null : phone.replace(/\D/g, ''),
-        pixKey: pixKey.trim() === '' ? null : pixKey.trim(),
-        defaultPayoutPercentage: value,
         accentColor: settings.accentColor,
-      })
+      }
+      if (isOwner && value !== null) {
+        await gateway.save({
+          ...profile,
+          cnpj: cnpj.replace(/\D/g, '') === '' ? null : cnpj.replace(/\D/g, ''),
+          pixKey: pixKey.trim() === '' ? null : pixKey.trim(),
+          defaultPayoutPercentage: value,
+        })
+      } else {
+        await gateway.saveProfile(profile)
+      }
       setNotice('Dados da escola salvos.')
     } catch (failure) {
       setError(failureText(failure, 'Não foi possível salvar os dados da escola.'))
@@ -124,14 +132,6 @@ export function SchoolPage() {
     } catch (failure) {
       setError(failureText(failure, 'Não foi possível remover o logo.'))
     }
-  }
-
-  if (activeRole !== 'owner') {
-    return (
-      <main className="px-5 md:px-0">
-        <p className="text-muted-foreground">Só o administrador da escola vê os dados da escola.</p>
-      </main>
-    )
   }
 
   return (
@@ -187,10 +187,12 @@ export function SchoolPage() {
             <Input value={name} onChange={(event) => setName(event.target.value)} />
           </Label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Label className={stackedField}>
-              CNPJ
-              <Input inputMode="numeric" value={cnpj} onChange={(event) => setCnpj(formatCnpj(event.target.value))} />
-            </Label>
+            {isOwner && (
+              <Label className={stackedField}>
+                CNPJ
+                <Input inputMode="numeric" value={cnpj} onChange={(event) => setCnpj(formatCnpj(event.target.value))} />
+              </Label>
+            )}
             <Label className={stackedField}>
               Cidade
               <Input value={city} onChange={(event) => setCity(event.target.value)} />
@@ -201,15 +203,19 @@ export function SchoolPage() {
               Telefone / WhatsApp
               <Input inputMode="tel" value={phone} onChange={(event) => setPhone(formatPhone(event.target.value))} />
             </Label>
-            <Label className={stackedField}>
-              Chave Pix
-              <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
-            </Label>
+            {isOwner && (
+              <Label className={stackedField}>
+                Chave Pix
+                <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
+              </Label>
+            )}
           </div>
-          <Label className={stackedField}>
-            Repasse padrão para novos professores (%)
-            <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
-          </Label>
+          {isOwner && (
+            <Label className={stackedField}>
+              Repasse padrão para novos professores (%)
+              <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
+            </Label>
+          )}
           <div className="flex justify-end">
             <Button type="submit" disabled={saving}>
               Salvar
