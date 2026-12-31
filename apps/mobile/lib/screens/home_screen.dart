@@ -3,13 +3,14 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../domain/access.dart';
 import '../domain/accent.dart';
 import '../domain/profile_name.dart';
 import '../domain/roles.dart';
 import '../main.dart';
 import '../push/web_push.dart';
 import '../utils.dart';
-import 'agenda_screen.dart';
+import 'calendar_screen.dart';
 import 'catalog_screen.dart';
 import 'create_school_screen.dart';
 import 'edit_name_dialog.dart';
@@ -22,7 +23,6 @@ import 'payouts_screen.dart';
 import 'role_picker_screen.dart';
 import 'school_logo.dart';
 import 'school_settings_screen.dart';
-import 'slots_screen.dart';
 import 'students_screen.dart';
 import 'teachers_screen.dart';
 
@@ -111,7 +111,8 @@ class _HomeScreenState extends State<HomeScreen> {
           return RolePickerScreen(roles: session.roles, onPick: (r) => _pick(session, r), onSignOut: _signOut);
         }
         final isOwner = role == ownerRole;
-        final items = isOwner ? _ownerMenu : _teacherMenu;
+        final access = Access.fromProfile(session.profile, role);
+        final items = isOwner ? _ownerMenu(access) : _teacherMenu(access);
         return Scaffold(
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -298,23 +299,17 @@ Widget _openTeachers(BuildContext _) => const TeachersScreen();
 Widget _openEnrollments(BuildContext _) => const EnrollmentsScreen();
 Widget _openSchoolSettings(BuildContext _) => const SchoolSettingsScreen();
 Widget _openCatalog(BuildContext _) => const CatalogScreen();
-Widget _openSlots(BuildContext _) => const SlotsScreen();
-Widget _openAgendaAsOwner(BuildContext _) => const AgendaScreen(isOwner: true);
-Widget _openAgendaAsTeacher(BuildContext _) => const AgendaScreen(isOwner: false);
+WidgetBuilder _openCalendar(Access access) => (_) => CalendarScreen(access: access);
 Widget _openInvoices(BuildContext _) => const InvoicesScreen();
 Widget _openPayouts(BuildContext _) => const PayoutsScreen();
 Widget _openLeadsAsOwner(BuildContext _) => const LeadsScreen(canEdit: true);
 Widget _openLeadsAsTeacher(BuildContext _) => const LeadsScreen(canEdit: false);
-Widget _openLessonsAsOwner(BuildContext _) => const LessonsScreen(isOwner: true);
-Widget _openLessonsAsTeacher(BuildContext _) => const LessonsScreen(isOwner: false);
 
-const _ownerMenu = [
+List<MenuItem> _ownerMenu(Access access) => [
   MenuItem(Icons.people, 'Alunos', _openStudentsAsOwner),
   MenuItem(Icons.person_add, 'Interessados e aulas experimentais', _openLeadsAsOwner),
   MenuItem(Icons.assignment, 'Matrículas', _openEnrollments),
-  MenuItem(Icons.today, 'Aulas do dia', _openLessonsAsOwner),
-  MenuItem(Icons.schedule, 'Horários', _openSlots),
-  MenuItem(Icons.calendar_month, 'Agenda', _openAgendaAsOwner),
+  MenuItem(Icons.calendar_month, 'Aulas e agenda', _openCalendar(access)),
   MenuItem(Icons.attach_money, 'Mensalidades', _openInvoices),
   MenuItem(Icons.payments, 'Repasses aos professores', _openPayouts),
   MenuItem(Icons.school, 'Professores', _openTeachers),
@@ -322,9 +317,8 @@ const _ownerMenu = [
   MenuItem(Icons.business, 'Dados da escola', _openSchoolSettings),
 ];
 
-const _teacherMenu = [
-  MenuItem(Icons.today, 'Minhas aulas', _openLessonsAsTeacher),
-  MenuItem(Icons.calendar_month, 'Minha agenda', _openAgendaAsTeacher),
+List<MenuItem> _teacherMenu(Access access) => [
+  MenuItem(Icons.calendar_month, 'Minha agenda', _openCalendar(access)),
   MenuItem(Icons.people, 'Meus alunos', _openStudentsAsTeacher),
   MenuItem(Icons.person_add, 'Minhas aulas experimentais', _openLeadsAsTeacher),
 ];

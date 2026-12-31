@@ -4,168 +4,7 @@ import '../api/lessons_api.dart';
 import '../domain/lessons.dart';
 import '../formatters.dart';
 import '../utils.dart';
-import 'holiday_dialog.dart';
 import 'lesson_record_screen.dart';
-
-class LessonsScreen extends StatefulWidget {
-  const LessonsScreen({super.key, required this.isOwner, this.loadDay = loadLessonDay, this.today});
-  final bool isOwner;
-
-  /// Tests pass fakes here.
-  final Future<LessonDay> Function(DateTime day) loadDay;
-  final DateTime? today;
-
-  @override
-  State<LessonsScreen> createState() => _LessonsScreenState();
-}
-
-class _LessonsScreenState extends State<LessonsScreen> {
-  late final DateTime _today = dateOnly(widget.today ?? DateTime.now());
-  late DateTime _day = _today;
-  late Future<LessonDay> _lessons;
-
-  @override
-  void initState() {
-    super.initState();
-    _reload();
-  }
-
-  void _reload() {
-    setState(() {
-      _lessons = widget.loadDay(_day);
-    });
-  }
-
-  void _goTo(DateTime day) {
-    _day = dateOnly(day);
-    _reload();
-  }
-
-  Future<void> _pickDay() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: DateTime(_today.year - 1),
-      lastDate: DateTime(_today.year + 1, 12, 31),
-    );
-    if (picked != null) _goTo(picked);
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    try {
-      await action();
-      if (mounted) _reload();
-    } catch (e) {
-      if (mounted) showError(context, e);
-    }
-  }
-
-  Future<void> _setCancelled(Map<String, dynamic> lesson, bool cancelled) =>
-      _run(() => setLessonCancelled(lesson['id'], cancelled));
-
-  Future<void> _open(Map<String, dynamic> lesson, bool holiday) async {
-    if (await openLessonRecord(context, lesson, holiday: holiday, showTeacher: widget.isOwner) && mounted) _reload();
-  }
-
-  Future<void> _removeHoliday() => _run(() => deleteHoliday(_day));
-
-  Future<void> _markHoliday() async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => HolidayDialog(date: _day));
-    if (saved == true) _reload();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.isOwner ? 'Aulas do dia' : 'Minhas aulas')),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-          child: Row(children: [
-            IconButton(
-              tooltip: 'Dia anterior',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: () => _goTo(_day.subtract(const Duration(days: 1))),
-            ),
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _pickDay,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(children: [
-                    Text(dayLabel(_day, _today),
-                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                    Text(formatLongDate(_day),
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  ]),
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Próximo dia',
-              icon: const Icon(Icons.chevron_right),
-              onPressed: () => _goTo(_day.add(const Duration(days: 1))),
-            ),
-          ]),
-        ),
-        if (_day != _today) TextButton(onPressed: () => _goTo(_today), child: const Text('Voltar para hoje')),
-        Expanded(
-          child: FutureBuilder<LessonDay>(
-            future: _lessons,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snap.hasError) {
-                return Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text(loadErrorMessage, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    OutlinedButton(onPressed: _reload, child: const Text('Tentar de novo')),
-                  ]),
-                );
-              }
-              final day = snap.data!;
-              return RefreshIndicator(
-                onRefresh: () {
-                  _reload();
-                  return _lessons.then((_) {}, onError: (_) {});
-                },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                  children: [
-                    if (day.holiday != null)
-                      HolidayCard(holiday: day.holiday!, onRemove: widget.isOwner ? _removeHoliday : null)
-                    else if (widget.isOwner)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: _markHoliday,
-                          icon: const Icon(Icons.celebration),
-                          label: const Text('Marcar feriado'),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    LessonList(
-                      lessons: day.lessons,
-                      holiday: day.holiday != null,
-                      showTeacher: widget.isOwner,
-                      onSetCancelled: widget.isOwner ? _setCancelled : null,
-                      onOpen: (lesson) => _open(lesson, day.holiday != null),
-                      emptyText: 'Nenhuma aula neste dia.',
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
-    );
-  }
-}
 
 /// Opens the lesson's attendance and report; true when something was saved.
 Future<bool> openLessonRecord(BuildContext context, Map<String, dynamic> lesson,
@@ -257,22 +96,10 @@ class HolidayCard extends StatelessWidget {
 }
 
 class LessonList extends StatelessWidget {
-  const LessonList({
-    super.key,
-    required this.lessons,
-    required this.holiday,
-    required this.emptyText,
-    this.showTeacher = false,
-    this.onSetCancelled,
-    this.onOpen,
-  });
+  const LessonList({super.key, required this.lessons, required this.holiday, required this.emptyText, this.onOpen});
   final List<Map<String, dynamic>> lessons;
   final bool holiday;
   final String emptyText;
-  final bool showTeacher;
-
-  /// Only the owner can cancel; null hides the menu.
-  final void Function(Map<String, dynamic> lesson, bool cancelled)? onSetCancelled;
   final void Function(Map<String, dynamic> lesson)? onOpen;
 
   @override
@@ -286,36 +113,21 @@ class LessonList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, lesson) in lessons.indexed) ...[
         if (i > 0) const SizedBox(height: 8),
-        _LessonTile(
-          lesson: lesson,
-          holiday: holiday,
-          showTeacher: showTeacher,
-          onSetCancelled: onSetCancelled,
-          onOpen: onOpen,
-        ),
+        _LessonTile(lesson: lesson, holiday: holiday, onOpen: onOpen),
       ],
     ]);
   }
 }
 
 class _LessonTile extends StatelessWidget {
-  const _LessonTile({
-    required this.lesson,
-    required this.holiday,
-    required this.showTeacher,
-    required this.onSetCancelled,
-    required this.onOpen,
-  });
+  const _LessonTile({required this.lesson, required this.holiday, required this.onOpen});
   final Map<String, dynamic> lesson;
   final bool holiday;
-  final bool showTeacher;
-  final void Function(Map<String, dynamic> lesson, bool cancelled)? onSetCancelled;
   final void Function(Map<String, dynamic> lesson)? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final status = lessonStatusLabel(lesson, holiday: holiday);
-    final cancelled = lesson['status'] == 'cancelled';
     final students = lessonStudents(lesson);
     return Card(
       margin: EdgeInsets.zero,
@@ -325,24 +137,10 @@ class _LessonTile extends StatelessWidget {
         title: Text('${lessonTimeRange(lesson)} · ${lesson['room']['name']}'),
         subtitle: Text([
           ?makeupForLabel(lesson),
-          if (showTeacher) lesson['teacher']['name'],
           students.isEmpty ? 'Sem alunos' : students.join(', '),
         ].join('\n')),
-        isThreeLine: showTeacher || lesson['makeup_for'] != null,
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (status != null) Chip(label: Text(status)),
-          if (onSetCancelled != null)
-            PopupMenuButton<bool>(
-              tooltip: 'Opções da aula',
-              onSelected: (value) => onSetCancelled!(lesson, value),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: !cancelled,
-                  child: Text(cancelled ? 'Desfazer cancelamento' : 'Cancelar aula'),
-                ),
-              ],
-            ),
-        ]),
+        isThreeLine: lesson['makeup_for'] != null,
+        trailing: status == null ? null : Chip(label: Text(status)),
       ),
     );
   }

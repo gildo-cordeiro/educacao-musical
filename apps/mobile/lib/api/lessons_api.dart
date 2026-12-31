@@ -1,3 +1,4 @@
+import '../domain/calendar.dart';
 import '../domain/lessons.dart';
 import '../formatters.dart';
 import '../main.dart';
@@ -15,6 +16,36 @@ Future<LessonDay> loadLessonDay(DateTime day) async {
     lessons: lessons,
     holiday: holidays.isEmpty ? null : holidayFromApi(holidays.first as Map<String, dynamic>),
   );
+}
+
+typedef LessonPeriod = ({List<Map<String, dynamic>> lessons, List<Map<String, dynamic>> holidays});
+
+/// Lessons and holidays between [from] and [to], in as many calls as the API's 31-day limit needs.
+Future<LessonPeriod> loadLessonPeriod(DateTime from, DateTime to) async {
+  final bodies = await Future.wait([
+    for (final part in splitPeriod(from, to)) api.getJson('/lessons?from=${toDbDate(part.from)}&to=${toDbDate(part.to)}'),
+  ]);
+  return (
+    lessons: [
+      for (final body in bodies)
+        for (final l in body['lessons'] as List) lessonFromApi(l as Map<String, dynamic>),
+    ]..sort((a, b) {
+        final byDate = (a['date'] as String).compareTo(b['date'] as String);
+        return byDate != 0 ? byDate : compareLessons(a, b);
+      }),
+    holidays: [
+      for (final body in bodies)
+        for (final h in body['holidays'] as List) holidayFromApi(h as Map<String, dynamic>),
+    ],
+  );
+}
+
+Future<void> moveLesson(int lessonId, String date, String startTime, int roomId) async {
+  await api.postJson('/lessons/$lessonId/move', {'date': date, 'startTime': startTime, 'roomId': roomId});
+}
+
+Future<void> undoLessonMove(int lessonId) async {
+  await api.deleteJson('/lessons/$lessonId/move');
 }
 
 Future<void> setLessonCancelled(int lessonId, bool cancelled) async {
