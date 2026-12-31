@@ -10,7 +10,7 @@ Phone / browser (Flutter app)  ──HTTPS──>  Supabase
 ```
 
 The app is moving to our API one area at a time (issue #158), so that Supabase is only the database and the login: the day's lessons,
-attendance and report, make-ups, holidays and the room choice in the make-up form go through `apps/mobile/lib/api/lessons_api.dart`, the students (list, profile with enrollments, attendance and invoices, form, delete, and marking a lead as enrolled) through `students_api.dart`, and the instruments, rooms and plans screens through `catalog_api.dart`; the other screens still talk
+attendance and report, make-ups and holidays go through `apps/mobile/lib/api/lessons_api.dart`, the students (list, profile with enrollments, attendance and invoices, form, delete, and marking a lead as enrolled) through `students_api.dart`, and the instruments, rooms and plans screens, with the room choice in the make-up form, through `catalog_api.dart`; the other screens still talk
 directly to Supabase, and the database itself enforces who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
 Inviting a teacher ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)) need
 Supabase's secret key and used to run in Edge Functions; they now run in the API ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
