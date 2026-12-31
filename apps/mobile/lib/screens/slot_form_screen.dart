@@ -10,10 +10,6 @@ import 'delete_button.dart';
 
 typedef SlotFormOptions = List<List<Map<String, dynamic>>>;
 
-const slotSelect =
-    '*, teacher:teachers(name), room:rooms(name), '
-    'enrollment_slots(enrollment_id, enrollment:enrollments(status, student:students(name), instrument:instruments(name)))';
-
 /// Pops with the saved slot (as `loadSlots` returns it), or null when nothing was saved.
 class SlotFormScreen extends StatefulWidget {
   const SlotFormScreen({

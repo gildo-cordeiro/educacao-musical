@@ -1,13 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/enrollments_api.dart';
 import '../domain/slots.dart';
 import '../formatters.dart';
-import '../main.dart';
 import '../utils.dart';
 import 'enrollment_form_screen.dart';
-
-const _enrollmentSelect = '*, student:students(name), instrument:instruments(name), '
-    'teacher:teachers(name), plan:plans(name), enrollment_slots(slot_id, slot:slots(weekday, start_time))';
 
 class EnrollmentsScreen extends StatefulWidget {
   const EnrollmentsScreen({super.key});
@@ -29,7 +26,7 @@ class _EnrollmentsScreenState extends State<EnrollmentsScreen> {
 
   void _reload() {
     setState(() {
-      _enrollments = supabase.from('enrollments').select(_enrollmentSelect).order('id', ascending: false);
+      _enrollments = loadEnrollments();
     });
   }
 
