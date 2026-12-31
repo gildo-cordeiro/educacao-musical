@@ -3,10 +3,13 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../api/lessons_api.dart';
 import '../domain/access.dart';
 import '../domain/accent.dart';
+import '../domain/home.dart';
 import '../domain/profile_name.dart';
 import '../domain/roles.dart';
+import '../formatters.dart';
 import '../main.dart';
 import '../push/web_push.dart';
 import '../utils.dart';
@@ -15,6 +18,7 @@ import 'catalog_screen.dart';
 import 'create_school_screen.dart';
 import 'edit_name_dialog.dart';
 import 'enrollments_screen.dart';
+import 'home_summary.dart';
 import 'invoices_screen.dart';
 import 'leads_screen.dart';
 import 'lessons_screen.dart';
@@ -78,6 +82,25 @@ class _HomeScreenState extends State<HomeScreen> {
     if (saved != null && mounted) setState(() => _savedName = saved);
   }
 
+  Future<void> _open(WidgetBuilder screen) => Navigator.of(context).push(MaterialPageRoute(builder: screen));
+
+  Future<void> _openLesson(Access access, int id) async {
+    try {
+      final day = await loadLessonDay(dateOnly(DateTime.now()));
+      final lesson = day.lessons.where((l) => l['id'] == id).firstOrNull;
+      if (lesson == null || !mounted) return;
+      await openLessonRecord(
+        context,
+        lesson,
+        holiday: day.holiday != null,
+        showTeacher: access.isOwner || access.can('agenda_view_others'),
+        canMakeup: access.can('makeup_schedule'),
+      );
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   Future<void> _signOut() async {
     try {
       await _push.disable();
@@ -128,10 +151,20 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 24),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),
-              if (!isOwner) ...[
-                TodayLessons(canMakeup: access.can('makeup_schedule')),
-                const SizedBox(height: 24),
-              ],
+              HomeSummaryView(
+                key: ValueKey(role),
+                isOwner: isOwner,
+                onOpenInvoices: () => _open(_openInvoices),
+                onOpenPayouts: () => _open(_openPayouts),
+                onOpenTrials: () => _open(isOwner ? _openLeadsAsOwner : _openLeadsAsTeacher),
+                onOpenAgenda: () => _open(_openCalendar(access)),
+                onOpenLesson: (id) => _openLesson(access, id),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 24, bottom: 8),
+                child: Text('Atalhos',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
               MenuGrid(items: items),
             ],
           ),
@@ -163,7 +196,9 @@ class HomeHeader extends StatelessWidget {
     required this.onEditName,
     required this.onSignOut,
     this.onSwitchRole,
+    this.today,
   });
+  final DateTime? today;
   final String? name;
   final bool isOwner;
   final String? schoolName;
@@ -187,6 +222,8 @@ class HomeHeader extends StatelessWidget {
                   ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
           Text(name == null ? 'Olá!' : 'Olá, $name',
               style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(longDate(today ?? DateTime.now()),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           if (name == null)
             TextButton.icon(
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
