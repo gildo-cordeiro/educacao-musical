@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../api/api_client.dart';
 import '../domain/contact.dart';
 import '../domain/phone.dart';
 import '../main.dart';
@@ -16,7 +18,11 @@ Future<ProfileEmail> loadProfileEmail() async => ProfileEmail.fromJson(await api
 
 Future<void> savePhone(String phone, String currentPassword) async {
   await api.putJson('/profile/phone', {'phone': phone, 'currentPassword': currentPassword});
-  await supabase.auth.refreshSession();
+  try {
+    await supabase.auth.refreshSession();
+  } on AuthException catch (e) {
+    debugPrint('refresh after phone change: $e');
+  }
 }
 
 Future<void> saveEmail(String email, String currentPassword) async {
@@ -25,7 +31,7 @@ Future<void> saveEmail(String email, String currentPassword) async {
 
 Future<void> changePassword(String currentPassword, String newPassword) async {
   final login = supabase.auth.currentUser?.email;
-  if (login == null) throw const AuthException('Sua sessão expirou. Saia e entre de novo.');
+  if (login == null) throw const ApiException(401);
   try {
     await supabase.auth.signInWithPassword(email: login, password: currentPassword);
   } on AuthApiException catch (e) {

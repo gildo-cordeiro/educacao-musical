@@ -26,6 +26,7 @@ export function ResetPasswordPage() {
       setError(problem)
       return
     }
+    setError(null)
     setSaving(true)
     const failure = await confirmPasswordReset(token, password)
     setSaving(false)

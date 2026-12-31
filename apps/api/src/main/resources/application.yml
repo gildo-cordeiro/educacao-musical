@@ -25,6 +25,7 @@ brevo:
 
 recovery:
   site-url: ${SITE_URL:https://educacao-musical.pages.dev}
+  minimum-response-millis: 1500
 
 push:
   contact: ${PUSH_CONTACT:https://educacao-musical.pages.dev}

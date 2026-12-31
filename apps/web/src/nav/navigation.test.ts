@@ -33,6 +33,14 @@ describe('navigation', () => {
   })
 })
 
+describe('profile', () => {
+  it('opens Meu perfil to every role', () => {
+    expect(canOpen('owner', '/perfil')).toBe(true)
+    expect(canOpen('teacher', '/perfil')).toBe(true)
+    expect(canOpen(null, '/perfil')).toBe(false)
+  })
+})
+
 describe('teacher label', () => {
   it('calls the trial-class screen by its own name for a teacher', () => {
     const labels = (role: string) => visibleGroups(role).flatMap((group) => group.items.map((item) => item.label))

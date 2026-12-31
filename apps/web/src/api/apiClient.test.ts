@@ -68,6 +68,11 @@ describe('ApiClient', () => {
       await expect(client.postPublic('/password-reset/confirm', {})).rejects.toMatchObject({ status: 400, message: 'Este link venceu ou já foi usado.' })
     })
 
+    it('keeps the text of a 503 that explains what is missing', async () => {
+      const { client } = clientWith(Response.json({ message: 'O envio de e-mails ainda não está ligado.' }, { status: 503 }), null)
+      await expect(client.postPublic('/x', {})).rejects.toMatchObject({ status: 503, message: 'O envio de e-mails ainda não está ligado.' })
+    })
+
     it('reports a network failure', async () => {
       const { client } = clientWith(new TypeError('fail'), null)
       await expect(client.postPublic('/password-reset/request', {})).rejects.toMatchObject({ status: 0 })

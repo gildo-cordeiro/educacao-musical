@@ -114,37 +114,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          FutureBuilder<ProfileEmail>(
-            future: _email,
-            builder: (context, snap) {
-              if (snap.hasError) return LoadError(error: snap.error, onRetry: _reloadEmail);
-              final data = snap.data;
-              if (data == null) {
-                return const Center(
-                  child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+          if (_phoneLogin)
+            FutureBuilder<ProfileEmail>(
+              future: _email,
+              builder: (context, snap) {
+                if (snap.hasError) return LoadError(error: snap.error, onRetry: _reloadEmail);
+                final data = snap.data;
+                if (data == null) {
+                  return const Center(
+                    child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+                  );
+                }
+                final email = data.email;
+                return _ProfileRow(
+                  label: 'E-mail',
+                  note: 'Usamos para mandar o link de nova senha.',
+                  value: Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(email ?? 'Nenhum e-mail cadastrado'),
+                      if (email != null)
+                        Chip(
+                          label: Text(data.confirmed ? 'Confirmado' : 'Falta confirmar'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                    ],
+                  ),
+                  changeLabel: email == null ? 'Cadastrar' : 'Mudar',
+                  onChange: () => _editEmail(email),
                 );
-              }
-              final email = _phoneLogin ? data.email : _login;
-              return _ProfileRow(
-                label: 'E-mail',
-                note: _phoneLogin ? 'Usamos para mandar o link de nova senha.' : 'É o seu login.',
-                value: Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(email ?? 'Nenhum e-mail cadastrado'),
-                    if (_phoneLogin && email != null)
-                      Chip(
-                        label: Text(data.confirmed ? 'Confirmado' : 'Falta confirmar'),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                  ],
-                ),
-                changeLabel: email == null ? 'Cadastrar' : 'Mudar',
-                onChange: () => _editEmail(email),
-              );
-            },
-          ),
+              },
+            )
+          else
+            _ProfileRow(
+              label: 'E-mail',
+              note: 'É o seu login.',
+              value: Text(_login),
+              onChange: () => _editEmail(_login),
+            ),
           const SizedBox(height: 16),
           const _SectionTitle('Senha'),
           _ProfileRow(label: 'Senha', value: const Text('••••••••'), onChange: _editPassword),

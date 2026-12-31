@@ -40,6 +40,7 @@ void main() {
   testWidgets('stays out of the way for an e-mail login and for a confirmed e-mail', (tester) async {
     await pumpCard(tester, const ProfileEmail(email: 'ana@exemplo.com', confirmed: true, viaPhone: true));
     expect(find.byType(Card), findsNothing);
+    await tester.pumpWidget(const SizedBox());
     await pumpCard(tester, const ProfileEmail(email: 'ana@exemplo.com', confirmed: false, viaPhone: false));
     expect(find.byType(Card), findsNothing);
   });

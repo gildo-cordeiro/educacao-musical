@@ -108,10 +108,27 @@ class PasswordResetControllerTest : ApiTestBase() {
     }
 
     @Test
-    fun `the sixth request from the same address in an hour is refused`() {
+    fun `the eleventh request from the same address in an hour is refused`() {
         val ip = nextIp()
-        repeat(5) { request("a$it@example.com", ip).andExpect { status { isAccepted() } } }
-        request("a6@example.com", ip).andExpect { status { isTooManyRequests() } }
+        repeat(10) { request("a$it@example.com", ip).andExpect { status { isAccepted() } } }
+        request("a11@example.com", ip).andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `the sixth request for the same login in an hour is refused, whatever the address`() {
+        val login = "mesmo-login@example.com"
+        repeat(5) { request(login).andExpect { status { isAccepted() } } }
+        request(login).andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `only the hash of the link is stored`() {
+        val (id, login) = phoneUser()
+        profileEmail(id, "hash-$id@example.com", confirmed = true)
+        request(login).andExpect { status { isAccepted() } }
+        val token = assertNotNull(FakeBrevo.await(1).single().token)
+        val stored = jdbc.sql("select token_hash from password_reset_tokens where user_id = :id").param("id", id).query(String::class.java).single()
+        assertTrue(stored != token && stored.length == 64)
     }
 
     @Test

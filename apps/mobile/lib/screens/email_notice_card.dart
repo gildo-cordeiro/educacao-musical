@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,7 +39,7 @@ class _EmailNoticeCardState extends State<EmailNoticeCard> {
       final email = await widget.load();
       if (mounted && email.needsAttention) setState(() => _email = email);
     } catch (e) {
-      debugPrint('e-mail notice: $e');
+      if (kDebugMode) debugPrint('e-mail notice: $e');
     }
   }
 

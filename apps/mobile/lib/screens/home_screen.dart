@@ -97,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     ));
+    if (mounted) setState(() => _refresh++);
   }
 
   Future<void> _open(WidgetBuilder screen) async {
@@ -172,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 24),
               EmailNoticeCard(
+                key: ValueKey(_refresh),
                 onOpenProfile: () => _openProfile(session, role),
               ),
               if (isOwner) NotificationsCard(load: _push.prompt, enable: _push.enable),

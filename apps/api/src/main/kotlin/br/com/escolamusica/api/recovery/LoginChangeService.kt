@@ -7,6 +7,7 @@ import br.com.escolamusica.api.shared.ratelimit.RateLimiter
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.supabase.AuthAdmin
 import br.com.escolamusica.api.shared.supabase.AuthAdminException
+import br.com.escolamusica.api.shared.web.ApiException
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.ConflictException
 import br.com.escolamusica.api.shared.web.ServiceUnavailableException
@@ -90,7 +91,14 @@ class LoginChangeService(
         val hash = RecoveryTokens.hash(token.trim())
         val changed = service.run { repository.consume(it, hash, TokenPurpose.CHANGE_EMAIL) }
         if (changed != null) {
-            applyLoginChange(changed)
+            try {
+                applyLoginChange(changed)
+            } catch (e: ApiException) {
+                throw e
+            } catch (e: RuntimeException) {
+                service.run { repository.restore(it, hash) }
+                throw e
+            }
             return
         }
         service.run { sql ->

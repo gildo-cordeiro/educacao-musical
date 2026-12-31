@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EmailNoticeCard, isDismissed } from './EmailNoticeCard'
@@ -10,12 +10,19 @@ beforeEach(() => localStorage.clear())
 afterEach(cleanup)
 
 function show(email: { email: string | null; confirmed: boolean; viaPhone: boolean }) {
-  auth.value = { api: { get: async () => email }, session: { user: { id: 'u1' } } }
+  const get = vi.fn(async () => email)
+  auth.value = { api: { get }, session: { user: { id: 'u1' } } }
   render(
     <MemoryRouter>
       <EmailNoticeCard />
     </MemoryRouter>,
   )
+  return get
+}
+
+async function settled(get: ReturnType<typeof vi.fn>) {
+  await waitFor(() => expect(get).toHaveBeenCalled())
+  await act(async () => {})
 }
 
 describe('EmailNoticeCard', () => {
@@ -30,21 +37,25 @@ describe('EmailNoticeCard', () => {
     expect(await screen.findByText('Falta confirmar o seu e-mail')).toBeTruthy()
   })
 
-  it('stays out of the way for an e-mail login and for a confirmed e-mail', async () => {
-    show({ email: 'ana@exemplo.com', confirmed: true, viaPhone: true })
-    await waitFor(() => expect(screen.queryByLabelText('E-mail da conta')).toBeNull())
-    cleanup()
-    show({ email: 'ana@exemplo.com', confirmed: true, viaPhone: false })
-    await waitFor(() => expect(screen.queryByLabelText('E-mail da conta')).toBeNull())
+  it('stays out of the way for a confirmed e-mail', async () => {
+    await settled(show({ email: 'ana@exemplo.com', confirmed: true, viaPhone: true }))
+    expect(screen.queryByLabelText('E-mail da conta')).toBeNull()
   })
 
-  it('hides after "Agora não" and remembers it', async () => {
+  it('stays out of the way for an e-mail login', async () => {
+    await settled(show({ email: 'ana@exemplo.com', confirmed: false, viaPhone: false }))
+    expect(screen.queryByLabelText('E-mail da conta')).toBeNull()
+  })
+
+  it('hides after "Agora não" and does not even ask again for 30 days', async () => {
     show({ email: null, confirmed: false, viaPhone: true })
     fireEvent.click(await screen.findByText('Agora não'))
     expect(screen.queryByLabelText('E-mail da conta')).toBeNull()
     cleanup()
-    show({ email: null, confirmed: false, viaPhone: true })
-    await waitFor(() => expect(screen.queryByLabelText('E-mail da conta')).toBeNull())
+    const get = show({ email: null, confirmed: false, viaPhone: true })
+    await act(async () => {})
+    expect(get).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('E-mail da conta')).toBeNull()
   })
 })
 

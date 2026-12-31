@@ -192,7 +192,7 @@ Then run **API deploy** by hand so a new revision reads them.
 ### 9. E-mail for password recovery (Brevo)
 
 The API sends the new-password link and the e-mail confirmation links through Brevo's HTTP API ([ADR 0072](../../../docs/adr/0072-password-recovery-by-e-mail-link.md)).
-Without the key or the sender the deploy warns and goes on: asking for a new password still answers the same way but no e-mail leaves,
+Without the key or the sender the deploy warns (a `::warning::` note in the run) and goes on; the key is seen only after step 8's `secretmanager.viewer` is granted. Asking for a new password still answers the same way but no e-mail leaves,
 and changing an e-mail answers 503 with a plain message.
 
 1. In Brevo (free plan), **Senders, Domains & Dedicated IPs > Senders**: add the e-mail address the school will send from and open the
@@ -207,8 +207,8 @@ gcloud secrets add-iam-policy-binding api-brevo-api-key \
 ```
 
 3. In the repository, **Settings > Secrets and variables > Actions > Variables**: add `BREVO_SENDER_EMAIL` with the verified address.
-   Optional `BREVO_SENDER_NAME` is not mapped: the name is "Educação Musical".
-4. The link in the e-mail opens `SITE_URL` (default `https://educacao-musical.pages.dev`), which is the site's address.
+   `BREVO_SENDER_NAME` is not mapped either: the name is "Educação Musical".
+4. The link in the e-mail opens `SITE_URL`. The deploy doesn't set it, so the default `https://educacao-musical.pages.dev` is used. If the site moves, add `SITE_URL` to the `--set-env-vars` line of `.github/workflows/deploy.yml`: variables set by hand in Cloud Run are replaced at each deploy.
 5. Run **API deploy** by hand so a new revision reads them. The free plan sends 300 e-mails a day; confirm the limit in the Brevo panel.
 
 Check the sender once: **Esqueci a senha** with an e-mail that has a login, and open the message (look in the spam folder too).

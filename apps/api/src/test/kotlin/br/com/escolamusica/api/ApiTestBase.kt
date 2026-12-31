@@ -81,6 +81,7 @@ abstract class ApiTestBase {
             registry.add("brevo.sender-email") { "escola@example.com" }
             registry.add("brevo.base-url") { "$supabaseUrl/brevo" }
             registry.add("recovery.site-url") { "https://site.example" }
+            registry.add("recovery.minimum-response-millis") { 0 }
             registry.add("spring.datasource.hikari.maximum-pool-size") { 1 }
         }
 

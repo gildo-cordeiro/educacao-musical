@@ -127,7 +127,7 @@ export class ApiClient {
 async function failureMessage(response: Response): Promise<string> {
   if (response.status === 401) return SESSION_MESSAGE
   if (response.status === 403) return FORBIDDEN_MESSAGE
-  if (response.status >= 500) return SERVER_MESSAGE
+  if (response.status >= 500 && response.status !== 503) return SERVER_MESSAGE
   try {
     const data = (await response.json()) as { message?: unknown }
     if (typeof data.message === 'string' && data.message) return data.message

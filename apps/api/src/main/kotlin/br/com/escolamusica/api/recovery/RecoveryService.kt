@@ -2,18 +2,15 @@ package br.com.escolamusica.api.recovery
 
 import br.com.escolamusica.api.shared.database.ServiceDatabase
 import br.com.escolamusica.api.shared.database.ServiceSql
-import br.com.escolamusica.api.shared.email.EmailMessage
 import br.com.escolamusica.api.shared.email.EmailSender
 import br.com.escolamusica.api.shared.ratelimit.RateLimiter
 import br.com.escolamusica.api.shared.supabase.AuthAdmin
 import br.com.escolamusica.api.shared.supabase.AuthAdminException
 import br.com.escolamusica.api.shared.web.BadRequestException
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import java.time.Duration
 import java.util.UUID
-import java.util.concurrent.Executor
 
 @Service
 class RecoveryService(
@@ -23,13 +20,22 @@ class RecoveryService(
     private val sender: EmailSender,
     private val limiter: RateLimiter,
     private val properties: RecoveryProperties,
-    @Qualifier("emailExecutor") private val executor: Executor,
 ) {
     private val log = LoggerFactory.getLogger(RecoveryService::class.java)
 
     fun requestReset(login: String, ip: String) {
-        limiter.check("reset-request", ip, REQUEST_LIMIT, Duration.ofHours(1))
+        limiter.check("reset-request", ip, IP_LIMIT, Duration.ofHours(1))
         val loginEmail = PhoneLogin.emailOf(login) ?: throw BadRequestException("Informe um e-mail ou um celular com DDD.")
+        limiter.check("reset-login", loginEmail, LOGIN_LIMIT, Duration.ofHours(1))
+        val started = System.nanoTime()
+        try {
+            deliverReset(loginEmail)
+        } finally {
+            waitForMinimumResponse(started)
+        }
+    }
+
+    private fun deliverReset(loginEmail: String) {
         val pending = service.run { sql ->
             val userId = repository.confirmedUserIdOf(sql, loginEmail) ?: return@run null
             val destination = destinationOf(sql, userId, loginEmail) ?: return@run null
@@ -39,7 +45,21 @@ class RecoveryService(
             repository.insertToken(sql, userId, TokenPurpose.RESET, destination, RecoveryTokens.hash(token), RESET_SECONDS)
             RecoveryMessages.reset(destination, repository.nameOf(sql, userId), "${properties.site}/redefinir-senha?token=$token")
         } ?: return
-        sendInBackground(pending)
+        try {
+            sender.send(pending)
+        } catch (e: RuntimeException) {
+            log.error("Could not send the password reset e-mail: {}", e::class.simpleName)
+        }
+    }
+
+    private fun waitForMinimumResponse(startedNanos: Long) {
+        val remaining = properties.minimumResponseMillis - (System.nanoTime() - startedNanos) / NANOS_PER_MILLI
+        if (remaining <= 0) return
+        try {
+            Thread.sleep(remaining)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
     }
 
     fun confirmReset(token: String, password: String, ip: String) {
@@ -67,16 +87,6 @@ class RecoveryService(
     private fun destinationOf(sql: ServiceSql, userId: UUID, loginEmail: String): String? =
         if (PhoneLogin.isPhoneLogin(loginEmail)) repository.profileEmailOf(sql, userId)?.takeIf { it.confirmed }?.email else loginEmail
 
-    private fun sendInBackground(message: EmailMessage) {
-        executor.execute {
-            try {
-                sender.send(message)
-            } catch (e: RuntimeException) {
-                log.error("Could not send the password reset e-mail: {}", e::class.simpleName)
-            }
-        }
-    }
-
     private fun refusal(e: AuthAdminException): RuntimeException = when (e.errorCode) {
         "same_password" -> BadRequestException("A senha nova precisa ser diferente da atual.")
         "weak_password" -> BadRequestException("Essa senha é fraca demais. Escolha uma senha maior ou menos comum.")
@@ -84,7 +94,9 @@ class RecoveryService(
     }
 
     private companion object {
-        const val REQUEST_LIMIT = 5
+        const val IP_LIMIT = 10
+        const val LOGIN_LIMIT = 5
+        const val NANOS_PER_MILLI = 1_000_000L
         const val CONFIRM_LIMIT = 10
         const val COOLDOWN_SECONDS = 60
         const val RESET_SECONDS = RecoveryMessages.RESET_MINUTES * 60

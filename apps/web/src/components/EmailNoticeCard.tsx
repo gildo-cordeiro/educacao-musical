@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { brand } from '../brand'
 import { Button } from './ui/button'
 
-const DISMISSED_KEY = `${brand.storageKeyPrefix}.emailNoticeDismissedAt`
+const DISMISSED_PREFIX = `${brand.storageKeyPrefix}.emailNoticeDismissedAt`
 const QUIET_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -20,17 +20,17 @@ export function isDismissed(stored: string | null, now: number): boolean {
   return Number.isFinite(at) && at > 0 && now - at < QUIET_DAYS * DAY_MS
 }
 
-function writeDismissed() {
+function writeDismissed(key: string) {
   try {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now()))
+    localStorage.setItem(key, String(Date.now()))
   } catch {
     return
   }
 }
 
-function readDismissed(): string | null {
+function readDismissed(key: string): string | null {
   try {
-    return localStorage.getItem(DISMISSED_KEY)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
@@ -39,8 +39,9 @@ function readDismissed(): string | null {
 export function EmailNoticeCard() {
   const { api, session } = useAuth()
   const [contact, setContact] = useState<ProfileEmail | null>(null)
-  const [hidden, setHidden] = useState(() => isDismissed(readDismissed(), Date.now()))
   const userId = session?.user.id
+  const dismissedKey = `${DISMISSED_PREFIX}.${userId ?? ''}`
+  const [hidden, setHidden] = useState(() => isDismissed(readDismissed(dismissedKey), Date.now()))
 
   useEffect(() => {
     if (hidden || !userId) return
@@ -57,7 +58,7 @@ export function EmailNoticeCard() {
   if (hidden || !contact || !contact.viaPhone || contact.confirmed) return null
 
   function dismiss() {
-    writeDismissed()
+    writeDismissed(dismissedKey)
     setHidden(true)
   }
 

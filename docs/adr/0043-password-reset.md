@@ -1,6 +1,6 @@
 # 0043. Forgotten passwords: an administrator's code for phone logins, an e-mail link in the web app
 
-- Status: Accepted. The e-mail link part is replaced by [ADR 0072](0072-password-recovery-by-e-mail-link.md): everyone recovers by an e-mail link sent by our API; the administrator's code stays.
+- Status: Accepted, partly superseded by [ADR 0072](0072-password-recovery-by-e-mail-link.md) (the e-mail link; the administrator's code stays)
 - Date: 2026-12-13
 
 ## Context

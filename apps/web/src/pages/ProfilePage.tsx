@@ -5,6 +5,7 @@ import { PasswordModal } from '../components/PasswordModal'
 import { RenameModal } from '../components/RenameModal'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { Skeleton } from '../components/ui/skeleton'
 import { formatPhone } from '../lib/formatters'
 import { isPhoneLoginEmail } from '../lib/passwordForm'
 import { roleLabel } from '../nav/navigation'
@@ -41,13 +42,14 @@ export function ProfilePage() {
   const phoneLogin = isPhoneLoginEmail(login)
 
   const load = useCallback(async () => {
+    if (!phoneLogin) return
     try {
       setContact(await api.get<ProfileEmail>('/profile/email'))
       setError(null)
     } catch {
       setError('Não foi possível carregar o seu e-mail. Verifique a internet.')
     }
-  }, [api])
+  }, [api, phoneLogin])
 
   useEffect(() => {
     void load()
@@ -67,9 +69,12 @@ export function ProfilePage() {
         </p>
       </div>
       {error && (
-        <p role="alert" className="m-0 text-danger">
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">
           {error}
-        </p>
+          <Button variant="secondary" onClick={() => void load()}>
+            Tentar de novo
+          </Button>
+        </div>
       )}
       <section aria-label="Meus dados" className="flex flex-col gap-1.5">
         <h2 className="m-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Meus dados</h2>
@@ -77,7 +82,7 @@ export function ProfilePage() {
           <Row
             label="Nome"
             action={
-              <Button variant="outline" onClick={() => setDialog('name')}>
+              <Button variant="outline" aria-label="Mudar nome" onClick={() => setDialog('name')}>
                 Mudar
               </Button>
             }
@@ -89,7 +94,7 @@ export function ProfilePage() {
               label="Celular"
               note="É o seu login."
               action={
-                <Button variant="outline" onClick={() => setDialog('phone')}>
+                <Button variant="outline" aria-label="Mudar celular" onClick={() => setDialog('phone')}>
                   Mudar
                 </Button>
               }
@@ -101,12 +106,12 @@ export function ProfilePage() {
             label="E-mail"
             note={phoneLogin ? 'Usamos para mandar o link de nova senha.' : 'É o seu login.'}
             action={
-              <Button variant="outline" onClick={() => setDialog('email')}>
+              <Button variant="outline" aria-label={email ? 'Mudar e-mail' : 'Cadastrar e-mail'} disabled={phoneLogin && !contact} onClick={() => setDialog('email')}>
                 {email ? 'Mudar' : 'Cadastrar'}
               </Button>
             }
           >
-            {email ?? (contact ? 'Nenhum e-mail cadastrado' : '...')}
+            {phoneLogin && !contact ? <Skeleton className="h-5 w-40" /> : (email ?? 'Nenhum e-mail cadastrado')}
             {phoneLogin && email && <Badge variant={contact?.confirmed ? 'success' : 'warning'}>{contact?.confirmed ? 'Confirmado' : 'Falta confirmar'}</Badge>}
           </Row>
         </div>
@@ -117,7 +122,7 @@ export function ProfilePage() {
           <Row
             label="Senha"
             action={
-              <Button variant="outline" onClick={() => setDialog('password')}>
+              <Button variant="outline" aria-label="Mudar senha" onClick={() => setDialog('password')}>
                 Mudar
               </Button>
             }

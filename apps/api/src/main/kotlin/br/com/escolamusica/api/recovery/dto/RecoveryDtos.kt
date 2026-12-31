@@ -12,7 +12,9 @@ data class PasswordResetRequest(
 
 data class PasswordResetConfirmRequest(
     @field:NotBlank(message = "O link está incompleto. Peça um novo em \"Esqueci a senha\".")
+    @field:Size(max = 200, message = "O link está incompleto. Peça um novo em \"Esqueci a senha\".")
     val token: String = "",
+    @field:NotBlank(message = "Use pelo menos 6 caracteres.")
     @field:Size(min = 6, message = "Use pelo menos 6 caracteres.")
     @field:Size(max = 72, message = "Use no máximo 72 caracteres.")
     val password: String = "",
@@ -20,6 +22,7 @@ data class PasswordResetConfirmRequest(
 
 data class ConfirmLinkRequest(
     @field:NotBlank(message = "O link está incompleto. Peça um novo.")
+    @field:Size(max = 200, message = "O link está incompleto. Peça um novo.")
     val token: String = "",
 )
 

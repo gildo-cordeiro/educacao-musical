@@ -10,17 +10,20 @@ import java.util.concurrent.ConcurrentHashMap
 @Component
 class RateLimiter(private val clock: Clock) {
 
-    private class Window(val endsAt: Long, var count: Int)
+    private class Window(val endsAt: Long, val count: Int)
 
     private val windows = ConcurrentHashMap<String, Window>()
 
     fun check(group: String, key: String, limit: Int, window: Duration) {
         val now = clock.millis()
         if (windows.size > MAX_ENTRIES) windows.entries.removeIf { it.value.endsAt <= now }
-        val current = windows.compute("$group|$key") { _, old ->
-            if (old == null || old.endsAt <= now) Window(now + window.toMillis(), 1) else old.apply { count += 1 }
-        }!!
-        if (current.count > limit) throw TooManyRequestsException("Muitos pedidos. Espere um pouco e tente de novo.")
+        var count = 0
+        windows.compute("$group|$key") { _, old ->
+            val next = if (old == null || old.endsAt <= now) Window(now + window.toMillis(), 1) else Window(old.endsAt, old.count + 1)
+            count = next.count
+            next
+        }
+        if (count > limit) throw TooManyRequestsException("Muitos pedidos. Espere um pouco e tente de novo.")
     }
 
     private companion object {
