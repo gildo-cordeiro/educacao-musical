@@ -42,21 +42,21 @@ begin
     update leads set trial_class_at = now() + interval '3 days' where name = 'Carla';
     raise exception 'expected teacher to be blocked from rescheduling';
   exception when raise_exception then
-    if sqlerrm not like 'O professor só pode%' then raise; end if;
+    if sqlerrm not like 'O administrador não liberou%' then raise; end if;
   end;
 
   begin
     update leads set teacher_id = (select id from teachers where name = 'Ana') + 1 where name = 'Carla';
     raise exception 'expected teacher to be blocked from handing the lead over';
   exception when raise_exception then
-    if sqlerrm not like 'O professor só pode%' then raise; end if;
+    if sqlerrm not like 'O administrador não liberou%' then raise; end if;
   end;
 
   begin
     update leads set status = 'enrolled' where name = 'Carla';
     raise exception 'expected teacher to be blocked from enrolling';
   exception when raise_exception then
-    if sqlerrm not like 'Só o dono%' then raise; end if;
+    if sqlerrm not like 'O administrador não liberou%' then raise; end if;
   end;
 end $$;
 

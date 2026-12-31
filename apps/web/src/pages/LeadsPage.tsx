@@ -29,8 +29,11 @@ function failureText(failure: unknown, fallback: string): string {
 }
 
 export function LeadsPage() {
-  const { api, profile, activeRole } = useAuth()
+  const { api, profile, activeRole, can } = useAuth()
   const isOwner = activeRole === 'owner'
+  const canManage = can('leads_manage')
+  const canConvert = canManage && can('students_manage')
+  const canResult = can('trial_result')
   const leadsGateway = useMemo(() => new LeadsGateway(api), [api])
   const studentsGateway = useMemo(() => new StudentsGateway(api), [api])
   const enrollmentsGateway = useMemo(() => new EnrollmentsGateway(api), [api])
@@ -110,7 +113,12 @@ export function LeadsPage() {
       await load()
       return null
     }
-    setDialog({ kind: 'enroll', lead, studentId })
+    if (can('enrollments_manage')) {
+      setDialog({ kind: 'enroll', lead, studentId })
+    } else {
+      setNotice('Aluno cadastrado. A matrícula é feita pelo administrador.')
+      setDialog(null)
+    }
     await load()
     return null
   }
@@ -135,7 +143,7 @@ export function LeadsPage() {
     <main className="flex flex-col gap-6 px-5 md:px-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">{isOwner ? 'Interessados' : 'Minhas aulas experimentais'}</h1>
-        {isOwner && (
+        {canManage && (
           <Button
             className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
             onClick={() => setDialog({ kind: 'form', lead: null })}
@@ -177,7 +185,7 @@ export function LeadsPage() {
           icon={UserPlus}
           title="Nenhum interessado cadastrado"
           hint="Cadastre quem marcou uma aula experimental para acompanhar o resultado e matricular."
-          action={isOwner ? { label: 'Novo interessado', onClick: () => setDialog({ kind: 'form', lead: null }) } : undefined}
+          action={canManage ? { label: 'Novo interessado', onClick: () => setDialog({ kind: 'form', lead: null }) } : undefined}
         />
       )}
       {leads && leads.length > 0 && visible.length === 0 && (
@@ -193,7 +201,7 @@ export function LeadsPage() {
           <ul className={listItems}>
             {visible.map((lead) => {
               const link = lead.status === 'scheduled' ? whatsAppUrl(lead) : null
-              const convert = isOwner && lead.status === 'attended'
+              const convert = canConvert && lead.status === 'attended'
               return (
                 <li
                   key={lead.id}
@@ -225,12 +233,12 @@ export function LeadsPage() {
                       </Button>
                     )}
                     {convert && <Button aria-label={`Converter ${lead.name} em aluno`} onClick={() => setDialog({ kind: 'student', lead })}>Converter em aluno</Button>}
-                    {!convert && isOwner && (
+                    {!convert && canManage && (isOwner || lead.status !== 'enrolled') && (
                       <Button variant="secondary" aria-label={`Editar ${lead.name}`} onClick={() => setDialog({ kind: 'form', lead })}>
                         Editar
                       </Button>
                     )}
-                    {!isOwner && lead.status !== 'enrolled' && (
+                    {!isOwner && canResult && lead.status !== 'enrolled' && (
                       <Button variant="secondary" onClick={() => setDialog({ kind: 'result', lead })}>
                         Registrar resultado
                       </Button>
@@ -243,7 +251,7 @@ export function LeadsPage() {
         </div>
       )}
       {dialog?.kind === 'form' && (
-        <LeadFormModal lead={dialog.lead} instruments={instruments} teachers={teachers.filter((teacher) => teacher.active)} onSubmit={(body) => save(dialog.lead, body)} onDelete={remove} onClose={() => setDialog(null)} />
+        <LeadFormModal lead={dialog.lead} instruments={instruments} teachers={isOwner ? teachers.filter((teacher) => teacher.active) : null} canSetResult={canResult} onSubmit={(body) => save(dialog.lead, body)} onDelete={isOwner ? remove : undefined} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'result' && <LeadResultModal lead={dialog.lead} onSubmit={(status) => setStatus(dialog.lead, status)} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'student' && (

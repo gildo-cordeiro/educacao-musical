@@ -158,4 +158,37 @@ class PermissionEnforcementTest : ApiTestBase() {
         refused(post(TEACHER, "/lessons/1/move", """{"date":"2030-01-07","startTime":"10:00","roomId":1}"""))
         refused(mockMvc.delete("/lessons/1/move") { header("Authorization", "Bearer ${token(sub = TEACHER)}") })
     }
+
+    @Test
+    fun `a teacher registers and converts only their own leads when the admin allows it`() {
+        val mine = ScheduleTestData.teacherOf(jdbc, TEACHER)
+        val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Outro"))
+        val trial = "\"trialClassAt\":\"2027-01-06T15:00:00-03:00\""
+        val name = ScheduleTestData.unique("Interessada")
+        refused(post(TEACHER, "/leads", """{"name":"$name",$trial}"""))
+        turnOn("leads_manage")
+        val created = post(TEACHER, "/leads", """{"name":"$name","teacherId":$other,"status":"dropped",$trial}""").andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val id = JsonPath.read<Number>(created, "$.id").toLong()
+        val row = jdbc.sql("select teacher_id, status::text as status from leads where id = :i").param("i", id).query { rs, _ -> rs.getLong("teacher_id") to rs.getString("status") }.single()
+        check(row == mine to "scheduled") { "the lead was not made the teacher's own and scheduled: $row" }
+        put(TEACHER, "/leads/$id", """{"name":"$name Souza","teacherId":$other,"status":"attended",$trial}""").andExpect { status { isOk() } }
+        val edited = jdbc.sql("select name, status::text as status, teacher_id from leads where id = :i").param("i", id).query { rs, _ -> Triple(rs.getString("name"), rs.getString("status"), rs.getLong("teacher_id")) }.single()
+        check(edited == Triple("$name Souza", "attended", mine)) { "unexpected lead after the edit: $edited" }
+        turnOff("trial_result")
+        get(TEACHER, "/leads").andExpect { status { isOk() } }
+        put(TEACHER, "/leads/$id", """{"name":"$name Lima","status":"dropped",$trial}""").andExpect { status { isOk() } }
+        val kept = jdbc.sql("select status::text from leads where id = :i").param("i", id).query(String::class.java).single()
+        check(kept == "attended") { "the result changed without its switch: $kept" }
+        val notMine = jdbc.sql("insert into leads (name, teacher_id, trial_class_at) values (:n, :t, now()) returning id").param("n", ScheduleTestData.unique("Dele")).param("t", other).query(Long::class.java).single()
+        put(TEACHER, "/leads/$notMine", """{"name":"Invasão",$trial}""").andExpect { status { isNotFound() } }
+        mockMvc.delete("/leads/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isForbidden() } }
+        val student = ScheduleTestData.student(jdbc, ScheduleTestData.unique("Aluno"))
+        turnOn("students_manage")
+        put(TEACHER, "/leads/$id/student", """{"studentId":$student}""").andExpect { status { isOk() } }
+        put(TEACHER, "/leads/$id", """{"name":"Outra vez",$trial}""").andExpect { status { isUnprocessableEntity() } }
+        put(TEACHER, "/leads/$id/status", """{"status":"attended"}""").andExpect { status { isForbidden() } }
+        put(TEACHER, "/leads/$notMine/student", """{"studentId":$student}""").andExpect { status { isNotFound() } }
+        val converted = jdbc.sql("select status::text from leads where id = :i").param("i", id).query(String::class.java).single()
+        check(converted == "enrolled") { "the lead was not converted: $converted" }
+    }
 }

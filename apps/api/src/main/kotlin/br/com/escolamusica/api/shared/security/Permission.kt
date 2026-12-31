@@ -13,7 +13,7 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
     ENROLLMENTS_END_DELETE("enrollments_end_delete", "enrollments", false, true),
 
     TRIAL_RESULT("trial_result", "leads", true, true),
-    LEADS_MANAGE("leads_manage", "leads", false, false),
+    LEADS_MANAGE("leads_manage", "leads", false, true),
 
     ATTENDANCE_RECORD("attendance_record", "lessons", true, true),
     MAKEUP_SCHEDULE("makeup_schedule", "lessons", true, true),

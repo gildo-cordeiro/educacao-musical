@@ -4,7 +4,7 @@ export interface NavItem {
   teacherLabel?: string
   to: string
   roles: string[]
-  permission?: string
+  permission?: string | string[]
 }
 
 export interface NavGroup {
@@ -21,7 +21,7 @@ const GROUPS: NavGroup[] = [
     title: 'Pessoas',
     items: [
       { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'], permission: 'students_view_own' },
-      { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'], permission: 'trial_result' },
+      { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'], permission: ['trial_result', 'leads_manage'] },
       { label: 'Professores', to: '/professores', roles: ['owner'] },
     ],
   },
@@ -52,7 +52,9 @@ const GROUPS: NavGroup[] = [
 
 function allowed(item: NavItem, role: string, permissions: string[] | null): boolean {
   if (!item.roles.includes(role)) return false
-  return role === 'owner' || !item.permission || permissions === null || permissions.includes(item.permission)
+  if (role === 'owner' || !item.permission || permissions === null) return true
+  const needed = Array.isArray(item.permission) ? item.permission : [item.permission]
+  return needed.some((permission) => permissions.includes(permission))
 }
 
 export function visibleGroups(role: string | null, permissions: string[] | null = null, groups: NavGroup[] = GROUPS): NavGroup[] {

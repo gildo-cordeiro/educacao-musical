@@ -1,6 +1,6 @@
 # 0011. Teachers record only the trial class result
 
-- Status: Accepted
+- Status: Accepted; the trigger was replaced and the rule made configurable by [ADR 0063](0063-teacher-lead-permissions.md)
 - Date: 2026-12-06
 
 ## Context
