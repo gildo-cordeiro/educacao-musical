@@ -1,13 +1,14 @@
-import { Plus, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { LEAD_LABELS, LEAD_VARIANTS, leadSummary, schoolToday, trialText, trialTime, upcomingTrials, whatsAppUrl, type Lead, type LeadStatus } from '../lib/leads'
-import { listBox, listItems, listRow } from '../lib/utils'
+import { cn, fabClearance, listBox, listItems, listRow } from '../lib/utils'
 import { CatalogGateway, type TeacherOption } from './catalogGateway'
 import { EnrollmentFormModal } from './EnrollmentFormModal'
 import { EnrollmentsGateway, type SaveEnrollment } from './enrollmentsGateway'
@@ -140,17 +141,11 @@ export function LeadsPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">{isOwner ? 'Interessados' : 'Minhas aulas experimentais'}</h1>
         {canManage && (
-          <Button
-            className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-            onClick={() => setDialog({ kind: 'form', lead: null })}
-          >
-            <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-            Novo interessado
-          </Button>
+<AddButton label="Novo interessado" onClick={() => setDialog({ kind: 'form', lead: null })} hidden={leads?.length === 0} />
         )}
       </div>
       <div className="flex gap-2" role="group" aria-label="Filtro">

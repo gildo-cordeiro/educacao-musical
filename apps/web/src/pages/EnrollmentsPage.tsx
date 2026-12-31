@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ClipboardList, Plus } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
 import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
-import { listBox, listItems, listRow } from '../lib/utils'
+import { cn, fabClearance, listBox, listItems, listRow } from '../lib/utils'
 import { Checkbox } from '../components/ui/checkbox'
 import { Label } from '../components/ui/label'
 import { NativeSelect } from '../components/ui/native-select'
@@ -61,17 +61,11 @@ export function EnrollmentsPage() {
   const visible = useMemo(() => filterEnrollments(enrollments ?? [], teacherId, showEnded), [enrollments, teacherId, showEnded])
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Matrículas</h1>
         {canCreate && (
-          <Button
-            className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-            onClick={() => setCreating(true)}
-          >
-            <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-            Nova matrícula
-          </Button>
+<AddButton label="Nova matrícula" onClick={() => setCreating(true)} hidden={enrollments?.length === 0} />
         )}
       </div>
       {error && (

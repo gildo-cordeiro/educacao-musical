@@ -1,11 +1,11 @@
-import { DoorOpen, Drum, Guitar, ListChecks, Music, Piano, Plus, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Drum, Guitar, ListChecks, Music, Piano, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useAuth } from '../auth/AuthProvider'
+import { AddButton } from '../components/AddButton'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/LoadingSkeletons'
 import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import type { InstrumentOption, PlanOption } from '../lib/enrollmentForm'
 import { instrumentStats, planEnrollments, plural, priceLadder, roomStats } from '../lib/catalogStats'
@@ -15,6 +15,7 @@ import { SlotsGateway, type Slot } from './slotsGateway'
 import { TeachersGateway, type Teacher } from './teachersGateway'
 import { CatalogGateway, type Room, type SaveInstrument, type SavePlan, type SaveRoom } from './catalogGateway'
 import { InstrumentFormModal, PlanFormModal, RoomFormModal } from './CatalogFormModals'
+import { cn, fabClearance } from '../lib/utils'
 
 type Section = 'instruments' | 'rooms' | 'plans'
 type Editing = { section: Section; item: InstrumentOption | Room | PlanOption | null } | null
@@ -118,16 +119,10 @@ export function CatalogPage() {
   const idOf = (item: { id: number } | null) => item?.id ?? null
 
   return (
-    <main className="flex flex-col gap-6 px-5 md:px-0">
+    <main className={cn('flex flex-col gap-6 px-5 md:px-0', fabClearance)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 font-display text-4xl font-medium tracking-tight md:text-5xl">Instrumentos, salas e planos</h1>
-        <Button
-          className="fixed right-5 bottom-24 z-10 h-13 gap-2 rounded-2xl px-5 md:static md:h-11 md:rounded-xl md:px-4"
-          onClick={() => setEditing({ section, item: null })}
-        >
-          <Plus size={20} strokeWidth={1.8} aria-hidden="true" className="md:hidden" />
-          {ADD_LABEL[section]}
-        </Button>
+<AddButton label={ADD_LABEL[section]} onClick={() => setEditing({ section, item: null })} hidden={(section === 'instruments' ? instruments : section === 'rooms' ? rooms : plans)?.length === 0} />
       </div>
       {error && (
         <p role="alert" className="text-danger">

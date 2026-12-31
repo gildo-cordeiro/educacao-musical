@@ -19,7 +19,9 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 ## Rules
 
-Data only through the API; `supabase-js` is used for login only. Colors only from the tokens in `src/index.css`. The site has one light theme: `dark:` classes from shadcn components only apply under a `.dark` class (`@custom-variant` in `src/index.css`), never from the browser's dark mode, or the active tab and other controls turn dark on dark. No comments in code. Everything added or edited opens in a modal (when forms arrive).
+Data only through the API; `supabase-js` is used for login only. Colors only from the tokens in `src/index.css`. The site has one light theme: `dark:` classes from shadcn components only apply under a `.dark` class (`@custom-variant` in `src/index.css`), never from the browser's dark mode, or the active tab and other controls turn dark on dark. No comments in code. Everything added or edited opens in a modal (when forms arrive). On the phone the "add" button is a round `+` (`components/AddButton.tsx`, hidden when the empty-state card already has the button) and each list page keeps `fabClearance` space at its end, so the button never covers the last item. Modals are bottom sheets that follow the on-screen keyboard (`lib/keyboard.ts`, `interactive-widget=resizes-content` in `index.html`) and don't focus a field on touch screens, so the keyboard doesn't open by itself.
+
+Page and row animations use `backwards` fill mode: a finished `transform` would turn the page container into the containing block of `position: fixed`, and the button would scroll with the content.
 
 ## Publishing
 
