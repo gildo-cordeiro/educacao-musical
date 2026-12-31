@@ -13,9 +13,10 @@ interface DayListProps {
   onMakeup: (lesson: Lesson, row: AttendanceRow) => void
   canRecord?: boolean
   canMakeup?: boolean
+  ownTeacherId?: number | null
 }
 
-export function DayList({ lessons, holiday, today, onOpen, onMakeup, canRecord = true, canMakeup = true }: DayListProps) {
+export function DayList({ lessons, holiday, today, onOpen, onMakeup, canRecord = true, canMakeup = true, ownTeacherId = null }: DayListProps) {
   return (
     <>
       {holiday && (
@@ -58,9 +59,9 @@ export function DayList({ lessons, holiday, today, onOpen, onMakeup, canRecord =
                   </span>
                   <span className="col-span-2 row-start-3 md:col-span-1 md:col-start-4 md:row-start-1">
                     {pending ? (
-                      canMakeup && <Button onClick={() => onMakeup(lesson, pending)}>Agendar reposição</Button>
+                      canMakeup && (ownTeacherId === null || lesson.teacherId === ownTeacherId) && <Button onClick={() => onMakeup(lesson, pending)}>Agendar reposição</Button>
                     ) : (
-                      canRecord && (
+                      canRecord && (ownTeacherId === null || lesson.teacherId === ownTeacherId) && (
                         <Button variant={situation.label === 'A registrar' ? 'default' : 'secondary'} onClick={() => onOpen(lesson)}>
                           Registrar
                         </Button>

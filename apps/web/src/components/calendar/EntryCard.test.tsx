@@ -56,6 +56,17 @@ describe('EntryCard', () => {
     expect(screen.getByRole('button', { name: 'Registrar aula' })).toBeTruthy()
   })
 
+  it('lets a teacher cancel and move only the lessons the admin allows, and record only their own', () => {
+    const own = render(<EntryCard entry={lessonEntry()} today="2026-12-30" isOwner={false} canCancel canMove={false} canMoveOthers ownTeacherId={4} {...actions()} />)
+    expect(screen.getByRole('button', { name: 'Cancelar só esta aula' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mover só esta aula' })).toBeNull()
+    own.unmount()
+    render(<EntryCard entry={lessonEntry({ date: '2027-01-06' })} today="2026-12-30" isOwner={false} canCancel canMove={false} canMoveOthers ownTeacherId={9} {...actions()} />)
+    expect(screen.queryByRole('button', { name: 'Cancelar só esta aula' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Registrar aula' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mover só esta aula' })).toBeTruthy()
+  })
+
   it('explains that a make-up lesson is only for its day', () => {
     render(<EntryCard entry={lessonEntry({ makeupForDate: '2026-12-23' }, null)} today="2026-12-30" isOwner {...actions()} />)
     expect(screen.getByText('Aula avulsa, só neste dia')).toBeTruthy()

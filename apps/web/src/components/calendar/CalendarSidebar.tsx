@@ -24,18 +24,19 @@ interface CalendarSidebarProps {
   showInactive: boolean
   onShowInactive: (value: boolean) => void
   isOwner: boolean
+  canFilterTeachers?: boolean
 }
 
 const SAMPLE = 'inline-block h-3.5 w-[22px] shrink-0 rounded-[5px]'
 
 export function CalendarSidebar(props: CalendarSidebarProps) {
   const id = useId()
-  const { teachers, hiddenTeachers, isOwner } = props
+  const { teachers, hiddenTeachers, isOwner, canFilterTeachers = isOwner } = props
   return (
     <aside aria-label="Filtros do calendário" className="hidden flex-col gap-3.5 lg:flex">
       <MiniCalendar date={props.date} today={props.today} highlightWeek={props.highlightWeek} hasClasses={props.hasClasses} onPick={props.onPick} />
       <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-card">
-        {isOwner && teachers.length > 0 && (
+        {canFilterTeachers && teachers.length > 0 && (
           <>
             <h2 className="m-0 mb-1 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">Professores</h2>
             {teachers.map((teacher) => (

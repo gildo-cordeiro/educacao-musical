@@ -62,6 +62,7 @@ export function AgendaPage() {
   const navigate = useNavigate()
   const desktop = useIsDesktop()
   const isOwner = activeRole === 'owner'
+  const ownTeacherId = isOwner ? null : (profile?.teacherId ?? null)
   const lessonsApi = useMemo(() => new LessonsGateway(api), [api])
   const slotsApi = useMemo(() => new SlotsGateway(api), [api])
   const catalog = useMemo(() => new CatalogGateway(api), [api])
@@ -220,6 +221,9 @@ export function AgendaPage() {
       canRecord={can('attendance_record')}
       canMakeup={can('makeup_schedule')}
       canMove={can('lessons_move_own')}
+      canMoveOthers={can('lessons_move_others')}
+      canCancel={can('lessons_cancel')}
+      ownTeacherId={ownTeacherId}
       onRegister={openRecord}
       onMakeup={openMakeup}
       onCancelLesson={cancelLesson}
@@ -306,6 +310,7 @@ export function AgendaPage() {
             showInactive={showInactive}
             onShowInactive={setShowInactive}
             isOwner={isOwner}
+            canFilterTeachers={can('agenda_view_others')}
           />
           <div className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-200', loading && 'opacity-60')}>
             {view === 'week' && desktop && (
@@ -352,6 +357,7 @@ export function AgendaPage() {
                   onMakeup={openMakeup}
                   canRecord={can('attendance_record')}
                   canMakeup={can('makeup_schedule')}
+                  ownTeacherId={ownTeacherId}
                 />
               </>
             )}
@@ -399,6 +405,7 @@ export function AgendaPage() {
           holiday={holidays.get(current.date)}
           today={today}
           isOwner={isOwner}
+          canCancel={can('lessons_cancel') && (ownTeacherId === null || current.teacherId === ownTeacherId)}
           canMakeup={can('makeup_schedule')}
           onSave={async (report, attendance) => {
             const failure = await act(() => lessonsApi.saveRecord(current.id, report, attendance), 'Não foi possível salvar o registro.')

@@ -411,4 +411,36 @@ class LessonWriteTest : ApiTestBase() {
         send("delete", OWNER, "/holidays/$day").andExpect { status { isNoContent() } }
         send("delete", OWNER, "/holidays/$day").andExpect { status { isNotFound() } }
     }
+
+    private fun allow(vararg keys: String) {
+        keys.forEach { send("put", OWNER, "/permissions/teachers/$it", """{"enabled":true}""").andExpect { status { isOk() } } }
+    }
+
+    @Test
+    fun `a teacher sees, cancels and moves lessons of others only when the admin allows it`() {
+        try {
+            val mine = setup(1, "07:00")
+            val theirs = setup(1, "07:30", teacherLogin = OTHER_TEACHER)
+            val own = lessonOf(mine.slot, futureMonday)
+            val other = lessonOf(theirs.slot, futureMonday)
+            send("put", TEACHER, "/lessons/$own/status", """{"cancelled":true}""").andExpect { status { isForbidden() } }
+            allow("lessons_cancel")
+            send("put", TEACHER, "/lessons/$other/status", """{"cancelled":true}""").andExpect { status { isNotFound() } }
+            allow("agenda_view_others")
+            val body = get(TEACHER, futureMonday).andExpect { status { isOk() } }.andReturn().response.contentAsString
+            check(JsonPath.read<List<Number>>(body, "$.lessons[?(@.id == $other)].id").size == 1) { "the lesson of the other teacher is not listed" }
+            check(JsonPath.read<List<String>>(body, "$.lessons[?(@.id == $other)].teacherName").single().isNotBlank()) { "the other teacher has no name" }
+            send("put", TEACHER, "/lessons/$other/status", """{"cancelled":true}""").andExpect { status { isForbidden() } }
+            send("put", TEACHER, "/lessons/$other/record", record(other, theirs.student, "present")).andExpect { status { isForbidden() } }
+            check(status(other) == "scheduled")
+            send("put", TEACHER, "/lessons/$own/status", """{"cancelled":true}""").andExpect { status { isOk() } }
+            check(status(own) == "cancelled")
+            move(TEACHER, other, futureMonday.plusDays(3), "07:30", theirs.room).andExpect { status { isForbidden() } }
+            allow("lessons_move_others")
+            move(TEACHER, other, futureMonday.plusDays(3), "07:30", theirs.room).andExpect { status { isOk() } }
+            check(status(other) == "cancelled")
+        } finally {
+            jdbc.sql("delete from teacher_permissions").update()
+        }
+    }
 }

@@ -25,6 +25,7 @@ interface LessonRecordModalProps {
   holiday: Holiday | undefined
   today: string
   isOwner: boolean
+  canCancel?: boolean
   canMakeup?: boolean
   onSave: (report: string | null, attendance: AttendanceMark[]) => Promise<string | null>
   onCancelLesson: (cancelled: boolean) => Promise<string | null>
@@ -40,7 +41,7 @@ interface Entry {
   note: string
 }
 
-export function LessonRecordModal({ lesson, holiday, today, isOwner, canMakeup = true, onSave, onCancelLesson, onMakeup, onUnmakeup, onClose }: LessonRecordModalProps) {
+export function LessonRecordModal({ lesson, holiday, today, isOwner, canCancel = isOwner, canMakeup = true, onSave, onCancelLesson, onMakeup, onUnmakeup, onClose }: LessonRecordModalProps) {
   const [entries, setEntries] = useState<Record<number, Entry>>(() =>
     Object.fromEntries(lesson.attendance.map((row) => [row.studentId, { status: row.status, note: row.note ?? '' }])),
   )
@@ -136,7 +137,7 @@ export function LessonRecordModal({ lesson, holiday, today, isOwner, canMakeup =
           </p>
         )}
         <div className="flex flex-wrap justify-between gap-3">
-          {isOwner ? (
+          {canCancel ? (
             <Button type="button" variant="secondary" disabled={saving} onClick={() => void run(() => onCancelLesson(lesson.status !== 'cancelled'))}>
               {lesson.status === 'cancelled' ? 'Reativar aula' : 'Cancelar aula'}
             </Button>

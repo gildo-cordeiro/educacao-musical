@@ -23,6 +23,9 @@ interface EntryCardProps extends EntryCardActions {
   canRecord?: boolean
   canMakeup?: boolean
   canMove?: boolean
+  canMoveOthers?: boolean
+  canCancel?: boolean
+  ownTeacherId?: number | null
 }
 
 function Row({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -45,14 +48,15 @@ export function EntryCard(props: EntryCardProps) {
   return props.entry.type === 'lesson' ? <LessonCard {...props} entry={props.entry} /> : <FreeCard {...props} entry={props.entry} />
 }
 
-function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true, canMove = true, onRegister, onMakeup, onCancelLesson, onMove, onUndoMove, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
+function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true, canMove = true, canMoveOthers = true, canCancel = isOwner, ownTeacherId = null, onRegister, onMakeup, onCancelLesson, onMove, onUndoMove, onEditSlot, onEnroll }: EntryCardProps & { entry: Extract<CalendarEntry, { type: 'lesson' }> }) {
   const { lesson, slot } = entry
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const situation = lessonSituation(lesson, today)
   const pending = pendingMakeups(lesson)[0]
   const cancelled = lesson.status === 'cancelled'
-  const movable = canMove && !cancelled && !lesson.makeupForDate && !lesson.report && !lesson.attendance.some((row) => row.status !== null) && !hasEnded(entry)
+  const mine = ownTeacherId === null || lesson.teacherId === ownTeacherId
+  const movable = (mine ? canMove : canMoveOthers) && !cancelled && !lesson.makeupForDate && !lesson.report && !lesson.attendance.some((row) => row.status !== null) && !hasEnded(entry)
 
   async function toggleCancelled() {
     setBusy(true)
@@ -90,13 +94,13 @@ function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true,
       </div>
       <div className="flex flex-wrap gap-2">
         {lesson.movedToDate ? null : pending ? (
-          canMakeup && (
+          canMakeup && mine && (
             <Button size="sm" onClick={() => onMakeup(lesson, pending)}>
               Agendar reposição
             </Button>
           )
         ) : (
-          canRecord && (
+          canRecord && mine && (
             <Button size="sm" variant={situation.label === 'A registrar' ? 'default' : 'secondary'} onClick={() => onRegister(lesson)}>
               Registrar aula
             </Button>
@@ -113,7 +117,7 @@ function LessonCard({ entry, today, isOwner, canRecord = true, canMakeup = true,
             Mover só esta aula
           </Button>
         )}
-        {isOwner && !lesson.movedToDate && (
+        {canCancel && mine && !lesson.movedToDate && (
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => void toggleCancelled()}>
             {cancelled ? 'Reativar aula' : 'Cancelar só esta aula'}
           </Button>

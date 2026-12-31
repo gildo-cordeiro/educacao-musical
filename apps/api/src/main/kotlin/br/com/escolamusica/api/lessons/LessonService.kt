@@ -7,6 +7,7 @@ import br.com.escolamusica.api.shared.security.Permission
 import br.com.escolamusica.api.shared.security.UserToken
 import br.com.escolamusica.api.shared.web.BadRequestException
 import br.com.escolamusica.api.shared.web.BusinessRuleException
+import br.com.escolamusica.api.shared.web.ForbiddenException
 import br.com.escolamusica.api.shared.web.NotFoundException
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.stereotype.Service
@@ -60,14 +61,16 @@ class LessonService(
     fun saveRecord(token: UserToken, id: Long, report: String?, marks: List<AttendanceMark>): Long = db.asUser(token) { sql ->
         sql.permissions.require(Permission.ATTENDANCE_RECORD)
         requireVisible(sql, id)
+        requireOwnLesson(sql, id)
         val entries = marks.map { mapOf("student_id" to it.studentId, "status" to it.status, "note" to it.note) }
         repository.saveRecord(sql, id, report, json.writeValueAsString(entries))
         id
     }
 
     fun setCancelled(token: UserToken, id: Long, cancelled: Boolean): Long = db.asUser(token) { sql ->
-        sql.caller.requireOwner()
+        sql.permissions.require(Permission.LESSONS_CANCEL)
         requireVisible(sql, id)
+        requireOwnLesson(sql, id)
         if (repository.hasMove(sql, id)) throw BusinessRuleException("Esta aula foi movida: desfaça a mudança antes de cancelar ou reativar.")
         if (cancelled) repository.cancel(sql, id) else repository.restore(sql, id)
         id
@@ -76,6 +79,7 @@ class LessonService(
     fun scheduleMakeup(token: UserToken, id: Long, makeup: MakeupCommand): Long = db.asUser(token) { sql ->
         sql.permissions.require(Permission.MAKEUP_SCHEDULE)
         requireVisible(sql, id)
+        requireOwnLesson(sql, id)
         repository.scheduleMakeup(sql, id, makeup)
     }
 
@@ -83,14 +87,14 @@ class LessonService(
         db.asUser(token) { sql ->
             sql.permissions.require(Permission.MAKEUP_SCHEDULE)
             requireVisible(sql, id)
+            requireOwnLesson(sql, id)
             repository.unscheduleMakeup(sql, id, studentId)
         }
     }
 
     fun move(token: UserToken, id: Long, command: MoveCommand): Long {
         val schoolId = db.asUser(token) { sql ->
-            sql.permissions.require(Permission.LESSONS_MOVE_OWN)
-            requireVisible(sql, id)
+            requireMovePermission(sql, id)
             sql.caller.schoolId
         }
         requireWithinHorizon(command)
@@ -116,8 +120,7 @@ class LessonService(
 
     fun undoMove(token: UserToken, id: Long) {
         val schoolId = db.asUser(token) { sql ->
-            sql.permissions.require(Permission.LESSONS_MOVE_OWN)
-            requireVisible(sql, id)
+            requireMovePermission(sql, id)
             sql.caller.schoolId
         }
         service.run { sql ->
@@ -178,6 +181,24 @@ class LessonService(
             caller.requireOwner()
             if (repository.deleteHoliday(sql, caller.schoolId, date) == 0) throw NotFoundException("Feriado não encontrado.")
         }
+    }
+
+    fun ownTeacherId(token: UserToken): Long? = db.asUser(token) { sql ->
+        if (sql.caller.isOwner) null else repository.callerTeacherId(sql)
+    }
+
+    private fun requireMovePermission(sql: UserSql, id: Long) {
+        val permissions = sql.permissions
+        if (!permissions.has(Permission.LESSONS_MOVE_OWN) && !permissions.has(Permission.LESSONS_MOVE_OTHERS)) permissions.require(Permission.LESSONS_MOVE_OWN)
+        requireVisible(sql, id)
+        permissions.require(if (isOwnLesson(sql, id)) Permission.LESSONS_MOVE_OWN else Permission.LESSONS_MOVE_OTHERS)
+    }
+
+    private fun isOwnLesson(sql: UserSql, id: Long): Boolean =
+        !sql.caller.isOwner && repository.teacherOf(sql, sql.caller.schoolId, id) == repository.callerTeacherId(sql)
+
+    private fun requireOwnLesson(sql: UserSql, id: Long) {
+        if (!sql.caller.isOwner && !isOwnLesson(sql, id)) throw ForbiddenException("Você só pode fazer isso nas suas próprias aulas.")
     }
 
     private fun requireVisible(sql: UserSql, id: Long) {

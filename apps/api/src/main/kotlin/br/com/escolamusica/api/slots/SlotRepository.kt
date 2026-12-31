@@ -122,13 +122,12 @@ class SlotRepository {
     fun list(sql: UserSql, schoolId: Long): List<SlotRow> =
         sql.sql(
             """
-            select sl.id, sl.teacher_id, t.name as teacher_name, sl.room_id, r.name as room_name, sl.weekday,
+            select sl.id, sl.teacher_id, coalesce(teacher_name_of(sl.teacher_id), 'Professor') as teacher_name, sl.room_id, r.name as room_name, sl.weekday,
                    sl.start_time, sl.duration_min, sl.kind::text as kind, sl.capacity, sl.active
               from slots sl
-              join teachers t on t.id = sl.teacher_id
               join rooms r on r.id = sl.room_id
              where sl.school_id = :school
-             order by sl.weekday, sl.start_time, t.name
+             order by sl.weekday, sl.start_time, teacher_name, sl.id
             """,
         )
             .param("school", schoolId)
