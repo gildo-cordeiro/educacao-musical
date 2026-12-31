@@ -6,7 +6,12 @@ import type { Enrollment } from './enrollmentsGateway'
 const responses: Record<string, unknown> = {
   '/students': { students: [{ id: 1, name: 'Ana', active: true, birthDate: null, phone: null, instagram: null, specialNeeds: null, guardian: null }] },
   '/instruments': { instruments: [{ id: 2, name: 'Bateria', priceTier: 'drums' }] },
-  '/plans': { plans: [{ id: 3, name: 'Plano 1x', classesPerWeek: 1, drumsPrice: 400, standardPrice: 280 }] },
+  '/plans': {
+    plans: [
+      { id: 3, name: 'Plano 1x', classesPerWeek: 1, drumsPrice: 400, standardPrice: 280 },
+      { id: 6, name: 'Plano 2x', classesPerWeek: 2, drumsPrice: 700, standardPrice: 500 },
+    ],
+  },
   '/teachers': { teachers: [{ id: 4, name: 'Rodrigo', active: true, instruments: [{ id: 2, name: 'Bateria' }] }] },
   '/slots': {
     slots: [
@@ -108,6 +113,42 @@ describe('EnrollmentFormModal', () => {
         dueDay: 5, status: 'ended', slotIds: [5],
       }),
     )
+  })
+
+  it('warns when the fee differs from today\'s plan price and offers to use it', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<EnrollmentFormModal enrollment={existing} onSubmit={onSubmit} onClose={() => {}} />)
+    const note = await screen.findByRole('note')
+    expect(note.textContent).toContain('Hoje o plano Plano 1x custa')
+    expect(note.textContent).toContain('Esta matrícula está com')
+    fireEvent.click(screen.getByRole('button', { name: /^Usar/ }))
+    expect((screen.getByLabelText(/Mensalidade/) as HTMLInputElement).value).toBe('400,00')
+    expect(screen.queryByRole('note')).toBeNull()
+    fireEvent.click(screen.getByText('Salvar'))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ monthlyFee: 400 })))
+  })
+
+  it('shows no warning when the fee already matches the plan', async () => {
+    render(<EnrollmentFormModal enrollment={{ ...existing, monthlyFee: 400 }} onSubmit={async () => null} onClose={() => {}} />)
+    await screen.findByText('Editar matrícula')
+    await waitFor(() => expect((screen.getByLabelText('Aluno *') as HTMLSelectElement).value).toBe('1'))
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('follows the new plan price when the plan is changed on an existing enrollment', async () => {
+    render(<EnrollmentFormModal enrollment={existing} onSubmit={async () => null} onClose={() => {}} />)
+    await screen.findByText('Editar matrícula')
+    await waitFor(() => expect((screen.getByLabelText('Aluno *') as HTMLSelectElement).value).toBe('1'))
+    fireEvent.change(screen.getByLabelText('Plano *'), { target: { value: '6' } })
+    expect((screen.getByLabelText(/Mensalidade/) as HTMLInputElement).value).toBe('700,00')
+  })
+
+  it('does not warn a teacher who cannot see the fee', async () => {
+    auth.role = 'teacher'
+    auth.granted = ['enrollments_manage']
+    render(<EnrollmentFormModal enrollment={existing} onSubmit={async () => null} onClose={() => {}} />)
+    await screen.findByText('Editar matrícula')
+    expect(screen.queryByRole('note')).toBeNull()
   })
 
   it('deletes after confirming, and shows the refusal when the API says no', async () => {

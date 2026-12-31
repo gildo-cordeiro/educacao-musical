@@ -39,6 +39,24 @@ export interface SaveEnrollment {
   slotIds: number[]
 }
 
+export interface FeeDifference {
+  enrollmentId: number
+  studentName: string
+  instrumentName: string
+  planName: string
+  classesPerWeek: number
+  currentFee: number
+  planFee: number
+}
+
+export interface FeeReadjustmentSummary {
+  enrollments: number
+  openInvoices: number
+  paidInvoicesKept: number
+  monthlyBefore: number
+  monthlyAfter: number
+}
+
 export class EnrollmentsGateway {
   constructor(private readonly api: ApiClient) {}
 
@@ -54,6 +72,18 @@ export class EnrollmentsGateway {
 
   update(id: number, enrollment: SaveEnrollment): Promise<{ id: number }> {
     return this.api.put(`/enrollments/${id}`, enrollment)
+  }
+
+  async feeDifferences(): Promise<FeeDifference[]> {
+    return (await this.api.get<{ differences: FeeDifference[] }>('/enrollments/fee-differences')).differences ?? []
+  }
+
+  previewReadjustment(fromMonth: string, enrollmentIds: number[]): Promise<FeeReadjustmentSummary> {
+    return this.api.post('/enrollments/fee-readjustment/preview', { fromMonth, enrollmentIds })
+  }
+
+  readjustFees(fromMonth: string, enrollmentIds: number[]): Promise<FeeReadjustmentSummary> {
+    return this.api.post('/enrollments/fee-readjustment', { fromMonth, enrollmentIds })
   }
 
   remove(id: number): Promise<void> {

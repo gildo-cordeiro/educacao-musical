@@ -100,6 +100,47 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
     ));
   }
 
+  Widget _feeHint(List<Map<String, dynamic>> instruments, List<Map<String, dynamic>> plans) {
+    if (!_isEditing) return const SizedBox.shrink();
+    final instrument = instruments.where((i) => i['id'] == _instrumentId).firstOrNull;
+    final plan = plans.where((p) => p['id'] == _planId).firstOrNull;
+    if (instrument == null || plan == null) return const SizedBox.shrink();
+    final planFee = suggestedMonthlyFee(
+      priceTier: instrument['price_tier'],
+      drumsPrice: plan['drums_price'],
+      standardPrice: plan['standard_price'],
+    );
+    final current = parseDecimal(_monthlyFee.text);
+    if (current == null || current == planFee) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hoje o plano ${plan['name']} custa ${formatCurrency(planFee)}. '
+                'Esta matrícula está com ${formatCurrency(current)}.',
+              ),
+              const SizedBox(height: 4),
+              const Text('Se o valor foi combinado à parte, é só deixar como está.'),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: () => _monthlyFee.text = formatDecimalInput(planFee),
+                  child: Text('Usar ${formatCurrency(planFee)}'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   bool _teaches(Map<String, dynamic> teacher, int? instrumentId) =>
       (teacher['teacher_instruments'] as List).any((ti) => ti['instrument_id'] == instrumentId);
 
@@ -307,6 +348,10 @@ class _EnrollmentFormScreenState extends State<EnrollmentFormScreen> {
                   final fee = parseDecimal(v);
                   return (fee == null || fee <= 0) ? 'Informe um valor maior que zero' : null;
                 },
+              ),
+              ListenableBuilder(
+                listenable: _monthlyFee,
+                builder: (context, _) => _feeHint(instruments, plans),
               ),
               const SizedBox(height: 12),
               ListTile(

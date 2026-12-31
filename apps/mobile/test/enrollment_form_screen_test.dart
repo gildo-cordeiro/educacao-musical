@@ -177,4 +177,43 @@ void main() {
     await _select(tester, 'Professor *', 'Beto');
     expect(find.text('Quarta 14:00'), findsNothing, reason: 'slots of the previous teacher are dropped');
   });
+
+  Map<String, dynamic> editing(num fee) => {
+        'id': 99,
+        'student_id': 1,
+        'instrument_id': 1,
+        'teacher_id': 1,
+        'plan_id': 1,
+        'monthly_fee': fee,
+        'start_date': '2026-12-01',
+        'due_day': 1,
+        'status': 'active',
+        'enrollment_slots': [
+          {'slot_id': 11},
+        ],
+      };
+
+  testWidgets('editing warns when the fee differs from today\'s plan price and uses it on request', (tester) async {
+    await _pumpForm(tester, enrollment: editing(60));
+    expect(find.textContaining('Hoje o plano Start custa'), findsOneWidget);
+    expect(find.textContaining('Esta matrícula está com'), findsOneWidget);
+
+    await tester.ensureVisible(find.textContaining('Usar'));
+    await tester.tap(find.textContaining('Usar'));
+    await tester.pumpAndSettle();
+    expect(_feeText(tester), '70,00');
+    expect(find.textContaining('Hoje o plano Start custa'), findsNothing);
+  });
+
+  testWidgets('editing shows no warning when the fee matches the plan, nor on a new enrollment', (tester) async {
+    await _pumpForm(tester, enrollment: editing(70));
+    expect(find.textContaining('Hoje o plano'), findsNothing);
+
+    await _pumpForm(tester);
+    await _select(tester, 'Instrumento *', 'Bateria');
+    await _select(tester, 'Plano *', 'Start (1x por semana)');
+    await tester.enterText(_feeField(), '50');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hoje o plano'), findsNothing);
+  });
 }

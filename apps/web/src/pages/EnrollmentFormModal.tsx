@@ -18,6 +18,7 @@ import {
   type InstrumentOption,
   type PlanOption,
 } from '../lib/enrollmentForm'
+import { formatMoney } from '../lib/money'
 import { stackedField } from '../lib/utils'
 import { slotLabel } from '../lib/schedule'
 import { todayIso } from '../lib/months'
@@ -87,6 +88,10 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
     [catalog, instrumentId],
   )
   const slots = useMemo(() => eligibleSlots(catalog?.slots ?? [], teacherId === '' ? null : Number(teacherId), enrollment?.id ?? null), [catalog, teacherId, enrollment])
+
+  const planFee = suggestedFee(plan, instrument)
+  const typedFee = parseMoneyInput(fee)
+  const feeDiffersFromPlan = enrollment !== undefined && planFee !== null && typedFee !== null && typedFee !== planFee
 
   useEffect(() => {
     if (feeTouched) return
@@ -158,6 +163,7 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
               onChange={(event) => {
                 const next = event.target.value
                 setInstrumentId(next)
+                setFeeTouched(false)
                 const keepsTeacher = catalog?.teachers.some((teacher) => String(teacher.id) === teacherId && teacher.instruments.some((item) => String(item.id) === next))
                 if (!keepsTeacher) {
                   setTeacherId('')
@@ -193,7 +199,13 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
           )}
           <Label className={stackedField}>
             Plano *
-            <NativeSelect value={planId} onChange={(event) => setPlanId(event.target.value)}>
+            <NativeSelect
+              value={planId}
+              onChange={(event) => {
+                setPlanId(event.target.value)
+                setFeeTouched(false)
+              }}
+            >
               <option value="">Escolha o plano</option>
               {catalog.plans.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -215,6 +227,24 @@ export function EnrollmentFormModal({ enrollment, prefill, slotPrefill, onSubmit
             />
             <span className="text-[13px] text-muted-foreground">Sugerida pelo plano e instrumento; pode ajustar</span>
           </Label>
+          )}
+          {showFee && feeDiffersFromPlan && plan && planFee !== null && (
+            <div role="note" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-ink">
+              <span>
+                Hoje o plano {plan.name} custa <b>{formatMoney(planFee)}</b>. Esta matrícula está com {formatMoney(typedFee ?? 0)}.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setFee(formatMoneyInput(planFee))
+                  setFeeTouched(false)
+                }}
+              >
+                Usar {formatMoney(planFee)}
+              </Button>
+              <span className="basis-full text-[13px]">Se o valor foi combinado à parte, é só deixar como está.</span>
+            </div>
           )}
           <Label className={stackedField}>
             Início
