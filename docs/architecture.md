@@ -125,10 +125,11 @@ special needs, enrollments (active and ended), attendance with the lesson report
 The owner edits the student from the pencil on the profile. RLS decides which rows a teacher sees: only students with
 an active enrollment with them, only their own enrollments and lessons, and no invoices. A teacher whose enrollment
 with the student ended no longer sees the student or guardian (so not the special needs, LGPD); their past enrollment
-and attendance rows stay readable. For teachers the screen doesn't select the enrollment's fee or the guardian's CPF,
-but RLS still lets them read `enrollments.monthly_fee` and `guardians.cpf`, which goes against
+and attendance rows stay readable. The screen reads through the API (`loadStudentRecords` in `students_api.dart`): a teacher gets no enrollment fee and no guardian CPF,
+and the screen doesn't call `GET /students/{id}/invoices`, which is owner-only. A teacher's own token can still read
+`enrollments.monthly_fee` and `guardians.cpf` straight from the database through RLS, which goes against
 [ADR 0004](adr/0004-authorization-with-row-level-security.md); tracked in issue #62.
-Attendance not marked yet (null status) is left out of the history, and each lesson shows its own teacher, so make-up lessons without a slot do too.
+Attendance not marked yet (null status) is left out of the history (the API returns the last 400 lessons), and each lesson shows its own teacher and whether it is a make-up.
 
 ## Rules enforced by the database
 

@@ -34,6 +34,17 @@ Future<StudentRecords> loadStudentRecords(int id, {required bool isOwner}) async
   );
 }
 
+typedef SaveStudent = Future<int> Function(
+  int? id, {
+  required String name,
+  required String? birthDate,
+  required String? phone,
+  required String? instagram,
+  required String? specialNeeds,
+  required bool active,
+  required ({String name, String? phone, String? cpf})? guardian,
+});
+
 Future<int> saveStudent(
   int? id, {
   required String name,

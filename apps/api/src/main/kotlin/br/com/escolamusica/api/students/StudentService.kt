@@ -69,6 +69,6 @@ class StudentService(private val db: UserDatabase, private val repository: Stude
 
     private companion object {
         const val NOT_FOUND = "Aluno não encontrado."
-        const val HISTORY_LIMIT = 100
+        const val HISTORY_LIMIT = 400
     }
 }

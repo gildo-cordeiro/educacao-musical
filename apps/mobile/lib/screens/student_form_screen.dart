@@ -7,11 +7,15 @@ import '../utils.dart';
 
 /// Pops the saved student's id.
 class StudentFormScreen extends StatefulWidget {
-  const StudentFormScreen({super.key, this.student, this.lead});
+  const StudentFormScreen({super.key, this.student, this.lead, this.save = saveStudent, this.markEnrolled = markLeadEnrolled});
   final Map<String, dynamic>? student;
 
   /// A lead being converted: pre-fills the form and is marked as enrolled on save.
   final Map<String, dynamic>? lead;
+
+  /// Tests pass fakes here.
+  final SaveStudent save;
+  final Future<void> Function(int leadId, int studentId) markEnrolled;
 
   @override
   State<StudentFormScreen> createState() => _StudentFormScreenState();
@@ -73,7 +77,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     setState(() => _saving = true);
     try {
       final guardianName = _guardianName.text.trim();
-      _studentId = await saveStudent(
+      _studentId = await widget.save(
         _studentId,
         name: _name.text.trim(),
         birthDate: _birthDate?.toIso8601String().substring(0, 10),
@@ -85,7 +89,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
             ? null
             : (name: guardianName, phone: emptyToNull(_guardianPhone.text), cpf: emptyToNull(_guardianCpf.text)),
       );
-      if (widget.lead != null) await markLeadEnrolled(widget.lead!['id'], _studentId!);
+      if (widget.lead != null) await widget.markEnrolled(widget.lead!['id'], _studentId!);
       if (mounted) Navigator.of(context).pop(_studentId);
     } catch (e) {
       if (mounted) showError(context, e, onRetry: _save);
