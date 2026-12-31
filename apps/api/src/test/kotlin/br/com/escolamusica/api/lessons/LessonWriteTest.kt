@@ -83,6 +83,16 @@ class LessonWriteTest : ApiTestBase() {
     }
 
     @Test
+    fun `a teacher still sees the attendance of a student whose enrollment ended`() {
+        val s = setup(1, "11:30")
+        val lesson = lessonOf(s.slot, pastMonday)
+        jdbc.sql("update enrollments set status = 'ended' where student_id = :s").param("s", s.student).update()
+        val body = get(TEACHER, pastMonday).andExpect { status { isOk() } }.andReturn().response.contentAsString
+        val rows = JsonPath.read<List<Number>>(body, "$.lessons[?(@.id == $lesson)].attendance[*].studentId").map { it.toLong() }
+        check(rows == listOf(s.student)) { "unexpected attendance: $rows" }
+    }
+
+    @Test
     fun `a period longer than a month or backwards is refused`() {
         get(OWNER, pastMonday, pastMonday.plusDays(40)).andExpect { status { isBadRequest() } }
         get(OWNER, pastMonday, pastMonday.minusDays(1)).andExpect { status { isBadRequest() } }

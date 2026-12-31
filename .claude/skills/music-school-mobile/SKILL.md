@@ -19,7 +19,7 @@ Read the root `CLAUDE.md` first: it wins over this skill. Run instructions in `a
 - `lib/utils.dart` (errors, text) and `lib/formatters.dart` (money, dates, numbers, masks for phone, CPF, money): reuse them, no per-screen copies.
 - `lib/api/`: calls to our API only through `api` (`lib/main.dart`, `api_client.dart`); its errors go through `friendlyError`, which shows the 4xx `message` as is (ADR 0037).
 - The app also runs on the web: no `dart:io` in `lib/`.
-- Reads still go to Supabase directly with embedded selects; writes of billing, slots, enrollments and lessons call the API. Do not move a read to the API on your own; reads move at the end of ADR 0033.
+- Reads and writes move to the API one area at a time (issue #158). Billing, slots, enrollments and the lessons area (the day's lessons, record, make-ups, holidays and the room choice in the make-up form: `lib/api/lessons_api.dart`) already go through the API, whose answer `lib/api/*_mappers.dart` turns into the maps the screens read. Other screens still read Supabase directly with embedded selects; move one only when Gildo asks for it.
 
 ## Theme and layout
 

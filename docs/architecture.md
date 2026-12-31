@@ -10,15 +10,14 @@ Phone / browser (Flutter app)  ──HTTPS──>  Supabase
 ```
 
 The app is moving to our API one area at a time (issue #158), so that Supabase is only the database and the login: the day's lessons,
-attendance and report, make-ups, holidays and the room list already go through `apps/mobile/lib/api/lessons_api.dart`; the other screens still talk
+attendance and report, make-ups, holidays and the room choice in the make-up form already go through `apps/mobile/lib/api/lessons_api.dart`; the other screens still talk
 directly to Supabase, and the database itself enforces who can see what (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)).
 Inviting a teacher ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)) need
 Supabase's secret key and used to run in Edge Functions; they now run in the API ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
 
 Our own API, in `apps/api/`, is taking over from that, one module at a time ([ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md)):
 Supabase stays the database and the login, the app sends its Supabase token to the API (`apps/mobile/lib/api/`), and the API runs each
-request's database work as that user, so RLS and the current SQL functions still apply. So far it has only
-`GET /profile` and health, and the app's home screen reads the signed-in user's profile from `GET /profile`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md)). How to run and test it: [apps/api/README.md](../apps/api/README.md).
+request's database work as that user, so RLS and the current SQL functions still apply. It already serves billing, enrollments, slots, lessons and more (list in [apps/api/README.md](../apps/api/README.md)), and the app's home screen reads the signed-in user's profile from `GET /profile`. It is deployed to Google Cloud Run in São Paulo as a native image once the one-time setup is done ([ADR 0036](adr/0036-api-on-cloud-run-in-sao-paulo.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md)). How to run and test it: [apps/api/README.md](../apps/api/README.md).
 
 ## Folders
 

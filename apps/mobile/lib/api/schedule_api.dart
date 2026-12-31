@@ -54,7 +54,3 @@ Future<int> saveEnrollment(
   final saved = id == null ? await api.postJson('/enrollments', body) : await api.putJson('/enrollments/$id', body);
   return saved['id'] as int;
 }
-
-Future<void> generateLessons(String date) async {
-  await api.postJson('/lessons/generate?date=$date');
-}

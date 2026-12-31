@@ -125,10 +125,10 @@ class LessonRepository {
         if (lessonIds.isEmpty()) return emptyList()
         return sql.sql(
             """
-            select a.lesson_id, a.student_id, s.name as student_name, a.status::text as status, a.note,
+            select a.lesson_id, a.student_id, coalesce(s.name, 'Aluno') as student_name, a.status::text as status, a.note,
                    mk.id as makeup_id, mk.date as makeup_date, mk.start_time as makeup_start, mk.room_id as makeup_room
               from attendance a
-              join students s on s.id = a.student_id
+              left join students s on s.id = a.student_id
               left join lateral (
                 select m.id, m.date, m.start_time, m.room_id
                   from lessons m join attendance am on am.lesson_id = m.id and am.student_id = a.student_id
@@ -136,7 +136,7 @@ class LessonRepository {
                  limit 1
               ) mk on true
              where a.lesson_id in (:ids) and a.school_id = :school
-             order by s.name, a.student_id
+             order by coalesce(s.name, 'Aluno'), a.student_id
             """,
         )
             .param("ids", lessonIds)
