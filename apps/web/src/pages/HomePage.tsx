@@ -15,12 +15,12 @@ import { HomeGateway, type HomeSummary } from './homeGateway'
 
 const CARD = 'flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 shadow-card'
 
-function Stat({ label, value, hint, hintTo, alert = false }: { label: string; value: number; hint: string; hintTo?: string; alert?: boolean }) {
+function Stat({ label, value, hint, hintTo, alert = false }: { label: string; value: number; hint?: string; hintTo?: string; alert?: boolean }) {
   return (
     <div className={CARD}>
       <span className="text-[13px] text-muted-foreground">{label}</span>
       <span className={`text-3xl font-bold tabular-nums ${alert ? 'text-danger' : ''}`}>{value}</span>
-      {hintTo ? (
+      {!hint ? null : hintTo ? (
         <Link to={hintTo} className="text-[13px] text-muted-foreground no-underline hover:underline">
           {hint}
         </Link>
@@ -119,7 +119,7 @@ export function HomePage() {
               <Stat label="Repasses a pagar" value={money.payoutsToPay.count} hint={formatMoney(money.payoutsToPay.total)} />
             </>
           )}
-          <Stat label="Aulas hoje" value={summary.lessons.length} hint={plural(summary.trials.length, 'aula experimental', 'aulas experimentais')} hintTo={summary.trials.length > 0 ? '/interessados' : undefined} />
+          <Stat label="Aulas hoje" value={summary.lessons.length} hint={summary.trials.length > 0 ? plural(summary.trials.length, 'aula experimental', 'aulas experimentais') : undefined} hintTo={summary.trials.length > 0 ? '/interessados' : undefined} />
         </div>
       )}
       {summary && (

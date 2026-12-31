@@ -47,7 +47,7 @@ describe('HomePage', () => {
   it('does not link the trial notice when there are none', async () => {
     show({ ...owner, trials: [] }, 'owner')
     await screen.findByText('Precisa de atenção')
-    expect(screen.queryByRole('link', { name: /aulas? experimentais?/ })).toBeNull()
+    expect(screen.queryByText(/aulas? experimentais?/)).toBeNull()
   })
 
   it('shows a teacher only the agenda', async () => {
