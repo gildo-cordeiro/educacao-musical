@@ -35,6 +35,9 @@ void main() {
     expect(lessonTimeRange(lesson), '14:00 às 15:00');
     expect(lesson['room']['name'], 'Sala 1');
     expect(lesson['teacher']['name'], 'Ana');
+    expect(lesson['teacher_id'], 3);
+    expect(lesson['moved_from_date'], isNull);
+    expect(lesson['moved_to_date'], isNull);
     expect(lessonStudents(lesson), ['Bia', 'Caio']);
     expect(makeupForLabel(lesson), 'Reposição da aula de 30/11/2026');
     expect(lessonStatusLabel(lesson, holiday: false), isNull);

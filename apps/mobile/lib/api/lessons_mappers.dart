@@ -7,8 +7,11 @@ Map<String, dynamic> lessonFromApi(Map<String, dynamic> lesson) => {
   'report': lesson['report'],
   'room_id': lesson['roomId'],
   'room': {'name': lesson['roomName']},
+  'teacher_id': lesson['teacherId'],
   'teacher': {'name': lesson['teacherName']},
   'makeup_for': lesson['makeupForDate'] == null ? null : {'date': lesson['makeupForDate']},
+  'moved_from_date': lesson['movedFromDate'],
+  'moved_to_date': lesson['movedToDate'],
   'attendance': [
     for (final a in lesson['attendance'] as List)
       {

@@ -1,5 +1,4 @@
 import 'package:escola_musica/api/slots_mappers.dart';
-import 'package:escola_musica/domain/agenda.dart';
 import 'package:escola_musica/domain/slots.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,11 +31,11 @@ void main() {
     expect(slot['duration_min'], 45);
   });
 
-  test('its students are active enrollments the agenda and the spots count understand', () {
+  test('its students are active enrollments the spots count understands', () {
     final slot = slotFromApi(apiSlot);
 
-    expect(slotStudents(slot), ['Duda', 'Eli']);
-    expect(slotInstruments(slot), ['Violão']);
+    expect([for (final e in activeEnrollments(slot)) e['student']['name']], ['Duda', 'Eli']);
+    expect([for (final e in activeEnrollments(slot)) e['instrument']['name']], ['Violão', 'Violão']);
     expect(takenSpots(slot), 2);
     expect(takenSpots(slot, exceptEnrollmentId: 10), 1);
     expect(hasFreeSpot(slot), isTrue);
@@ -45,6 +44,6 @@ void main() {
   test('a slot without students is free', () {
     final slot = slotFromApi({...apiSlot, 'students': []});
 
-    expect(slotStatus(slot), SlotStatus.free);
+    expect(takenSpots(slot), 0);
   });
 }
