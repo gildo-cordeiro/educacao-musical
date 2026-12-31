@@ -20,6 +20,7 @@ interface TeacherFormModalProps {
   onInvite: (teacher: Teacher, email: string) => Promise<string | null>
   onDelete?: (teacher: Teacher) => Promise<string | null>
   onClose: () => void
+  limited?: boolean
 }
 
 function orNull(text: string): string | null {
@@ -27,7 +28,7 @@ function orNull(text: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onDelete, onClose }: TeacherFormModalProps) {
+export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onDelete, onClose, limited = false }: TeacherFormModalProps) {
   const [name, setName] = useState(teacher?.name ?? '')
   const [phone, setPhone] = useState(formatPhone(teacher?.phone ?? ''))
   const [pixKey, setPixKey] = useState(teacher?.pixKey ?? '')
@@ -49,7 +50,7 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onD
       return
     }
     const value = parseMoneyInput(percentage)
-    if (value === null || value < 0 || value > 100) {
+    if (!limited && (value === null || value < 0 || value > 100)) {
       setError('O percentual do repasse vai de 0 a 100.')
       return
     }
@@ -57,8 +58,8 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onD
     const failure = await onSubmit({
       name: name.trim(),
       phone: orNull(phone),
-      pixKey: orNull(pixKey),
-      payoutPercentage: value,
+      pixKey: limited ? null : orNull(pixKey),
+      payoutPercentage: limited ? 0 : (value ?? 0),
       active,
       instrumentIds,
     })
@@ -99,7 +100,7 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onD
           />
           <span className="text-[13px] text-muted-foreground">Já entra no app com este celular</span>
         </Label>
-        {teacher && (
+        {teacher && !limited && (
           <div className="flex flex-col gap-2">
             <Button type="button" variant="secondary" className="self-start" onClick={() => void generateCode()}>
               Gerar código para nova senha
@@ -112,16 +113,18 @@ export function TeacherFormModal({ teacher, instruments, onSubmit, onInvite, onD
             )}
           </div>
         )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Label className={stackedField}>
-            Chave Pix
-            <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
-          </Label>
-          <Label className={stackedField}>
-            Repasse (%)
-            <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
-          </Label>
-        </div>
+        {!limited && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Label className={stackedField}>
+              Chave Pix
+              <Input value={pixKey} onChange={(event) => setPixKey(event.target.value)} />
+            </Label>
+            <Label className={stackedField}>
+              Repasse (%)
+              <Input inputMode="decimal" value={percentage} onChange={(event) => setPercentage(event.target.value)} />
+            </Label>
+          </div>
+        )}
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-sm font-medium">Instrumentos</legend>
           <div className="flex flex-wrap gap-2">

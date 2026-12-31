@@ -2,6 +2,8 @@ package br.com.escolamusica.api.teachers
 
 import br.com.escolamusica.api.shared.database.UserSql
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
+import java.sql.Types
 
 @Repository
 class TeacherRepository {
@@ -103,5 +105,43 @@ class TeacherRepository {
                 .param("instrument", it)
                 .update()
         }
+    }
+
+    fun directory(sql: UserSql): List<TeacherRow> =
+        sql.sql("select id, name, phone, active, has_login from teacher_directory()")
+            .query { rs, _ ->
+                TeacherRow(
+                    id = rs.getLong("id"),
+                    name = rs.getString("name"),
+                    phone = rs.getString("phone"),
+                    pixKey = null,
+                    payoutPercentage = BigDecimal.ZERO,
+                    active = rs.getBoolean("active"),
+                    hasLogin = rs.getBoolean("has_login"),
+                )
+            }
+            .list()
+
+    fun directoryInstruments(sql: UserSql): Map<Long, List<TeacherInstrument>> =
+        sql.sql("select teacher_id, instrument_id, instrument_name from teacher_directory_instruments()")
+            .query { rs, _ -> rs.getLong("teacher_id") to TeacherInstrument(rs.getLong("instrument_id"), rs.getString("instrument_name")) }
+            .list()
+            .groupBy({ it.first }, { it.second })
+
+    fun saveAsTeacher(sql: UserSql, id: Long?, teacher: SaveTeacher): Long =
+        sql.sql("select teacher_save(:id, :name, :phone, :active, cast(:instruments as bigint[]))")
+            .param("id", id, Types.BIGINT)
+            .param("name", teacher.name)
+            .param("phone", teacher.phone)
+            .param("active", teacher.active)
+            .param("instruments", teacher.instrumentIds.joinToString(",", "{", "}"))
+            .query(Long::class.java)
+            .single()
+
+    fun removeAsTeacher(sql: UserSql, id: Long) {
+        sql.sql("select teacher_remove(:id)")
+            .param("id", id)
+            .query { _, _ -> }
+            .list()
     }
 }

@@ -285,4 +285,32 @@ class PermissionEnforcementTest : ApiTestBase() {
             }
         mockMvc.delete("/instruments/$instrument") { header("Authorization", "Bearer ${token(sub = OWNER)}") }.andExpect { status { isNoContent() } }
     }
+
+    @Test
+    fun `a teacher manages teacher records without seeing pay, Pix keys or logins when the admin allows it`() {
+        val other = ScheduleTestData.teacher(jdbc, ScheduleTestData.unique("Colega"))
+        jdbc.sql("update teachers set pix_key = 'pix-do-colega', payout_percentage = 37 where id = :id").param("id", other).update()
+        refused(get(TEACHER, "/teachers"))
+        refused(post(TEACHER, "/teachers", """{"name":"${ScheduleTestData.unique("Novo")}"}"""))
+        turnOn("teachers_manage")
+        val list = get(TEACHER, "/teachers").andExpect { status { isOk() } }.andReturn().response.contentAsString
+        check(!list.contains("pix-do-colega") && JsonPath.read<List<Number>>(list, "$.teachers[?(@.id == $other)].payoutPercentage").single().toDouble() == 0.0) { list }
+        val name = ScheduleTestData.unique("Novo")
+        val created = post(TEACHER, "/teachers", """{"name":"$name","phone":"85988887777","pixKey":"pix-injetado","payoutPercentage":99}""")
+            .andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val id = JsonPath.read<Number>(created, "$.id").toLong()
+        val saved = jdbc.sql("select pix_key, payout_percentage::text as percentage from teachers where id = :id").param("id", id)
+            .query { rs, _ -> rs.getString("pix_key") to rs.getString("percentage") }.single()
+        check(saved.first == null && saved.second != "99.00") { "a teacher set the pay of a new teacher: $saved" }
+        put(TEACHER, "/teachers/$id", """{"name":"$name 2","pixKey":"pix-injetado","payoutPercentage":99,"active":false}""").andExpect { status { isOk() } }
+        val edited = jdbc.sql("select name, pix_key, payout_percentage::text as percentage, active from teachers where id = :id").param("id", id)
+            .query { rs, _ -> listOf(rs.getString("name"), rs.getString("pix_key"), rs.getString("percentage"), rs.getBoolean("active")) }.single()
+        check(edited == listOf("$name 2", null, saved.second, false)) { "after the edit: $edited" }
+        put(TEACHER, "/teachers/$other", """{"name":"Trocado"}""").andExpect { status { isOk() } }
+        check(jdbc.sql("select pix_key from teachers where id = :id").param("id", other).query(String::class.java).single() == "pix-do-colega")
+        post(TEACHER, "/teachers/$id/invite", """{"email":"a@b.com"}""").andExpect { status { isForbidden() } }
+        mockMvc.delete("/teachers/$id") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
+        mockMvc.delete("/teachers/$other") { header("Authorization", "Bearer ${token(sub = TEACHER)}") }.andExpect { status { isNoContent() } }
+    }
 }
+

@@ -83,4 +83,15 @@ describe('TeacherFormModal', () => {
     fireEvent.click(screen.getAllByText('Excluir')[1]!)
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(teacher))
   })
+
+  it('gives a teacher who manages teachers no pay, Pix key or access code', async () => {
+    const onSubmit = vi.fn(async () => null)
+    render(<TeacherFormModal teacher={teacher} instruments={instruments} onSubmit={onSubmit} onInvite={vi.fn()} onClose={() => {}} limited />)
+    expect(screen.queryByLabelText('Repasse (%)')).toBeNull()
+    expect(screen.queryByLabelText('Chave Pix')).toBeNull()
+    expect(screen.queryByText('Gerar código para nova senha')).toBeNull()
+    fireEvent.click(screen.getByText('Salvar'))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Carla Nunes', pixKey: null, payoutPercentage: 0 }))
+  })
 })

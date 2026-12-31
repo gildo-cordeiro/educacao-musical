@@ -26,7 +26,7 @@ describe('navigation', () => {
     expect(canOpen('teacher', '/mensalidades', [])).toBe(false)
     expect(canOpen('teacher', '/repasses', [])).toBe(false)
     expect(canOpen('teacher', '/escola', [])).toBe(false)
-    expect(canOpen('teacher', '/professores')).toBe(false)
+    expect(canOpen('teacher', '/professores', [])).toBe(false)
     expect(canOpen('teacher', '/menu')).toBe(true)
     expect(canOpen('owner', '/mensalidades')).toBe(true)
     expect(canOpen(null, '/alunos')).toBe(false)
@@ -74,6 +74,8 @@ describe('teacher permissions', () => {
     expect(canOpen('teacher', '/catalogo', [])).toBe(false)
     expect(canOpen('teacher', '/escola', [])).toBe(false)
     expect(canOpen('teacher', '/professores', ['catalog_manage', 'school_edit'])).toBe(false)
+    expect(canOpen('teacher', '/professores', ['teachers_manage'])).toBe(true)
+    expect(labels('teacher', ['teachers_manage'])).toContain('Professores')
   })
 
   it('refuses a released screen only for the teacher who lacks it', () => {

@@ -29,7 +29,7 @@ enum class Permission(val key: String, val group: String, val defaultForTeacher:
     PAYOUTS_VIEW_OTHERS("payouts_view_others", "finance", false, true),
     INVOICES_VIEW("invoices_view", "finance", false, true),
 
-    TEACHERS_MANAGE("teachers_manage", "school", false, false),
+    TEACHERS_MANAGE("teachers_manage", "school", false, true),
     CATALOG_MANAGE("catalog_manage", "school", false, true),
     SCHOOL_EDIT("school_edit", "school", false, true),
     ;

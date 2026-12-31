@@ -22,7 +22,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: 'Alunos', to: '/alunos', roles: ['owner', 'teacher'], permission: 'students_view_own' },
       { label: 'Interessados', teacherLabel: 'Aulas experimentais', to: '/interessados', roles: ['owner', 'teacher'], permission: ['trial_result', 'leads_manage'] },
-      { label: 'Professores', to: '/professores', roles: ['owner'] },
+      { label: 'Professores', to: '/professores', roles: ['owner', 'teacher'], permission: 'teachers_manage' },
     ],
   },
   {
