@@ -10,7 +10,7 @@ Phone / browser (Flutter app)  ──HTTPS──>  Supabase (sign-in only)
 ```
 
 The app reads and writes only through our API (issue #158), so that Supabase is only the database and the login: the app calls Supabase for the sign-in, sign-up,
-password and invite code screens and for the session token, and everything else goes through `apps/mobile/lib/api/`: `lessons_api.dart` (lessons of a period, attendance and report, make-ups, moves and holidays), `calendar_api.dart` (what the calendar draws), `students_api.dart` (list, profile with enrollments, attendance and invoices, form, delete, and marking a lead as enrolled), `catalog_api.dart` (instruments, rooms and plans), `teachers_api.dart`, `leads_api.dart` (list, form, trial result, delete), `schedule_api.dart` (weekly slots and the enrollment save), `enrollments_api.dart` (list, form, delete), `profile_api.dart` (own name) and `billing_api.dart`. Row-level security still runs under the API, which reaches the database as the signed-in user (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)); the direct access of the app's login to the tables goes away at the last step of [ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md).
+password and invite code screens and for the session token, and everything else goes through `apps/mobile/lib/api/`: `lessons_api.dart` (lessons of a period, attendance and report, make-ups, moves and holidays), `calendar_api.dart` (what the calendar draws), `students_api.dart` (list, profile with enrollments, attendance and invoices, form, delete, and marking a lead as enrolled), `catalog_api.dart` (instruments, rooms and plans), `teachers_api.dart`, `leads_api.dart` (list, form, trial result, delete), `schedule_api.dart` (weekly slots and the enrollment save), `enrollments_api.dart` (list, form, delete), `profile_api.dart` (own name, phone, e-mail, password and the reset link) and `billing_api.dart`. Row-level security still runs under the API, which reaches the database as the signed-in user (see [ADR 0004](adr/0004-authorization-with-row-level-security.md)); the direct access of the app's login to the tables goes away at the last step of [ADR 0033](adr/0033-own-api-with-supabase-for-database-and-login.md).
 Inviting a teacher ([ADR 0015](adr/0015-teacher-logins-by-invite.md)) and sending the daily notification ([ADR 0030](adr/0030-web-push-daily-summary.md)) need
 Supabase's secret key and used to run in Edge Functions; they now run in the API ([ADR 0049](adr/0049-invites-and-daily-summary-in-the-api.md)).
 
@@ -59,11 +59,12 @@ Each application is in `apps/`, with its own docs ([ADR 0038](adr/0038-applicati
    e-mail before `@` (the owner). `HomeScreen` treats that e-mail prefix as "no name yet" (`greetingName`) and asks
    **Informe seu nome** instead of greeting the user by their login. Anyone can change their own name (`EditNameDialog`, `PUT /profile/name`
    through `profile_api.dart`, [ADR 0055](adr/0055-lessons-in-the-api.md)); this does not change the teacher's row in `teachers`.
-4. The password fields can show what was typed (`PasswordField`). **Esqueci a senha** (`ForgotPasswordScreen`) e-mails a
-   reset link to an e-mail login, from the web app only (the web app uses Supabase's implicit flow, so the link works in any
-   browser; the Android app keeps PKCE); when the web app opens with that link, `main.dart` sets `recoveringPassword` and
-   `AuthGate` shows `SetPasswordScreen` (ADR 0043). A phone login is told to ask an administrator for a code
-   (**Gerar código para nova senha**, [edge-functions.md](edge-functions.md)). Setup: [production.md](production.md).
+4. The password fields can show what was typed (`PasswordField`). **Esqueci a senha** (`ForgotPasswordScreen`, and the site's page)
+   takes an e-mail or a phone and asks the API for a link (`POST /password-reset/request`), which e-mails the person's one
+   e-mail through Brevo and opens the site's **Criar nova senha** page, from the app too ([ADR 0072](adr/0072-password-recovery-by-e-mail-link.md)).
+   **Meu perfil** (`ProfileScreen`, the site's `/perfil`) changes name, phone, e-mail and password, and a notice on the home asks
+   phone logins to add an e-mail. A person with no e-mail asks an administrator for a code (**Gerar código para nova senha**,
+   [edge-functions.md](edge-functions.md)). Setup: [production.md](production.md), [apps/api/docs/deploy.md](../apps/api/docs/deploy.md).
 5. Teacher logins are created by invite from the teacher's form ([edge-functions.md](edge-functions.md)): the owner sends
    a one-time code by WhatsApp (`InviteCodeDialog`), the teacher types it in `AcceptInviteScreen`, and while the user's
    metadata has `needs_password`, `AuthGate` shows `SetPasswordScreen` instead of `HomeScreen`.

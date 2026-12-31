@@ -189,6 +189,30 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
 
 Then run **API deploy** by hand so a new revision reads them.
 
+### 9. E-mail for password recovery (Brevo)
+
+The API sends the new-password link and the e-mail confirmation links through Brevo's HTTP API ([ADR 0072](../../../docs/adr/0072-password-recovery-by-e-mail-link.md)).
+Without the key or the sender the deploy warns and goes on: asking for a new password still answers the same way but no e-mail leaves,
+and changing an e-mail answers 503 with a plain message.
+
+1. In Brevo (free plan), **Senders, Domains & Dedicated IPs > Senders**: add the e-mail address the school will send from and open the
+   confirmation e-mail Brevo sends to it. A Gmail address works to start, but its messages may land in the spam folder; a school domain
+   with the DNS records Brevo shows is better later.
+2. **SMTP & API > API Keys > Generate a new API key** (not an SMTP key). Store it without ever pasting it in a chat or a file:
+
+```
+read -rs KEY && printf '%s' "$KEY" | gcloud secrets create api-brevo-api-key --data-file -
+gcloud secrets add-iam-policy-binding api-brevo-api-key \
+  --member serviceAccount:api-runtime@$PROJECT_ID.iam.gserviceaccount.com --role roles/secretmanager.secretAccessor
+```
+
+3. In the repository, **Settings > Secrets and variables > Actions > Variables**: add `BREVO_SENDER_EMAIL` with the verified address.
+   Optional `BREVO_SENDER_NAME` is not mapped: the name is "Educação Musical".
+4. The link in the e-mail opens `SITE_URL` (default `https://educacao-musical.pages.dev`), which is the site's address.
+5. Run **API deploy** by hand so a new revision reads them. The free plan sends 300 e-mails a day; confirm the limit in the Brevo panel.
+
+Check the sender once: **Esqueci a senha** with an e-mail that has a login, and open the message (look in the spam folder too).
+
 ## If Cloud Run stops being a fit
 
 Plan B is Fly.io in São Paulo (`gru`), with the same image ([ADR 0036](../../../docs/adr/0036-api-on-cloud-run-in-sao-paulo.md)).
