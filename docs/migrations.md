@@ -62,6 +62,7 @@ On that first run the workflow finds which ones are already in the database
 records them as applied (`supabase/scripts/mark_applied_by_hand.sh`), and pushes the rest.
 On later runs the **Mark migrations run by hand as applied** step finds the history and does nothing. Open the run and check the last **migration list** step:
 every version should have a value in both the *Local* and *Remote* columns.
+If that step cannot read the history (wrong database password, network restriction), it fails with the CLI's error code and message instead of marking anything.
 
 If the migrations found are not the first ones in order (for example 0001 and 0003 but not 0002),
 the run stops at that step with "Migrations found in the database (...) are not the first ones in order",

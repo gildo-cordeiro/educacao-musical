@@ -6,7 +6,12 @@ set -euo pipefail
 remote="--remote${REMOTE_URL:+=$REMOTE_URL}"
 cd "$(dirname "$0")/../.."
 
-recorded=$(supabase migration list "$remote" --output-format json | jq '[.migrations[] | select((.remote // "") != "")] | length')
+history=$(supabase migration list "$remote" --output-format json || true)
+if [ "$(jq -r '._tag // ""' <<< "$history")" = "Error" ]; then
+  jq -r '"Could not read the migration history: \(.error.code): \(.error.message)"' <<< "$history" >&2
+  exit 1
+fi
+recorded=$(jq '[.migrations[] | select((.remote // "") != "")] | length' <<< "$history")
 if [ "$recorded" -gt 0 ]; then
   echo "Migration history already exists; nothing to mark."
   exit 0
